@@ -1,6 +1,6 @@
 'use strict';
 // Finds the printed line or table cell the doctor pointed at, so that a label fits it by itself.
-// Used by paper_marks.js. All places are in percent of the page.
+// Used by marks.js. All places are in percent of the page.
 (() => {
   // A pixel darker than this (0 = black, 255 = white) is printed ink.
   const INK = 190;

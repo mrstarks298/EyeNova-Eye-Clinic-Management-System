@@ -149,6 +149,12 @@ def get_staff_context(current_user=Depends(get_current_user), credentials=Depend
     return {'client': client, 'tenant_id': current_user['clinic']['id']}
 
 
+# The same for doctor routes: the database checks the doctor again with their own token.
+def get_doctor_context(current_user=Depends(get_current_user), credentials=Depends(bearer_scheme)):
+    clinic_id = require_clinic_doctor(current_user)
+    return {'client': db.user_client(credentials.credentials), 'tenant_id': clinic_id}
+
+
 # Allows the clinic doctor only and returns the clinic ID.
 def require_clinic_doctor(current_user):
     # get_current_user resolved this clinic from the verified identity.

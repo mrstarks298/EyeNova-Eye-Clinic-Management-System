@@ -102,6 +102,53 @@ def cleanup_new_staff(admin, user_id):
             logger.error("Unable to deactivate incomplete profile %s", user_id)
 
 
+# True when some account already uses this User ID.
+def login_id_taken(admin, login_id):
+    return bool(
+        admin.table("auth_users").select("id").eq("login_id", login_id).limit(1).execute().data
+    )
+
+
+# Creates a login in Supabase Auth and returns its ID. Also used by doctor registration.
+# Accounts sign in with a User ID, so Auth gets a unique alias that can receive no e-mail.
+def create_login(admin, role, password):
+    identity = admin.auth.admin.create_user(
+        {
+            "email": f"{role}-{uuid4().hex}@accounts.eyenova.invalid",
+            "password": password,
+            "email_confirm": True,
+        }
+    ).user
+    if not identity:
+        raise RuntimeError("No identity returned")
+    return str(identity.id)
+
+
+# Inserts the staff member's profile and the membership that joins them to the clinic.
+def create_staff_records(admin, user_id, clinic_id, body):
+    profile = {
+        "id": user_id,
+        "login_id": body.login_id,
+        "full_name": body.full_name,
+        "is_active": True,
+    }
+    membership = {"tenant_id": clinic_id, "user_id": user_id, "role": "staff", "is_active": True}
+    admin.table("auth_users").insert(profile).execute()
+    admin.table("auth_memberships").insert(membership).execute()
+
+
+# Turns a failed staff creation into the answer for the browser.
+def staff_error(exc):
+    if isinstance(exc, DatabaseAPIError) and exc.code == "23505":
+        return HTTPException(409, "This User ID is already in use. Choose another.")
+    if isinstance(exc, AuthApiError):
+        if exc.status == 429:
+            return HTTPException(429, "Too many requests. Try again later.")
+        if getattr(exc, "code", None) in ("weak_password", "validation_failed"):
+            return HTTPException(422, "Password does not meet the configured account policy.")
+    return HTTPException(503, "Staff account could not be created. Please try again.")
+
+
 # POST /api/staff: doctor creates a staff login in their own clinic.
 @router.post("", status_code=201)
 def create_staff(
@@ -115,63 +162,18 @@ def create_staff(
     admin = None
     try:
         admin = db.new_client(db.SECRET_KEY)
-        existing = (
-            admin.table("auth_users")
-            .select("id")
-            .eq("login_id", body.login_id)
-            .limit(1)
-            .execute()
-            .data
-        )
-        if existing:
+        if login_id_taken(admin, body.login_id):
             raise HTTPException(409, "This User ID is already in use. Choose another.")
-
-        # Username-only provisioning uses a unique, non-deliverable Auth alias.
-        # No recovery email is collected in this increment.
-        identity = admin.auth.admin.create_user(
-            {
-                "email": f"staff-{uuid4().hex}@accounts.eyenova.invalid",
-                "password": body.password.get_secret_value(),
-                "email_confirm": True,
-            }
-        ).user
-        if not identity:
-            raise RuntimeError("No identity returned")
-        created_user_id = str(identity.id)
-
-        admin.table("auth_users").insert(
-            {
-                "id": created_user_id,
-                "login_id": body.login_id,
-                "full_name": body.full_name,
-                "is_active": True,
-            }
-        ).execute()
-        admin.table("auth_memberships").insert(
-            {
-                "tenant_id": str(tenant_id),
-                "user_id": created_user_id,
-                "role": "staff",
-                "is_active": True,
-            }
-        ).execute()
-        return {
-            "user": {"id": created_user_id, "login_id": body.login_id, "full_name": body.full_name},
-            "tenant_id": str(tenant_id),
-            "role": "staff",
-        }
+        created_user_id = create_login(admin, "staff", body.password.get_secret_value())
+        create_staff_records(admin, created_user_id, str(tenant_id), body)
     except HTTPException:
         raise
     except Exception as exc:
         if created_user_id and admin:
             cleanup_new_staff(admin, created_user_id)
-        if isinstance(exc, DatabaseAPIError) and exc.code == "23505":
-            raise HTTPException(409, "This User ID is already in use. Choose another.") from None
-        if isinstance(exc, AuthApiError):
-            if exc.status == 429:
-                raise HTTPException(429, "Too many requests. Try again later.") from None
-            if getattr(exc, "code", None) in ("weak_password", "validation_failed"):
-                raise HTTPException(
-                    422, "Password does not meet the configured account policy."
-                ) from None
-        raise HTTPException(503, "Staff account could not be created. Please try again.") from None
+        raise staff_error(exc) from None
+    return {
+        "user": {"id": created_user_id, "login_id": body.login_id, "full_name": body.full_name},
+        "tenant_id": str(tenant_id),
+        "role": "staff",
+    }

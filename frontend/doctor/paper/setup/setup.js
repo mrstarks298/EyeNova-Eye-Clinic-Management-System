@@ -105,7 +105,7 @@
     }
   });
   // A file can also be dragged from the computer and dropped anywhere on this card's form.
-  // (A label being dragged carries no file, so paper_marks.js still handles it.)
+  // (A label being dragged carries no file, so marks.js still handles it.)
   const carriesFile = (event) => event.dataTransfer.types.includes('Files');
   const dropZone = document.querySelector('.paper-drop');
   for (const name of ['dragover', 'dragleave', 'drop']) {

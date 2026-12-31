@@ -1,6 +1,6 @@
 'use strict';
 // Finds the largest empty rectangle on a picture of prescription paper.
-// Taken from the method in the source file. Used by prescription_paper.js.
+// Taken from the method in the source file. Used by setup.js.
 //
 // How it works:
 //   1. inkGrid()  - shrinks the picture to small squares and marks the printed ones

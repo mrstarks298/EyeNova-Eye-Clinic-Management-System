@@ -5,18 +5,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response
 from postgrest.exceptions import APIError
 
-from ..core import supabase_client as db
-from ..core.dependencies import bearer_scheme, get_current_user, require_clinic_doctor
+from ..core.dependencies import get_doctor_context
 from .schemas import SaveNotes
 
 router = APIRouter(prefix='/api/doctor/visits', tags=['Prescription'])
-
-
-# Allows the doctor only. The database checks the doctor again with the doctor's own token.
-def doctor_context(current_user=Depends(get_current_user), credentials=Depends(bearer_scheme)):
-    clinic_id = require_clinic_doctor(current_user)
-    client = db.user_client(credentials.credentials)
-    return {'client': client, 'tenant_id': clinic_id}
 
 
 # Turns a database error into a clear HTTP error without exposing patient details.
@@ -42,7 +34,7 @@ def call(context, function, params):
 
 # GET: the patient and the saved notes of one visit.
 @router.get('/{visit_id}/consultation')
-def open_consultation(visit_id: UUID, response: Response, context=Depends(doctor_context)):
+def open_consultation(visit_id: UUID, response: Response, context=Depends(get_doctor_context)):
     response.headers['Cache-Control'] = 'no-store'
     return call(context, 'clinic_open_consultation', {'p_visit_id': str(visit_id)})
 
@@ -50,7 +42,7 @@ def open_consultation(visit_id: UUID, response: Response, context=Depends(doctor
 # PUT: saves the notes.
 @router.put('/{visit_id}/consultation')
 def save_consultation(
-    visit_id: UUID, body: SaveNotes, response: Response, context=Depends(doctor_context)
+    visit_id: UUID, body: SaveNotes, response: Response, context=Depends(get_doctor_context)
 ):
     response.headers['Cache-Control'] = 'no-store'
     params = {
@@ -63,7 +55,7 @@ def save_consultation(
 
 # GET: what was written at this patient's earlier visits, newest first.
 @router.get('/{visit_id}/history')
-def previous_visits(visit_id: UUID, response: Response, context=Depends(doctor_context)):
+def previous_visits(visit_id: UUID, response: Response, context=Depends(get_doctor_context)):
     response.headers['Cache-Control'] = 'no-store'
     visits = call(context, 'clinic_previous_consultations', {'p_visit_id': str(visit_id)})
     return {'visits': visits}

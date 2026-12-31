@@ -9,7 +9,7 @@ from postgrest.exceptions import APIError
 from starlette.concurrency import run_in_threadpool
 from ..core import supabase_client as db
 from ..core.requests import read_json_body
-from ..staff.routes import StaffCreateRequest
+from ..staff.routes import StaffCreateRequest, create_login, login_id_taken
 from ..clinic.routes import normalize_clinic_logo, MAX_LOGO_REQUEST_BYTES
 from ..core.supabase_client import AuthApiError
 
@@ -78,22 +78,8 @@ def cleanup_registration(admin, user_id, clinic_id):
 # Stops the signup before anything is created: the database must be ready and the User ID free.
 def check_can_register(admin, login_id):
     admin.table("saas_tenants").select("id,address,phone_number,logo_base64").limit(1).execute()
-    if admin.table("auth_users").select("id").eq("login_id", login_id).limit(1).execute().data:
+    if login_id_taken(admin, login_id):
         raise HTTPException(409, "This User ID is already in use. Choose another.")
-
-
-# Creates the doctor's login in Supabase Auth and returns its ID.
-def create_login(admin, password):
-    identity = admin.auth.admin.create_user(
-        {
-            "email": f"doctor-{uuid4().hex}@accounts.eyenova.invalid",
-            "password": password,
-            "email_confirm": True,
-        }
-    ).user
-    if not identity:
-        raise RuntimeError("No identity returned")
-    return str(identity.id)
 
 
 # Inserts the clinic, the doctor's profile and the membership that joins the two.
@@ -150,7 +136,7 @@ def register_doctor(body):
     try:
         admin = db.new_client(db.SECRET_KEY)
         check_can_register(admin, body.login_id)
-        user_id = create_login(admin, body.password.get_secret_value())
+        user_id = create_login(admin, "doctor", body.password.get_secret_value())
         create_clinic_records(admin, user_id, clinic_id, body, logo)
     except Exception as exc:
         if user_id:

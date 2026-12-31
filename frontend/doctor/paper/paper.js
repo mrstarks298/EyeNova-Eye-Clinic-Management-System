@@ -1,7 +1,7 @@
 'use strict';
 // The paper in use: the clinic's own saved paper, or else the built-in Classic template.
 // A paper is a picture plus "positions": where each item stands, in percent of the page.
-// Used by paper_sheet.js, print.js and prescription_paper.js.
+// Used by paper_sheet.js, print.js and setup/setup.js.
 (() => {
   const PATH = '/api/clinic/paper-formats';
   // The ready templates: name -> its picture and positions files.
@@ -25,7 +25,7 @@
 
   // Reads one of the template files.
   async function getFile(name) {
-    const response = await fetch(`/assets/doctor/${name}`);
+    const response = await fetch(`/assets/doctor/paper/templates/${name}`);
     if (!response.ok) throw new Error('The sample paper could not be loaded.');
     return response;
   }

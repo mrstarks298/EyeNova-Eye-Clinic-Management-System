@@ -14,6 +14,7 @@ from postgrest.exceptions import APIError
 
 from backend.app.main import app
 from backend.consultations import routes as module
+from backend.core import supabase_client
 from backend.core.dependencies import bearer_scheme, get_current_user
 
 CLINIC = '00000000-0000-4000-8000-000000000021'
@@ -26,7 +27,7 @@ class NotesTests(unittest.TestCase):
     def setUp(self):
         self.db = Mock()
         self.db.rpc.return_value.execute.return_value = NS(data=1)
-        patcher = patch.object(module.db, 'new_client', return_value=self.db)
+        patcher = patch.object(supabase_client, 'new_client', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
         app.dependency_overrides[get_current_user] = lambda: DOCTOR

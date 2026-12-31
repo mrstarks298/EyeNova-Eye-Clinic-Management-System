@@ -102,7 +102,7 @@ This creates a new clinic and its doctor. Page: /register.
 | 6 | The logo is checked and made smaller | normalize_clinic_logo | {{backend/clinic/routes.py::def normalize_clinic_logo}} |
 | 7 | Runs the steps: check, create the login, save the records | register_doctor | {{backend/registration/routes.py::def register_doctor}} |
 | 8 | Stops early if the User ID is taken | check_can_register | {{backend/registration/routes.py::def check_can_register}} |
-| 9 | Creates the login in Supabase Auth | create_login | {{backend/registration/routes.py::def create_login}} |
+| 9 | Creates the login in Supabase Auth | create_login | {{backend/staff/routes.py::def create_login}} |
 | 10 | Inserts the clinic, profile and doctor membership | create_clinic_records | {{backend/registration/routes.py::def create_clinic_records}} |
 | 11 | If any step fails, what was already created is removed | cleanup_registration | {{backend/registration/routes.py::def cleanup_registration}} |
 
@@ -174,12 +174,12 @@ Sign in button
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Doctor chooses the paper picture | on change | {{frontend/doctor/prescription_paper.js::$('ctrl_paper_file').addEventListener}} |
-| 2 | The browser finds the empty writing area | find | {{frontend/doctor/blank_area.js::function find}} |
-| 3 | Or the doctor clicks a ready template | useTemplate | {{frontend/doctor/prescription_paper.js::async function useTemplate}} |
-| 4 | Items are dragged, resized or removed on the preview | place | {{frontend/doctor/paper_marks.js::function place(}} |
-| 5 | A dragged label fits itself to the printed line | find | {{frontend/doctor/paper_snap.js::function find}} |
-| 6 | Doctor saves | on submit | {{frontend/doctor/prescription_paper.js::$('paper-form').addEventListener('submit'}} |
+| 1 | Doctor chooses the paper picture | on change | {{frontend/doctor/paper/setup/setup.js::$('ctrl_paper_file').addEventListener}} |
+| 2 | The browser finds the empty writing area | find | {{frontend/doctor/paper/setup/blank_area.js::function find}} |
+| 3 | Or the doctor clicks a ready template | useTemplate | {{frontend/doctor/paper/setup/setup.js::async function useTemplate}} |
+| 4 | Items are dragged, resized or removed on the preview | place | {{frontend/doctor/paper/setup/marks.js::function place(}} |
+| 5 | A dragged label fits itself to the printed line | find | {{frontend/doctor/paper/setup/snap.js::function find}} |
+| 6 | Doctor saves | on submit | {{frontend/doctor/paper/setup/setup.js::$('paper-form').addEventListener('submit'}} |
 | 7 | Picture is checked and cleaned | clean_paper_image | {{backend/prescription_paper/images.py::def clean_paper_image}} |
 | 8 | Picture goes to private storage; positions go to clinic_paper_formats | save_paper | {{backend/prescription_paper/routes.py::def save_paper}} |
 | 9 | An earlier version can be used again | use_paper | {{backend/prescription_paper/routes.py::def use_paper}} |
@@ -219,7 +219,7 @@ Create staff account button
 | 1 | Doctor fills name, User ID and password | on submit | {{frontend/doctor/workspace.js::staffForm.addEventListener('submit'}} |
 | 2 | Server checks the fields | StaffCreateRequest | {{backend/staff/routes.py::class StaffCreateRequest}} |
 | 3 | Only a doctor may continue; the clinic comes from the doctor's own account | create_staff | {{backend/staff/routes.py::def create_staff}} |
-| 4 | Creates the Supabase login, the profile and a membership with role = staff | create_staff | {{backend/staff/routes.py::identity = admin.auth.admin.create_user}} |
+| 4 | Creates the Supabase login, the profile and a membership with role = staff | create_staff | {{backend/staff/routes.py::def create_login}} |
 | 5 | A half-made account is removed if something fails | cleanup_new_staff | {{backend/staff/routes.py::def cleanup_new_staff}} |
 | 6 | The staff list is shown | loadStaff, list_staff | {{backend/staff/routes.py::def list_staff}} |
 
@@ -418,8 +418,8 @@ Doctor presses Save
 | 2 | Server returns the patient and the saved notes | open_consultation | {{backend/consultations/routes.py::def open_consultation}} |
 | 3 | Database reads them | clinic_open_consultation | {{db/migrations/012_prescription_notes.sql::FUNCTION public.clinic_open_consultation}} |
 | 4 | Notes are put on the sheet | fill | {{frontend/doctor/intake.js::function fill}} |
-| 5 | The clinic's paper is placed behind the sheet | show | {{frontend/doctor/paper_sheet.js::async function show}} |
-| 6 | Each box and patient detail goes to its saved position | arrange | {{frontend/doctor/paper_sheet.js::function arrange}} |
+| 5 | The clinic's paper is placed behind the sheet | show | {{frontend/doctor/paper/paper_sheet.js::async function show}} |
+| 6 | Each box and patient detail goes to its saved position | arrange | {{frontend/doctor/paper/paper_sheet.js::function arrange}} |
 | 7 | A phrase button writes into its box, never twice | addPhrase | {{frontend/doctor/intake.js::function addPhrase}} |
 | 8 | Save | save | {{frontend/doctor/intake.js::async function save}} |
 | 9 | Server checks the 24 fields | save_consultation | {{backend/consultations/routes.py::def save_consultation}} |
@@ -579,13 +579,13 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/workspace.js | Doctor menu, staff accounts, logo |
 | frontend/doctor/todays_opd.js | Doctor's list with Call, Complete, Cancel |
 | frontend/doctor/intake.js | The prescription sheet: open, type, save |
-| frontend/doctor/paper.js, paper_sheet.js | The paper in use; showing it behind the sheet |
-| frontend/doctor/prescription_paper.js, paper_marks.js, paper_snap.js, blank_area.js, template_blocks.js | Setting up the paper |
+| frontend/doctor/paper/ | The prescription paper: see README.md in that folder |
+| frontend/doctor/paper/setup/ | The set-up screen: templates, upload, drag, save |
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
 | frontend/doctor/print.js | A4 print and PDF |
-| frontend/doctor/sample_paper.json, template_side.json, template_simple.json | Item positions of the three ready templates |
+| frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
 | db/migrations/001 to 021 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |

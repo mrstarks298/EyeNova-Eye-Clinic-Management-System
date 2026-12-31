@@ -12,6 +12,7 @@ os.environ.setdefault('SUPABASE_SECRET_KEY', 'placeholder')
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+from backend.core import supabase_client
 from backend.core.dependencies import bearer_scheme, get_current_user
 from backend.visits import doctor_routes as module
 
@@ -25,7 +26,7 @@ class OpdTests(unittest.TestCase):
         self.db = Mock()
         rows = [{'visit_type': 'new'}, {'visit_type': 'follow_up'}, {'visit_type': 'new'}]
         self.db.rpc.return_value.execute.return_value = NS(data=rows)
-        patcher = patch.object(module.db, 'new_client', return_value=self.db)
+        patcher = patch.object(supabase_client, 'new_client', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
         app.dependency_overrides[get_current_user] = lambda: DOCTOR

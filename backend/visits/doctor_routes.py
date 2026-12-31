@@ -5,9 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response
 from postgrest.exceptions import APIError
 
-from ..core import supabase_client as db
 from ..core.dates import clinic_today
-from ..core.dependencies import bearer_scheme, get_current_user, require_clinic_doctor
+from ..core.dependencies import get_doctor_context
 from .routes import storage_error
 from .schemas import QueueStatusChange
 
@@ -16,15 +15,9 @@ router = APIRouter(prefix='/api/doctor', tags=['Doctor'])
 
 # GET /api/doctor/todays-opd: today's patients of the doctor's clinic, with counts.
 @router.get('/todays-opd')
-def todays_opd(
-    response: Response,
-    current_user=Depends(get_current_user),
-    credentials=Depends(bearer_scheme),
-):
-    clinic_id = require_clinic_doctor(current_user)
+def todays_opd(response: Response, context=Depends(get_doctor_context)):
     response.headers['Cache-Control'] = 'no-store'
-    # The doctor's own token is used, so the database checks the doctor again.
-    client = db.user_client(credentials.credentials)
+    client, clinic_id = context['client'], context['tenant_id']
     try:
         patients = client.rpc('clinic_todays_opd', {'p_tenant_id': clinic_id}).execute().data
     except APIError as exc:
@@ -49,12 +42,10 @@ def change_status(
     queue_id: UUID,
     body: QueueStatusChange,
     response: Response,
-    current_user=Depends(get_current_user),
-    credentials=Depends(bearer_scheme),
+    context=Depends(get_doctor_context),
 ):
-    clinic_id = require_clinic_doctor(current_user)
     response.headers['Cache-Control'] = 'no-store'
-    client = db.user_client(credentials.credentials)
+    client, clinic_id = context['client'], context['tenant_id']
     params = {
         'p_tenant_id': clinic_id,
         'p_queue_id': str(queue_id),

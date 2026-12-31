@@ -1,4 +1,5 @@
-/* Shared doctor portal, using navy and teal, with clinic logos supplied by the database. */
+/* Base layout of the login, registration and dashboard pages.
+   The signed-in look (top bar, cards, sidebar) is in theme.css. */
 html,
 body.en-auth {
   margin: 0;
@@ -371,22 +372,12 @@ body.en-auth {
   color: #28566d;
 }
 #auth-portal .topbar {
-  min-height: 83px;
-  padding: 15px 36px;
-  border-bottom: 1px solid var(--line);
-  background: white;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
 }
-#auth-portal .topbar .brand img {
-  width: 40px;
-  height: 40px;
-}
-#auth-portal .topbar .brand strong {
-  font-size: 22px;
-}
+
 #auth-portal .user-tools {
   display: flex;
   align-items: center;
@@ -411,32 +402,13 @@ body.en-auth {
   font-size: 12px;
   padding: 9px 13px;
 }
-#auth-portal .workspace {
-  display: grid;
-  grid-template-columns: 215px minmax(0, 1fr);
-  min-height: calc(100vh - 83px);
-}
-#auth-portal .main {
-  width: 100%;
-  max-width: 1160px;
-  padding: 37px 42px 65px;
-  margin: 0 auto;
-}
+
 #auth-portal .breadcrumb {
   font-size: 11px;
   color: var(--muted);
   margin-bottom: 12px;
 }
-#auth-portal .page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 25px;
-  margin-bottom: 29px;
-}
-#auth-portal .page-heading h1 {
-  font-size: 29px;
-}
+
 #auth-portal .clinic-summary {
   min-width: 200px;
   max-width: 100%;
@@ -461,8 +433,6 @@ body.en-auth {
 }
 #auth-portal .card {
   background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
   overflow: hidden;
 }
 #auth-portal .card-body {
@@ -638,9 +608,6 @@ body.en-auth {
   }
   #auth-portal .user-label {
     display: none;
-  }
-  #auth-portal .main {
-    padding: 25px 18px;
   }
   #auth-portal .page-heading {
     flex-direction: column;

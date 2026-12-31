@@ -1,7 +1,7 @@
 'use strict';
 // Paper setup: every item of the template is a box on the paper preview. It can be dragged,
 // resized by its round dot, or removed with ×. A removed item is added back from the list.
-// Used by prescription_paper.js.
+// Used by setup.js.
 (() => {
   const { $ } = window.EyeNovaUI;
   const { BLOCKS } = window.EyeNovaPaper;

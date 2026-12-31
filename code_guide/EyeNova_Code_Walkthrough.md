@@ -50,7 +50,7 @@ This happens before any protected data is read or written. Explain it once, then
 | 2 | Server takes the token; a check done in the last 60 seconds is reused | get_current_user | [backend/core/dependencies.py:122](../backend/core/dependencies.py#L122) |
 | 3 | Supabase confirms the token, and the profile must be active | fetch_account | [backend/core/dependencies.py:83](../backend/core/dependencies.py#L83) |
 | 4 | The server finds the user's one clinic and role. The browser never sends a clinic ID | resolve_account_clinic | [backend/core/dependencies.py:44](../backend/core/dependencies.py#L44) |
-| 5 | Doctor-only routes check the role | require_clinic_doctor | [backend/core/dependencies.py:153](../backend/core/dependencies.py#L153) |
+| 5 | Doctor-only routes check the role | require_clinic_doctor | [backend/core/dependencies.py:159](../backend/core/dependencies.py#L159) |
 | 6 | Staff-only routes check the role | get_staff_context | [backend/core/dependencies.py:144](../backend/core/dependencies.py#L144) |
 | 7 | The database checks again with its own rules (Row Level Security and function checks) | clinic_can_manage_patients | [db/migrations/004_clinic_patients.sql:44](../db/migrations/004_clinic_patients.sql#L44) |
 
@@ -97,13 +97,13 @@ This creates a new clinic and its doctor. Page: /register.
 | 1 | Doctor fills the form | register-form | [frontend/pages/doctor_register.html:39](../frontend/pages/doctor_register.html#L39) |
 | 2 | Script checks that passwords match and the logo is a small picture | on submit | [frontend/auth/register.js:15](../frontend/auth/register.js#L15) |
 | 3 | Sends POST /api/auth/register | fetch | [frontend/auth/register.js:50](../frontend/auth/register.js#L50) |
-| 4 | Server limits the request size and checks every field | register | [backend/registration/routes.py:180](../backend/registration/routes.py#L180) |
+| 4 | Server limits the request size and checks every field | register | [backend/registration/routes.py:166](../backend/registration/routes.py#L166) |
 | 5 | Field rules: clinic name, phone, User ID, password | RegistrationRequest | [backend/registration/routes.py:21](../backend/registration/routes.py#L21) |
 | 6 | The logo is checked and made smaller | normalize_clinic_logo | [backend/clinic/routes.py:33](../backend/clinic/routes.py#L33) |
-| 7 | Runs the steps: check, create the login, save the records | register_doctor | [backend/registration/routes.py:144](../backend/registration/routes.py#L144) |
+| 7 | Runs the steps: check, create the login, save the records | register_doctor | [backend/registration/routes.py:130](../backend/registration/routes.py#L130) |
 | 8 | Stops early if the User ID is taken | check_can_register | [backend/registration/routes.py:79](../backend/registration/routes.py#L79) |
-| 9 | Creates the login in Supabase Auth | create_login | [backend/registration/routes.py:86](../backend/registration/routes.py#L86) |
-| 10 | Inserts the clinic, profile and doctor membership | create_clinic_records | [backend/registration/routes.py:100](../backend/registration/routes.py#L100) |
+| 9 | Creates the login in Supabase Auth | create_login | [backend/staff/routes.py:114](../backend/staff/routes.py#L114) |
+| 10 | Inserts the clinic, profile and doctor membership | create_clinic_records | [backend/registration/routes.py:86](../backend/registration/routes.py#L86) |
 | 11 | If any step fails, what was already created is removed | cleanup_registration | [backend/registration/routes.py:54](../backend/registration/routes.py#L54) |
 
 Tables written: saas_tenants (the clinic), auth_users (the person), auth_memberships (person, clinic, role = doctor). The password is kept only by Supabase Auth, never in our tables.
@@ -174,12 +174,12 @@ Sign in button
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Doctor chooses the paper picture | on change | [frontend/doctor/prescription_paper.js:72](../frontend/doctor/prescription_paper.js#L72) |
-| 2 | The browser finds the empty writing area | find | [frontend/doctor/blank_area.js:89](../frontend/doctor/blank_area.js#L89) |
-| 3 | Or the doctor clicks a ready template | useTemplate | [frontend/doctor/prescription_paper.js:125](../frontend/doctor/prescription_paper.js#L125) |
-| 4 | Items are dragged, resized or removed on the preview | place | [frontend/doctor/paper_marks.js:100](../frontend/doctor/paper_marks.js#L100) |
-| 5 | A dragged label fits itself to the printed line | find | [frontend/doctor/paper_snap.js:32](../frontend/doctor/paper_snap.js#L32) |
-| 6 | Doctor saves | on submit | [frontend/doctor/prescription_paper.js:152](../frontend/doctor/prescription_paper.js#L152) |
+| 1 | Doctor chooses the paper picture | on change | [frontend/doctor/paper/setup/setup.js:72](../frontend/doctor/paper/setup/setup.js#L72) |
+| 2 | The browser finds the empty writing area | find | [frontend/doctor/paper/setup/blank_area.js:89](../frontend/doctor/paper/setup/blank_area.js#L89) |
+| 3 | Or the doctor clicks a ready template | useTemplate | [frontend/doctor/paper/setup/setup.js:125](../frontend/doctor/paper/setup/setup.js#L125) |
+| 4 | Items are dragged, resized or removed on the preview | place | [frontend/doctor/paper/setup/marks.js:100](../frontend/doctor/paper/setup/marks.js#L100) |
+| 5 | A dragged label fits itself to the printed line | find | [frontend/doctor/paper/setup/snap.js:32](../frontend/doctor/paper/setup/snap.js#L32) |
+| 6 | Doctor saves | on submit | [frontend/doctor/paper/setup/setup.js:152](../frontend/doctor/paper/setup/setup.js#L152) |
 | 7 | Picture is checked and cleaned | clean_paper_image | [backend/prescription_paper/images.py:33](../backend/prescription_paper/images.py#L33) |
 | 8 | Picture goes to private storage; positions go to clinic_paper_formats | save_paper | [backend/prescription_paper/routes.py:127](../backend/prescription_paper/routes.py#L127) |
 | 9 | An earlier version can be used again | use_paper | [backend/prescription_paper/routes.py:248](../backend/prescription_paper/routes.py#L248) |
@@ -218,8 +218,8 @@ Create staff account button
 |---|---|---|---|
 | 1 | Doctor fills name, User ID and password | on submit | [frontend/doctor/workspace.js:143](../frontend/doctor/workspace.js#L143) |
 | 2 | Server checks the fields | StaffCreateRequest | [backend/staff/routes.py:18](../backend/staff/routes.py#L18) |
-| 3 | Only a doctor may continue; the clinic comes from the doctor's own account | create_staff | [backend/staff/routes.py:107](../backend/staff/routes.py#L107) |
-| 4 | Creates the Supabase login, the profile and a membership with role = staff | create_staff | [backend/staff/routes.py:131](../backend/staff/routes.py#L131) |
+| 3 | Only a doctor may continue; the clinic comes from the doctor's own account | create_staff | [backend/staff/routes.py:128](../backend/staff/routes.py#L128) |
+| 4 | Creates the Supabase login, the profile and a membership with role = staff | create_staff | [backend/staff/routes.py:114](../backend/staff/routes.py#L114) |
 | 5 | A half-made account is removed if something fails | cleanup_new_staff | [backend/staff/routes.py:92](../backend/staff/routes.py#L92) |
 | 6 | The staff list is shown | loadStaff, list_staff | [backend/staff/routes.py:56](../backend/staff/routes.py#L56) |
 
@@ -384,11 +384,11 @@ Doctor presses Call / Complete / Cancel
 |---|---|---|---|
 | 1 | Doctor screens are started after login | openSession | [frontend/doctor/workspace.js:195](../frontend/doctor/workspace.js#L195) |
 | 2 | Today's list is requested | load | [frontend/doctor/todays_opd.js:119](../frontend/doctor/todays_opd.js#L119) |
-| 3 | Server checks the doctor and counts new and follow-up | todays_opd | [backend/visits/doctor_routes.py:19](../backend/visits/doctor_routes.py#L19) |
+| 3 | Server checks the doctor and counts new and follow-up | todays_opd | [backend/visits/doctor_routes.py:18](../backend/visits/doctor_routes.py#L18) |
 | 4 | Database returns today's patients of this clinic | clinic_todays_opd | [db/migrations/015_doctor_queue_actions.sql:28](../db/migrations/015_doctor_queue_actions.sql#L28) |
 | 5 | One row is drawn for each patient | row | [frontend/doctor/todays_opd.js:59](../frontend/doctor/todays_opd.js#L59) |
 | 6 | Call, Complete, Cancel | change | [frontend/doctor/todays_opd.js:25](../frontend/doctor/todays_opd.js#L25) |
-| 7 | Server passes the change on | change_status | [backend/visits/doctor_routes.py:48](../backend/visits/doctor_routes.py#L48) |
+| 7 | Server passes the change on | change_status | [backend/visits/doctor_routes.py:41](../backend/visits/doctor_routes.py#L41) |
 | 8 | Database allows only valid changes and only for the doctor | clinic_set_queue_status | [db/migrations/015_doctor_queue_actions.sql:5](../db/migrations/015_doctor_queue_actions.sql#L5) |
 
 Status moves: Waiting -> With doctor -> Completed. Waiting or With doctor can be Cancelled, and With doctor can go back to Waiting.
@@ -415,14 +415,14 @@ Doctor presses Save
 | Step | What happens | Function | File and line |
 |---|---|---|---|
 | 1 | Doctor clicks a patient; unsaved notes are asked about first | open | [frontend/doctor/intake.js:88](../frontend/doctor/intake.js#L88) |
-| 2 | Server returns the patient and the saved notes | open_consultation | [backend/consultations/routes.py:45](../backend/consultations/routes.py#L45) |
+| 2 | Server returns the patient and the saved notes | open_consultation | [backend/consultations/routes.py:37](../backend/consultations/routes.py#L37) |
 | 3 | Database reads them | clinic_open_consultation | [db/migrations/012_prescription_notes.sql:58](../db/migrations/012_prescription_notes.sql#L58) |
 | 4 | Notes are put on the sheet | fill | [frontend/doctor/intake.js:47](../frontend/doctor/intake.js#L47) |
-| 5 | The clinic's paper is placed behind the sheet | show | [frontend/doctor/paper_sheet.js:84](../frontend/doctor/paper_sheet.js#L84) |
-| 6 | Each box and patient detail goes to its saved position | arrange | [frontend/doctor/paper_sheet.js:42](../frontend/doctor/paper_sheet.js#L42) |
+| 5 | The clinic's paper is placed behind the sheet | show | [frontend/doctor/paper/paper_sheet.js:84](../frontend/doctor/paper/paper_sheet.js#L84) |
+| 6 | Each box and patient detail goes to its saved position | arrange | [frontend/doctor/paper/paper_sheet.js:42](../frontend/doctor/paper/paper_sheet.js#L42) |
 | 7 | A phrase button writes into its box, never twice | addPhrase | [frontend/doctor/intake.js:135](../frontend/doctor/intake.js#L135) |
 | 8 | Save | save | [frontend/doctor/intake.js:179](../frontend/doctor/intake.js#L179) |
-| 9 | Server checks the 24 fields | save_consultation | [backend/consultations/routes.py:52](../backend/consultations/routes.py#L52) |
+| 9 | Server checks the 24 fields | save_consultation | [backend/consultations/routes.py:44](../backend/consultations/routes.py#L44) |
 | 10 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | [db/migrations/020_remove_unused_columns.sql:99](../db/migrations/020_remove_unused_columns.sql#L99) |
 
 ```text
@@ -471,7 +471,7 @@ The system only suggests. The doctor decides.
 | Step | What happens | Function | File and line |
 |---|---|---|---|
 | 1 | Earlier visits are requested when a patient is opened | load | [frontend/doctor/history.js:113](../frontend/doctor/history.js#L113) |
-| 2 | Server route | previous_visits | [backend/consultations/routes.py:66](../backend/consultations/routes.py#L66) |
+| 2 | Server route | previous_visits | [backend/consultations/routes.py:58](../backend/consultations/routes.py#L58) |
 | 3 | Database returns up to 20 earlier visits | clinic_previous_consultations | [db/migrations/021_more_than_one_visit_a_day.sql:41](../db/migrations/021_more_than_one_visit_a_day.sql#L41) |
 | 4 | Old values are copied only into empty boxes | copy | [frontend/doctor/history.js:50](../frontend/doctor/history.js#L50) |
 
@@ -691,13 +691,13 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 | Action in the browser | Put the breakpoint on | File and line |
 |---|---|---|
-| Doctor registration | register_doctor | [backend/registration/routes.py:146](../backend/registration/routes.py#L146) |
+| Doctor registration | register_doctor | [backend/registration/routes.py:132](../backend/registration/routes.py#L132) |
 | Login | login | [backend/auth/routes.py:71](../backend/auth/routes.py#L71) |
-| Create staff | create_staff | [backend/staff/routes.py:113](../backend/staff/routes.py#L113) |
+| Create staff | create_staff | [backend/staff/routes.py:160](../backend/staff/routes.py#L160) |
 | Save patient | create_patient | [backend/patients/routes.py:137](../backend/patients/routes.py#L137) |
 | Add to queue | create_visit | [backend/visits/routes.py:117](../backend/visits/routes.py#L117) |
-| Call or Complete | change_status | [backend/visits/doctor_routes.py:58](../backend/visits/doctor_routes.py#L58) |
-| Save prescription | save_consultation | [backend/consultations/routes.py:58](../backend/consultations/routes.py#L58) |
+| Call or Complete | change_status | [backend/visits/doctor_routes.py:49](../backend/visits/doctor_routes.py#L49) |
+| Save prescription | save_consultation | [backend/consultations/routes.py:50](../backend/consultations/routes.py#L50) |
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
@@ -736,13 +736,13 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/workspace.js | Doctor menu, staff accounts, logo |
 | frontend/doctor/todays_opd.js | Doctor's list with Call, Complete, Cancel |
 | frontend/doctor/intake.js | The prescription sheet: open, type, save |
-| frontend/doctor/paper.js, paper_sheet.js | The paper in use; showing it behind the sheet |
-| frontend/doctor/prescription_paper.js, paper_marks.js, paper_snap.js, blank_area.js, template_blocks.js | Setting up the paper |
+| frontend/doctor/paper/ | The prescription paper: see README.md in that folder |
+| frontend/doctor/paper/setup/ | The set-up screen: templates, upload, drag, save |
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
 | frontend/doctor/print.js | A4 print and PDF |
-| frontend/doctor/sample_paper.json, template_side.json, template_simple.json | Item positions of the three ready templates |
+| frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
 | db/migrations/001 to 021 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
