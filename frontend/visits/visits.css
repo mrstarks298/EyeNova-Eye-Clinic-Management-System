@@ -1,0 +1,22 @@
+#visits-workspace [hidden] {
+  display: none !important;
+}
+#visits-workspace .card {
+  margin-top: 1rem;
+}
+#visit-form {
+  max-width: 36rem;
+  margin: 1.5rem 0;
+}
+#visit-form label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+#visits-workspace select {
+  padding: 0.7rem;
+  border: 1px solid #ccdde4;
+  border-radius: 0.4rem;
+  background: white;
+  color: #124967;
+}

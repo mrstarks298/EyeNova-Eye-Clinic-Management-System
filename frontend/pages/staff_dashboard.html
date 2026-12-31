@@ -1,0 +1,428 @@
+<!doctype html>
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <title>Staff dashboard · EyeNova</title>
+    <link href="/assets/auth/portal.css?v=55" rel="stylesheet" />
+    <link href="/assets/patients/patients.css?v=55" rel="stylesheet" />
+    <link href="/assets/staff/workspace.css?v=55" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/visits/visits.css?v=55" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=55" />
+  </head>
+  <body class="en-auth" data-portal-role="staff">
+    <div id="auth-portal">
+      <section hidden="" id="staff-workspace">
+        <a class="skip-link" href="#staff-main">Skip to content</a>
+        <header class="topbar">
+          <div class="brand">
+            <img alt="Clinic logo" data-clinic-logo="" hidden="" />
+            <div><strong data-hospital-name></strong></div>
+          </div>
+        </header>
+        <div class="workspace">
+          <aside class="side" id="staff-sidebar">
+            <button type="button" id="btn_menu" aria-controls="staff-sidebar" aria-label="Menu">
+              «
+            </button>
+            <nav aria-label="Staff menu">
+              <button
+                type="button"
+                class="side-item"
+                id="btn_staff_dashboard"
+                data-staff-nav="dashboard"
+              >
+                Today’s queue</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_staff_nav_register"
+                data-staff-nav="register"
+              >
+                Register patient</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_staff_nav_patients"
+                data-staff-nav="patients"
+              >
+                Search patients</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_staff_nav_account"
+                data-staff-nav="account"
+              >
+                My account
+              </button>
+            </nav>
+            <div class="user-tools">
+              <div class="user-label">
+                <strong id="staff-name"></strong><small>Staff account</small>
+              </div>
+              <button class="ghost" id="btn_logout" type="button">Log out</button>
+            </div>
+          </aside>
+          <main class="main" id="staff-main">
+            <div class="breadcrumb" id="staff-breadcrumb">Staff workspace / Search patients</div>
+            <div class="page-heading">
+              <div>
+                <h1 id="staff-section-title" tabindex="-1">Search patients</h1>
+                <p class="subtitle" id="staff-section-description">
+                  Find a patient by name, phone number or patient number.
+                </p>
+              </div>
+              <div aria-label="Your clinic" class="clinic-summary">
+                <div class="clinic-identity">
+                  <span aria-hidden="true" class="clinic-avatar" data-clinic-logo-placeholder=""
+                    >+</span
+                  ><img alt="Clinic logo" class="clinic-image" data-clinic-logo="" hidden="" />
+                  <div>
+                    <span class="clinic-caption">Your clinic</span
+                    ><strong id="account-clinic-name"></strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <section
+              data-staff-section="dashboard"
+              id="staff-dashboard"
+              aria-labelledby="staff-section-title"
+            >
+              <div class="home-actions">
+                <button type="button" class="primary" data-staff-nav="register">
+                  + New patient
+                </button>
+                <form id="home-search" role="search">
+                  <input
+                    id="ctrl_home_search"
+                    aria-label="Returning patient"
+                    autocomplete="off"
+                    minlength="2"
+                    maxlength="100"
+                    placeholder="Returning patient: name, phone or patient ID"
+                    required
+                  />
+                  <button type="submit" class="ghost">Find</button>
+                </form>
+              </div>
+              <div class="card today-list">
+                <div class="card-body">
+                  <div class="queue-bar">
+                    <div class="queue-filters" role="group" aria-label="Show">
+                      <button type="button" data-filter="all">All <b>–</b></button>
+                      <button type="button" data-filter="waiting">Waiting <b>–</b></button>
+                      <button type="button" data-filter="called">With doctor <b>–</b></button>
+                      <button type="button" data-filter="completed">Completed <b>–</b></button>
+                      <button type="button" data-filter="cancelled" hidden>
+                        Cancelled <b>–</b>
+                      </button>
+                    </div>
+                    <span class="queue-date" id="home-date"></span>
+                    <button type="button" class="ghost" id="btn_refresh_home">Refresh</button>
+                  </div>
+                  <div aria-live="polite" class="notice" hidden id="home-message"></div>
+                  <p class="empty-state" id="home-empty" hidden></p>
+                  <div class="table-wrap" id="home-table" hidden>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">No.</th>
+                          <th scope="col">Patient</th>
+                          <th scope="col">Type</th>
+                          <th scope="col">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="home-rows"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section
+              aria-label="Patient registration"
+              aria-labelledby="staff-section-title"
+              data-staff-section="patients"
+              id="patients-workspace"
+            >
+              <div class="card" id="scr_clinic_patients_list">
+                <div class="card-body">
+                  <form class="patient-search" id="patient-search-form" role="search">
+                    <div class="field">
+                      <label for="ctrl_patient_search_by">Search by</label
+                      ><select id="ctrl_patient_search_by">
+                        <option value="name">Name</option>
+                        <option value="surname">Surname</option>
+                        <option value="phone">Phone number</option>
+                        <option value="patient_number">Patient number</option>
+                        <option value="aadhaar_last4">Aadhaar last 4 digits</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_patient_search">Search</label
+                      ><input
+                        autocomplete="off"
+                        id="ctrl_patient_search"
+                        maxlength="100"
+                        minlength="2"
+                        placeholder="Enter at least 2 characters"
+                        required=""
+                      />
+                    </div>
+                    <button class="primary" id="btn_search_patients" type="submit">
+                      Search patients
+                    </button>
+                  </form>
+                  <div
+                    aria-live="polite"
+                    class="notice"
+                    hidden=""
+                    id="patient-search-message"
+                  ></div>
+                  <div class="table-wrap" hidden="" id="patient-results-wrap">
+                    <table>
+                      <caption class="hint">
+                        Patients in your clinic
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th>Patient number</th>
+                          <th>Name</th>
+                          <th scope="col">Village</th>
+                          <th>Birth details</th>
+                          <th>Phone</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="patient-results"></tbody>
+                    </table>
+                  </div>
+                  <div class="patient-pagination">
+                    <button class="ghost" hidden="" id="btn_patient_previous" type="button">
+                      Previous results</button
+                    ><button class="ghost" hidden="" id="btn_patient_next" type="button">
+                      More results
+                    </button>
+                  </div>
+                  <p class="hint">
+                    A shared family phone number is allowed. Check names and birth details before
+                    creating another record.
+                  </p>
+                  <button class="primary" id="btn_new_patient" type="button">
+                    Register a new patient
+                  </button>
+                </div>
+              </div>
+              <section class="card patient-editor" hidden="" id="patient-editor">
+                <div class="card-body">
+                  <div class="patient-editor-heading">
+                    <div id="scr_clinic_patients_create">
+                      <h2 id="patient-form-title">Register patient</h2>
+                    </div>
+                    <button class="ghost" id="btn_patient_back_search" type="button">
+                      Back to patient search
+                    </button>
+                  </div>
+                  <div hidden="" id="scr_clinic_patients_edit">
+                    <p class="hint">Correcting an existing patient record</p>
+                  </div>
+                  <p class="subtitle" id="patient-number-display"></p>
+                  <button id="btn_patient_create_visit" class="ghost" type="button" hidden>
+                    Create visit
+                  </button>
+                  <div aria-live="polite" class="notice" hidden="" id="patient-form-message"></div>
+                  <form autocomplete="off" id="patient-form">
+                    <div class="patient-fields">
+                      <div class="field">
+                        <label for="ctrl_first_name">First name</label
+                        ><input
+                          id="ctrl_first_name"
+                          maxlength="100"
+                          name="first_name"
+                          required=""
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_surname">Surname</label
+                        ><input required id="ctrl_surname" maxlength="100" name="surname" />
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_birth_details_type">Birth details available</label
+                        ><select id="ctrl_birth_details_type">
+                          <option value="dob">Date of birth</option>
+                          <option value="age">Approximate age</option>
+                        </select>
+                      </div>
+                      <div class="field" id="patient-dob-field">
+                        <label for="ctrl_date_of_birth">Date of birth</label
+                        ><input
+                          id="ctrl_date_of_birth"
+                          name="date_of_birth"
+                          required=""
+                          type="date"
+                        />
+                      </div>
+                      <div class="field" hidden="" id="patient-age-field">
+                        <label for="ctrl_age">Approximate age in years</label
+                        ><input id="ctrl_age" max="130" min="0" step="1" type="number" />
+                        <p class="hint">
+                          An estimated birth year is saved. Use date of birth when known.
+                        </p>
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_gender">Sex <span class="hint">(optional)</span></label
+                        ><select id="ctrl_gender" name="gender">
+                          <option value="">Not recorded</option>
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_village">Village or town</label
+                        ><input
+                          id="ctrl_village"
+                          maxlength="150"
+                          name="village"
+                          required
+                          type="text"
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_phone_number">Mobile number</label
+                        ><input
+                          required
+                          id="ctrl_phone_number"
+                          maxlength="16"
+                          name="phone_number"
+                          placeholder="10 digits; a family can share one"
+                          type="tel"
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="ctrl_aadhaar_last4"
+                          >Aadhaar last 4 digits <span class="hint">(optional)</span></label
+                        ><input
+                          autocomplete="off"
+                          id="ctrl_aadhaar_last4"
+                          inputmode="numeric"
+                          maxlength="4"
+                          pattern="[0-9]{4}"
+                          placeholder="1234"
+                          type="text"
+                        />
+                        <p class="hint">Do not enter the full Aadhaar number.</p>
+                      </div>
+                      <div class="field patient-address">
+                        <label for="ctrl_address"
+                          >Address <span class="hint">(optional)</span></label
+                        ><input id="ctrl_address" maxlength="1000" name="address" />
+                      </div>
+                    </div>
+                    <div hidden="" id="patient-duplicate-confirmation">
+                      <p class="hint">
+                        A patient like this may already exist. Find them in Search patients, or
+                        confirm you are registering a different person.
+                      </p>
+                      <label
+                        ><input id="ctrl_allow_possible_duplicate" type="checkbox" /> I checked and
+                        confirm this is a different person.</label
+                      >
+                    </div>
+                    <div class="patient-actions">
+                      <button class="primary" id="btn_save_patient" type="submit">
+                        Save patient</button
+                      ><button class="ghost" id="btn_cancel_patient" type="button">Cancel</button>
+                    </div>
+                  </form>
+                </div>
+              </section>
+            </section>
+            <section
+              id="visits-workspace"
+              data-staff-section="visits"
+              hidden
+              aria-labelledby="staff-section-title"
+            >
+              <div id="visit-message" class="notice" role="status" aria-live="polite" hidden></div>
+              <section id="scr_clinic_visits_create" class="card">
+                <div class="card-body">
+                  <h2 id="visit-patient-summary"></h2>
+                  <p id="visit-history" class="hint"></p>
+                  <form id="visit-form" hidden>
+                    <label for="ctrl_visit_type">Visit type</label
+                    ><select id="ctrl_visit_type" required>
+                      <option value="follow_up">Follow-up</option>
+                      <option value="new">New consultation</option>
+                    </select>
+                    <button id="btn_create_visit" class="primary" type="submit">
+                      Add to today’s queue
+                    </button>
+                  </form>
+                  <button id="btn_visit_patient_search" class="ghost" type="button">
+                    Back to search
+                  </button>
+                </div>
+              </section>
+            </section>
+            <section
+              aria-labelledby="staff-section-title"
+              class="card"
+              data-staff-section="account"
+              hidden=""
+              id="staff-account-panel"
+            >
+              <div class="card-body">
+                <div class="card-heading">
+                  <h2>Account details</h2>
+                  <span class="badge">Staff</span>
+                </div>
+                <p class="subtitle">The details connected to your staff login.</p>
+                <dl class="account-details">
+                  <div>
+                    <dt>Full name</dt>
+                    <dd id="staff-account-name"></dd>
+                  </div>
+                  <div>
+                    <dt>User ID</dt>
+                    <dd id="staff-account-login-id"></dd>
+                  </div>
+                  <div>
+                    <dt>Clinic</dt>
+                    <dd id="staff-account-clinic"></dd>
+                  </div>
+                </dl>
+                <button class="ghost" id="btn_verify_staff_session" type="button">
+                  Refresh account
+                </button>
+                <div class="staff-account-footer">
+                  <p class="hint">For password or access help, contact your clinic doctor.</p>
+                  <div
+                    aria-live="polite"
+                    class="notice"
+                    hidden=""
+                    id="staff-workspace-message"
+                  ></div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </section>
+    </div>
+    <script src="/assets/auth/hospital_name.js?v=55" defer></script>
+    <script src="/assets/auth/ui.js?v=55" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=55" defer></script>
+    <script src="/assets/staff/workspace.js?v=55" defer></script>
+    <script src="/assets/patients/patient_search.js?v=55" defer></script>
+    <script src="/assets/patients/patient_form.js?v=55" defer></script>
+    <script src="/assets/visits/visits.js?v=55" defer></script>
+    <script src="/assets/staff/dashboard.js?v=55" defer></script>
+    <script src="/assets/staff/account.js?v=55" defer></script>
+    <script src="/assets/auth/api.js?v=55" defer></script>
+    <script src="/assets/auth/session.js?v=55" defer></script>
+    <script src="/assets/auth/menu.js?v=55" defer></script>
+    <script src="/assets/auth/portal.js?v=55" defer></script>
+  </body>
+</html>

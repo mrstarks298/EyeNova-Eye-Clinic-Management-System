@@ -1,0 +1,451 @@
+-- READ ONLY REFERENCE: do not run this file. To change the database, add a migration.
+-- Built by db/build_current_functions.py from db/migrations.
+
+-- ===== clinic_add_paper_format  (from migrations/010_prescription_paper.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_add_paper_format(
+  p_tenant_id UUID, p_user_id UUID, p_file_name TEXT, p_storage_path TEXT,
+  p_area_left NUMERIC, p_area_top NUMERIC, p_area_width NUMERIC, p_area_height NUMERIC
+) RETURNS SETOF public.clinic_paper_formats
+LANGUAGE plpgsql SET search_path=''
+AS $$
+DECLARE
+  next_version INTEGER;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('paper:' || p_tenant_id::text, 0));
+  SELECT coalesce(max(version), 0) + 1 INTO next_version
+    FROM public.clinic_paper_formats WHERE tenant_id = p_tenant_id;
+  UPDATE public.clinic_paper_formats SET is_current = false
+    WHERE tenant_id = p_tenant_id AND is_current;
+  RETURN QUERY
+    INSERT INTO public.clinic_paper_formats (tenant_id, version, file_name, storage_path,
+      area_left, area_top, area_width, area_height, is_current, uploaded_by_user_id)
+    VALUES (p_tenant_id, next_version, p_file_name, p_storage_path,
+      p_area_left, p_area_top, p_area_width, p_area_height, true, p_user_id)
+    RETURNING *;
+END $$;
+
+-- ===== clinic_add_rule_file  (from migrations/018_rule_files.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_add_rule_file(
+  p_tenant_id UUID, p_user_id UUID, p_kind TEXT, p_file_name TEXT, p_file_base64 TEXT, p_rules JSONB
+) RETURNS INTEGER LANGUAGE plpgsql SET search_path=''
+AS $$
+DECLARE
+  next_version INTEGER;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('rules:' || p_tenant_id::text || p_kind, 0));
+  SELECT coalesce(max(version), 1) + 1 INTO next_version
+    FROM public.clinic_rule_files WHERE tenant_id = p_tenant_id AND kind = p_kind;
+  UPDATE public.clinic_rule_files SET is_current = false
+    WHERE tenant_id = p_tenant_id AND kind = p_kind AND is_current;
+  INSERT INTO public.clinic_rule_files
+    (tenant_id, kind, version, file_name, file_base64, rules, is_current, uploaded_by_user_id)
+  VALUES
+    (p_tenant_id, p_kind, next_version, p_file_name, p_file_base64, p_rules, true, p_user_id);
+  RETURN next_version;
+END $$;
+
+-- ===== clinic_can_manage_patients  (from migrations/004_clinic_patients.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_can_manage_patients(p_tenant_id UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+ SELECT EXISTS (
+  SELECT 1 FROM public.auth_memberships m
+  JOIN public.auth_users u ON u.id=m.user_id
+  JOIN public.saas_tenants t ON t.id=m.tenant_id
+  WHERE m.user_id=auth.uid() AND m.tenant_id=p_tenant_id
+    AND m.role='staff' AND m.is_active AND u.is_active AND t.is_active
+    AND (SELECT count(*) FROM public.auth_memberships all_m WHERE all_m.user_id=auth.uid())=1
+ );
+$$;
+
+-- ===== clinic_can_manage_visits  (from migrations/006_clinic_visits_and_queue.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_can_manage_visits(p_tenant_id UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$ SELECT public.clinic_can_manage_patients(p_tenant_id); $$;
+
+-- ===== clinic_create_visit  (from migrations/021_more_than_one_visit_a_day.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_create_visit(p_tenant_id UUID,p_patient_id UUID,p_visit_type TEXT,p_creation_request_id UUID)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$ DECLARE
+ day DATE:=timezone('Asia/Kolkata',now())::date;
+ v public.clinic_visits; number INTEGER;
+BEGIN
+ IF NOT public.clinic_can_manage_visits(p_tenant_id) THEN RAISE EXCEPTION 'Visit access denied' USING ERRCODE='42501'; END IF;
+ IF p_visit_type NOT IN ('new','follow_up') OR p_visit_type IS NULL THEN RAISE EXCEPTION 'Invalid visit type' USING ERRCODE='22023'; END IF;
+ IF p_creation_request_id IS NULL THEN RAISE EXCEPTION 'Missing retry key' USING ERRCODE='22023'; END IF;
+ -- One clinic/day lock makes token allocation and duplicate checks atomic, without a counter table.
+ PERFORM pg_advisory_xact_lock(hashtextextended('visit:'||p_tenant_id::text||':'||day::text,0));
+ SELECT * INTO v FROM public.clinic_visits WHERE tenant_id=p_tenant_id AND creation_request_id=p_creation_request_id;
+ IF FOUND THEN
+  IF v.patient_id<>p_patient_id OR v.visit_type<>p_visit_type THEN RAISE EXCEPTION 'Retry key belongs to a different visit request' USING ERRCODE='23505'; END IF;
+  RETURN public.clinic_visit_result(v.id,false);
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.clinic_patients WHERE tenant_id=p_tenant_id AND id=p_patient_id) THEN
+  RAISE EXCEPTION 'Patient not found in your clinic' USING ERRCODE='P0002';
+ END IF;
+ SELECT * INTO v FROM public.clinic_visits WHERE tenant_id=p_tenant_id AND patient_id=p_patient_id AND visit_date=day AND status NOT IN ('cancelled','completed');
+ IF FOUND THEN RETURN public.clinic_visit_result(v.id,false); END IF;
+ INSERT INTO public.clinic_visits(tenant_id,patient_id,visit_date,visit_type,creation_request_id,created_by_user_id,updated_by_user_id)
+ VALUES(p_tenant_id,p_patient_id,day,p_visit_type,p_creation_request_id,auth.uid(),auth.uid()) RETURNING * INTO v;
+ SELECT coalesce(max(queue_number),0)+1 INTO number FROM public.clinic_queue_entries WHERE tenant_id=p_tenant_id AND queue_date=day;
+ INSERT INTO public.clinic_queue_entries(tenant_id,visit_id,queue_date,queue_number,added_by_user_id,updated_by_user_id)
+ VALUES(p_tenant_id,v.id,day,number,auth.uid(),auth.uid());
+ RETURN public.clinic_visit_result(v.id,true);
+END $$;
+
+-- ===== clinic_is_doctor  (from migrations/012_prescription_notes.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_is_doctor(p_tenant_id UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.auth_memberships m
+    JOIN public.auth_users u ON u.id = m.user_id
+    JOIN public.saas_tenants t ON t.id = m.tenant_id
+    WHERE m.user_id = auth.uid() AND m.tenant_id = p_tenant_id AND m.role = 'doctor'
+      AND m.is_active AND u.is_active AND t.is_active
+  );
+$$;
+
+-- ===== clinic_open_consultation  (from migrations/012_prescription_notes.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_open_consultation(p_tenant_id UUID, p_visit_id UUID)
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  result JSONB;
+BEGIN
+  IF NOT public.clinic_is_doctor(p_tenant_id) THEN
+    RAISE EXCEPTION 'Doctor access denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT jsonb_build_object(
+    'patient', jsonb_build_object(
+      'patient_number', p.patient_number,
+      'name', btrim(p.first_name || ' ' || coalesce(p.surname, '')),
+      'age', coalesce(
+        extract(year FROM age(p.date_of_birth))::int,
+        extract(year FROM now() AT TIME ZONE 'Asia/Kolkata')::int - p.estimated_birth_year),
+      'gender', p.gender, 'village', p.village),
+    'visit_date', v.visit_date,
+    'notes', to_jsonb(c))
+  INTO result
+  FROM public.clinic_visits v
+  JOIN public.clinic_patients p ON p.tenant_id = v.tenant_id AND p.id = v.patient_id
+  LEFT JOIN public.clinic_consultations c ON c.tenant_id = v.tenant_id AND c.visit_id = v.id
+  WHERE v.tenant_id = p_tenant_id AND v.id = p_visit_id AND v.status <> 'cancelled';
+  IF result IS NULL THEN
+    RAISE EXCEPTION 'Visit not found' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN result;
+END $$;
+
+-- ===== clinic_patient_audit  (from migrations/004_clinic_patients.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_patient_audit()
+RETURNS trigger LANGUAGE plpgsql SET search_path=''
+AS $$ BEGIN
+ IF NOT public.clinic_can_manage_patients(NEW.tenant_id) THEN
+   RAISE EXCEPTION 'Patient access denied' USING ERRCODE='42501';
+ END IF;
+ IF TG_OP='INSERT' THEN
+   NEW.created_by_user_id:=auth.uid(); NEW.updated_by_user_id:=auth.uid();
+   NEW.created_at:=statement_timestamp(); NEW.updated_at:=NEW.created_at; NEW.version:=1;
+ ELSE
+   IF ROW(NEW.id,NEW.tenant_id,NEW.patient_number,NEW.registration_request_id,NEW.created_by_user_id,NEW.created_at)
+      IS DISTINCT FROM ROW(OLD.id,OLD.tenant_id,OLD.patient_number,OLD.registration_request_id,OLD.created_by_user_id,OLD.created_at) THEN
+     RAISE EXCEPTION 'Patient identity is immutable' USING ERRCODE='42501';
+   END IF;
+   NEW.updated_by_user_id:=auth.uid(); NEW.updated_at:=statement_timestamp(); NEW.version:=OLD.version+1;
+ END IF;
+ RETURN NEW;
+END $$;
+
+-- ===== clinic_previous_consultations  (from migrations/021_more_than_one_visit_a_day.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_previous_consultations(p_tenant_id UUID, p_visit_id UUID)
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  this_visit public.clinic_visits;
+BEGIN
+  IF NOT public.clinic_is_doctor(p_tenant_id) THEN
+    RAISE EXCEPTION 'Doctor access denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO this_visit FROM public.clinic_visits
+    WHERE tenant_id = p_tenant_id AND id = p_visit_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Visit not found' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN (
+    SELECT coalesce(jsonb_agg(row ORDER BY row->>'visit_date' DESC, row->>'created_at' DESC), '[]'::jsonb)
+    FROM (
+      SELECT jsonb_build_object(
+        'visit_date', v.visit_date, 'visit_type', v.visit_type, 'notes', to_jsonb(c),
+        'created_at', v.created_at) AS row
+      FROM public.clinic_visits v
+      JOIN public.clinic_consultations c ON c.tenant_id = v.tenant_id AND c.visit_id = v.id
+      WHERE v.tenant_id = p_tenant_id AND v.patient_id = this_visit.patient_id
+        AND v.status <> 'cancelled'
+        AND (v.visit_date, v.created_at) < (this_visit.visit_date, this_visit.created_at)
+      ORDER BY v.visit_date DESC, v.created_at DESC
+      LIMIT 20
+    ) AS earlier
+  );
+END $$;
+
+-- ===== clinic_queue_new_patient  (from migrations/009_new_patient_joins_queue.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_queue_new_patient()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  -- Reuses the function behind "Create visit": it gives the next queue number of the day.
+  PERFORM public.clinic_create_visit(NEW.tenant_id, NEW.id, 'new', gen_random_uuid());
+  RETURN NEW;
+END $$;
+
+-- ===== clinic_register_patient  (from migrations/020_remove_unused_columns.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_register_patient(
+  p_tenant_id UUID,
+  p_registration_request_id UUID,
+  p_first_name TEXT,
+  p_surname TEXT,
+  p_date_of_birth DATE,
+  p_estimated_birth_year INTEGER,
+  p_phone_number TEXT,
+  p_address TEXT,
+  p_village TEXT,
+  p_gender TEXT DEFAULT NULL,
+  p_allow_possible_duplicate BOOLEAN DEFAULT false,
+  p_aadhaar_last4 TEXT DEFAULT NULL
+) RETURNS SETOF public.clinic_patients
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  existing public.clinic_patients;
+  today DATE := (now() AT TIME ZONE 'Asia/Kolkata')::date;
+  sequence_number INTEGER;
+BEGIN
+  IF NOT public.clinic_can_manage_patients(p_tenant_id) THEN
+    RAISE EXCEPTION 'Patient access denied' USING ERRCODE='42501';
+  END IF;
+
+  -- The same save sent twice returns the patient created the first time.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_tenant_id::text || p_registration_request_id::text,0));
+  SELECT * INTO existing FROM public.clinic_patients
+    WHERE tenant_id=p_tenant_id AND registration_request_id=p_registration_request_id;
+  IF FOUND THEN
+    RETURN NEXT existing;
+    RETURN;
+  END IF;
+
+  -- Only one staff member at a time can save the same full name.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_tenant_id::text || lower(btrim(p_first_name))
+    || '|' || lower(btrim(coalesce(p_surname,''))),0));
+  IF NOT coalesce(p_allow_possible_duplicate,false) AND EXISTS (
+    SELECT 1 FROM public.clinic_patients
+    WHERE tenant_id=p_tenant_id
+      AND lower(btrim(first_name))=lower(btrim(p_first_name))
+      AND lower(btrim(coalesce(surname,'')))=lower(btrim(coalesce(p_surname,'')))
+      AND ((date_of_birth IS NOT DISTINCT FROM p_date_of_birth
+            AND estimated_birth_year IS NOT DISTINCT FROM p_estimated_birth_year)
+           OR (nullif(p_phone_number,'') IS NOT NULL AND phone_number=p_phone_number))
+  ) THEN
+    RAISE EXCEPTION 'Possible duplicate patient' USING ERRCODE='P0002';
+  END IF;
+
+  -- Patient number: date (ddmmyyyy) and the day's sequence, for example 3012202601.
+  INSERT INTO public.clinic_daily_counters AS counter (tenant_id,counter_kind,counter_date,last_number)
+  VALUES (p_tenant_id,'patient',today,1)
+  ON CONFLICT (tenant_id,counter_kind,counter_date)
+  DO UPDATE SET last_number=counter.last_number+1
+  RETURNING counter.last_number INTO sequence_number;
+
+  INSERT INTO public.clinic_patients(tenant_id,registration_request_id,patient_number,first_name,surname,
+    date_of_birth,estimated_birth_year,phone_number,address,village,gender,aadhaar_last4,
+    created_by_user_id,updated_by_user_id)
+  VALUES(p_tenant_id,p_registration_request_id,
+    to_char(today,'DDMMYYYY') || CASE WHEN sequence_number<10 THEN '0' ELSE '' END || sequence_number,
+    btrim(p_first_name),nullif(btrim(p_surname),''),p_date_of_birth,p_estimated_birth_year,
+    nullif(p_phone_number,''),nullif(btrim(p_address),''),btrim(p_village),nullif(p_gender,''),
+    p_aadhaar_last4,auth.uid(),auth.uid())
+  RETURNING * INTO existing;
+  RETURN NEXT existing;
+END $$;
+
+-- ===== clinic_save_consultation  (from migrations/020_remove_unused_columns.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_save_consultation(
+  p_tenant_id UUID, p_visit_id UUID, p_notes JSONB, p_version INTEGER
+) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  current_version INTEGER;
+BEGIN
+  IF NOT public.clinic_is_doctor(p_tenant_id) THEN
+    RAISE EXCEPTION 'Doctor access denied' USING ERRCODE = '42501';
+  END IF;
+  -- Lock the visit so that two saves cannot run at the same moment.
+  PERFORM 1 FROM public.clinic_visits
+    WHERE tenant_id = p_tenant_id AND id = p_visit_id AND status <> 'cancelled' FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Visit not found' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT version INTO current_version FROM public.clinic_consultations
+    WHERE tenant_id = p_tenant_id AND visit_id = p_visit_id;
+  IF coalesce(current_version, 0) <> p_version THEN
+    RAISE EXCEPTION 'The notes changed since they were opened' USING ERRCODE = 'P0003';
+  END IF;
+  INSERT INTO public.clinic_consultations
+  (
+    tenant_id, visit_id, referred_by, chief_complaints, systemic_history, ocular_history,
+    pva_od, bcva_od, pr_od, pva_os, bcva_os, pr_os,
+    acc_od_sph, acc_od_cyl, acc_od_axis, acc_os_sph, acc_os_cyl, acc_os_axis,
+    acc_add, anterior_od, anterior_os, fundus_od, fundus_os, impressions,
+    rx, advice, version, doctor_user_id
+  )
+  VALUES (
+    p_tenant_id, p_visit_id,
+    coalesce(p_notes->>'referred_by',''),
+    coalesce(p_notes->>'chief_complaints',''),
+    coalesce(p_notes->>'systemic_history',''),
+    coalesce(p_notes->>'ocular_history',''),
+    coalesce(p_notes->>'pva_od',''),
+    coalesce(p_notes->>'bcva_od',''),
+    coalesce(p_notes->>'pr_od',''),
+    coalesce(p_notes->>'pva_os',''),
+    coalesce(p_notes->>'bcva_os',''),
+    coalesce(p_notes->>'pr_os',''),
+    coalesce(p_notes->>'acc_od_sph',''),
+    coalesce(p_notes->>'acc_od_cyl',''),
+    coalesce(p_notes->>'acc_od_axis',''),
+    coalesce(p_notes->>'acc_os_sph',''),
+    coalesce(p_notes->>'acc_os_cyl',''),
+    coalesce(p_notes->>'acc_os_axis',''),
+    coalesce(p_notes->>'acc_add',''),
+    coalesce(p_notes->>'anterior_od',''),
+    coalesce(p_notes->>'anterior_os',''),
+    coalesce(p_notes->>'fundus_od',''),
+    coalesce(p_notes->>'fundus_os',''),
+    coalesce(p_notes->>'impressions',''),
+    coalesce(p_notes->>'rx',''),
+    coalesce(p_notes->>'advice',''),
+    p_version + 1, auth.uid()
+  )
+  ON CONFLICT (tenant_id, visit_id) DO UPDATE SET
+      referred_by = excluded.referred_by,
+      chief_complaints = excluded.chief_complaints,
+      systemic_history = excluded.systemic_history,
+      ocular_history = excluded.ocular_history,
+      pva_od = excluded.pva_od,
+      bcva_od = excluded.bcva_od,
+      pr_od = excluded.pr_od,
+      pva_os = excluded.pva_os,
+      bcva_os = excluded.bcva_os,
+      pr_os = excluded.pr_os,
+      acc_od_sph = excluded.acc_od_sph,
+      acc_od_cyl = excluded.acc_od_cyl,
+      acc_od_axis = excluded.acc_od_axis,
+      acc_os_sph = excluded.acc_os_sph,
+      acc_os_cyl = excluded.acc_os_cyl,
+      acc_os_axis = excluded.acc_os_axis,
+      acc_add = excluded.acc_add,
+      anterior_od = excluded.anterior_od,
+      anterior_os = excluded.anterior_os,
+      fundus_od = excluded.fundus_od,
+      fundus_os = excluded.fundus_os,
+      impressions = excluded.impressions,
+      rx = excluded.rx,
+      advice = excluded.advice,
+      version = excluded.version, doctor_user_id = excluded.doctor_user_id, updated_at = now();
+  RETURN p_version + 1;
+END $$;
+
+-- ===== clinic_set_queue_status  (from migrations/015_doctor_queue_actions.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_set_queue_status(p_tenant_id UUID,p_queue_id UUID,p_status TEXT,p_expected_version BIGINT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$ DECLARE q public.clinic_queue_entries; next_visit_status TEXT; BEGIN
+ IF NOT public.clinic_is_doctor(p_tenant_id) THEN RAISE EXCEPTION 'Queue access denied' USING ERRCODE='42501'; END IF;
+ SELECT * INTO q FROM public.clinic_queue_entries WHERE tenant_id=p_tenant_id AND id=p_queue_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Queue entry not found in your clinic' USING ERRCODE='P0002'; END IF;
+ IF q.queue_date<>timezone('Asia/Kolkata',now())::date THEN RAISE EXCEPTION 'Only today''s queue can be changed; refresh the queue' USING ERRCODE='P0003'; END IF;
+ IF p_expected_version IS NULL OR q.version<>p_expected_version THEN RAISE EXCEPTION 'This queue entry changed; refresh before updating' USING ERRCODE='P0003'; END IF;
+ IF p_status=q.status THEN RETURN public.clinic_visit_result(q.visit_id,false); END IF;
+ IF NOT ((q.status='waiting' AND p_status IN ('called','cancelled')) OR
+         (q.status='called' AND p_status IN ('waiting','completed','cancelled'))) OR p_status IS NULL THEN
+  RAISE EXCEPTION 'This status change is not allowed' USING ERRCODE='22023';
+ END IF;
+ next_visit_status:=CASE p_status WHEN 'waiting' THEN 'registered' WHEN 'called' THEN 'in_consultation' ELSE p_status END;
+ UPDATE public.clinic_visits SET status=next_visit_status,version=version+1,updated_at=statement_timestamp(),updated_by_user_id=auth.uid()
+ WHERE tenant_id=p_tenant_id AND id=q.visit_id;
+ UPDATE public.clinic_queue_entries SET status=p_status,version=version+1,updated_at=statement_timestamp(),updated_by_user_id=auth.uid()
+ WHERE tenant_id=p_tenant_id AND id=q.id;
+ RETURN public.clinic_visit_result(q.visit_id,false);
+END $$;
+
+-- ===== clinic_todays_opd  (from migrations/015_doctor_queue_actions.sql) =====
+CREATE FUNCTION public.clinic_todays_opd(p_tenant_id UUID)
+RETURNS TABLE (
+  visit_id UUID, queue_number INTEGER, patient_number VARCHAR, patient_name TEXT,
+  visit_type VARCHAR, status VARCHAR, added_at TIMESTAMPTZ,
+  queue_id UUID, queue_version BIGINT
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  IF NOT public.clinic_is_doctor(p_tenant_id) THEN
+    RAISE EXCEPTION 'Doctor access denied' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT v.id, q.queue_number, p.patient_number,
+           btrim(p.first_name || ' ' || coalesce(p.surname, '')),
+           v.visit_type, q.status, q.added_at, q.id, q.version
+    FROM public.clinic_queue_entries q
+    JOIN public.clinic_visits v ON v.tenant_id = q.tenant_id AND v.id = q.visit_id
+    JOIN public.clinic_patients p ON p.tenant_id = v.tenant_id AND p.id = v.patient_id
+    WHERE q.tenant_id = p_tenant_id
+      AND q.queue_date = (now() AT TIME ZONE 'Asia/Kolkata')::date
+      AND q.status <> 'cancelled'
+    ORDER BY q.queue_number
+    LIMIT 500;
+END $$;
+
+-- ===== clinic_use_paper_format  (from migrations/010_prescription_paper.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_use_paper_format(p_tenant_id UUID, p_id UUID)
+RETURNS SETOF public.clinic_paper_formats
+LANGUAGE plpgsql SET search_path=''
+AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('paper:' || p_tenant_id::text, 0));
+  IF NOT EXISTS (SELECT 1 FROM public.clinic_paper_formats
+                 WHERE tenant_id = p_tenant_id AND id = p_id) THEN
+    RAISE EXCEPTION 'Paper not found' USING ERRCODE = 'P0002';
+  END IF;
+  UPDATE public.clinic_paper_formats SET is_current = false
+    WHERE tenant_id = p_tenant_id AND is_current;
+  RETURN QUERY
+    UPDATE public.clinic_paper_formats SET is_current = true
+    WHERE tenant_id = p_tenant_id AND id = p_id RETURNING *;
+END $$;
+
+-- ===== clinic_use_rule_file  (from migrations/018_rule_files.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_use_rule_file(p_tenant_id UUID, p_kind TEXT, p_id UUID)
+RETURNS VOID LANGUAGE plpgsql SET search_path=''
+AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('rules:' || p_tenant_id::text || p_kind, 0));
+  IF p_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.clinic_rule_files
+    WHERE tenant_id = p_tenant_id AND kind = p_kind AND id = p_id
+  ) THEN
+    RAISE EXCEPTION 'File not found' USING ERRCODE = 'P0002';
+  END IF;
+  UPDATE public.clinic_rule_files SET is_current = false
+    WHERE tenant_id = p_tenant_id AND kind = p_kind AND is_current;
+  UPDATE public.clinic_rule_files SET is_current = true
+    WHERE tenant_id = p_tenant_id AND kind = p_kind AND id = p_id;
+END $$;
+
+-- ===== clinic_visit_result  (from migrations/006_clinic_visits_and_queue.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_visit_result(p_visit_id UUID,p_created BOOLEAN)
+RETURNS JSONB LANGUAGE sql SET search_path=''
+AS $$ SELECT jsonb_build_object(
+ 'created',p_created,
+ 'visit',jsonb_build_object('id',v.id,'patient_id',v.patient_id,'visit_date',v.visit_date,'visit_type',v.visit_type,'status',v.status,'version',v.version),
+ 'queue_entry',jsonb_build_object('id',q.id,'queue_date',q.queue_date,'queue_number',q.queue_number,'status',q.status,'version',q.version)
+ ) FROM public.clinic_visits v JOIN public.clinic_queue_entries q ON q.tenant_id=v.tenant_id AND q.visit_id=v.id WHERE v.id=p_visit_id;
+$$;

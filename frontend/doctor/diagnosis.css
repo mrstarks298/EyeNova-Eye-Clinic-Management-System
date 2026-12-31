@@ -1,0 +1,212 @@
+/* The side panels ("Possible diagnosis", "Earlier visits"): fixed on the right of the sheet. */
+#auth-portal .side-panel {
+  position: fixed;
+  right: 8px;
+  top: calc(var(--topbar) + 8px);
+  bottom: 12px;
+  width: 330px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #cfd8dc;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  z-index: 9;
+  font-size: 14px;
+  overflow: hidden;
+}
+#auth-portal .side-panel[hidden] {
+  display: none;
+}
+#auth-portal .diagnosis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #263238;
+  color: #fff;
+}
+#auth-portal .diagnosis-head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #fff;
+}
+#auth-portal .diagnosis-head button {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: #455a64;
+  color: #fff;
+  font-size: 13px;
+}
+#auth-portal #diagnosis-list {
+  flex: 1;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 6px 12px 14px;
+}
+#auth-portal #diagnosis-list li {
+  padding: 9px 0;
+  border-bottom: 1px solid #eceff1;
+}
+#auth-portal #diagnosis-list label {
+  display: grid;
+  grid-template-columns: 20px 26px 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+#auth-portal #diagnosis-list input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+}
+#auth-portal .diagnosis-rank {
+  font-size: 18px;
+  color: #2e7d32;
+  text-align: center;
+}
+#auth-portal #diagnosis-list .diagnosis-none {
+  border: 0;
+  color: #78909c;
+}
+#auth-portal .diagnosis-foot {
+  padding: 8px 12px;
+  border-top: 1px solid #cfd8dc;
+  background: #f5f7f8;
+}
+#auth-portal #diagnosis-hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #546e7a;
+}
+#auth-portal .diagnosis-actions {
+  display: flex;
+  gap: 6px;
+}
+#auth-portal .diagnosis-actions button {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1px solid #90a4ae;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+#auth-portal #btn_final_diagnosis {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+}
+/* While the panel is open, the phrase buttons stay: the doctor still writes the complaints. */
+#auth-portal #doctor-intake:is([data-diagnosis], [data-history]) {
+  padding-right: 348px;
+}
+#auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+  grid-template-columns: 170px minmax(0, 1fr) 170px;
+}
+/* On a smaller screen only the complaint buttons stay, so that the sheet is not too small. */
+@media (max-width: 1500px) {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .phrases-right {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  #auth-portal .side-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: 0;
+  }
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) {
+    padding-right: 0;
+  }
+}
+/* After "Final diagnosis": the Rx and Advice lines of each diagnosis. */
+#auth-portal #diagnosis-list[hidden],
+#auth-portal #diagnosis-lines[hidden],
+#auth-portal .diagnosis-actions[hidden] {
+  display: none;
+}
+#auth-portal #diagnosis-lines {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 12px 14px;
+}
+#auth-portal #diagnosis-lines details {
+  border-bottom: 1px solid #cfd8dc;
+}
+#auth-portal #diagnosis-lines summary {
+  padding: 10px 0;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+#auth-portal #diagnosis-lines h4 {
+  margin: 8px 0 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #2e7d32;
+}
+#auth-portal #diagnosis-lines .line {
+  display: block;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 7px 8px 7px 28px;
+  position: relative;
+  text-align: left;
+  border: 1px solid #dde5e9;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#auth-portal #diagnosis-lines .line::before {
+  content: '+';
+  position: absolute;
+  left: 10px;
+  color: #2e7d32;
+  font-weight: 700;
+}
+#auth-portal #diagnosis-lines .line:hover {
+  background: #f1f7f8;
+}
+#auth-portal #diagnosis-lines .line[aria-pressed='true'] {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+#auth-portal #diagnosis-lines .line[aria-pressed='true']::before {
+  content: '✓';
+}
+#auth-portal #diagnosis-lines .line-heading {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#auth-portal #diagnosis-lines .line-none {
+  color: #78909c;
+  font-size: 13px;
+}
+#auth-portal #btn_back_diagnosis {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #90a4ae;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+#auth-portal #btn_back_diagnosis[hidden] {
+  display: none;
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EyeNova | Doctor workspace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=55" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=55" />
+  </head>
+  <body class="en-auth" data-portal-role="doctor">
+    <div id="auth-portal">
+      <div class="login-layout" id="scr_auth_login">
+        <aside class="story">
+          <div class="brand">
+            <img alt="Clinic logo" data-clinic-logo="" hidden="" />
+            <div>
+              <strong data-hospital-name>EyeNova</strong
+              ><small data-product-tagline>Eye care, connected</small>
+            </div>
+          </div>
+          <div class="story-content">
+            <div class="eyebrow">Your clinic. Connected.</div>
+            <h1>A clear start to<br /><span>better care.</span></h1>
+            <p class="story-copy">
+              A dedicated space for you and the people who keep your clinic moving.
+            </p>
+            <div class="story-note">
+              <div class="icon-box">
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                  />
+                  <circle cx="9" cy="7" r="4" />
+                </svg>
+              </div>
+              <div>
+                <strong>Care starts with your team</strong>
+                <p>Manage staff access from one place.</p>
+              </div>
+            </div>
+          </div>
+          <div class="story-footer">EyeNova · Doctor workspace</div>
+        </aside>
+        <main class="signin-side">
+          <div class="signin-badge"><span class="dot"></span>Doctor portal</div>
+          <div class="signin-card">
+            <div class="signin-icon">
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="5" y="10" width="14" height="11" rx="3" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+              </svg>
+            </div>
+            <h1>Welcome back.</h1>
+            <p class="subtitle">Sign in to your doctor workspace.</p>
+            <div id="login-message" class="notice" aria-live="polite" hidden></div>
+            <form
+              id="login-form"
+              aria-label="Doctor sign in"
+              method="post"
+              action="/api/auth/login"
+            >
+              <div class="field">
+                <label for="ctrl_login_id">User ID</label>
+                <input
+                  id="ctrl_login_id"
+                  name="login_id"
+                  type="text"
+                  placeholder="Enter your User ID"
+                  autocomplete="username"
+                  data-control-name="ctrl_login_id"
+                  maxlength="30"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_password">Password</label>
+                <div class="password-wrap">
+                  <input
+                    id="ctrl_password"
+                    name="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    data-control-name="ctrl_password"
+                    maxlength="1024"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="show-password"
+                    data-password-toggle="ctrl_password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="primary" id="btn_login">
+                <span>Sign in</span
+                ><svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </form>
+            <p class="help-note">Need help signing in? Contact your clinic administrator.</p>
+            <p class="portal-switch">New clinic? <a href="/register">Create doctor account</a></p>
+            <p class="portal-switch">
+              Clinic staff? <a href="/staff/login">Sign in to the staff workspace</a>
+            </p>
+          </div>
+          <footer class="signin-footer">Thoughtfully connected. Focused on care.</footer>
+        </main>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to sign in.</noscript>
+    <script src="/assets/auth/hospital_name.js?v=55" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=55" defer></script>
+    <script src="/assets/auth/ui.js?v=55" defer></script>
+    <script src="/assets/auth/api.js?v=55" defer></script>
+    <script src="/assets/auth/session.js?v=55" defer></script>
+    <script src="/assets/auth/login.js?v=55" defer></script>
+  </body>
+</html>

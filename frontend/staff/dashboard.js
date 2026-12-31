@@ -1,0 +1,176 @@
+'use strict';
+// Staff home, "Today's queue": who is waiting, in what order. It updates by itself.
+// The HTML is in staff_dashboard.html.
+(() => {
+  const { $, message } = window.EyeNovaUI;
+  const TYPES = { new: 'New', follow_up: 'Follow-up' };
+  const STATUS = {
+    waiting: 'Waiting',
+    called: 'With doctor',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+  };
+  // The queue is sent 25 patients at a time; this many pages are read at most.
+  const MOST_PAGES = 20;
+  // How often the list is read again while it is on screen.
+  const REFRESH_EVERY = 30_000;
+  // api is set at login. session changes on each load, so late answers are ignored.
+  let api = null,
+    session = 0,
+    patients = [],
+    filter = 'all',
+    // Queue number to point out, for a few seconds after a patient is added.
+    marked = null;
+
+  async function readQueue() {
+    const all = [];
+    let date = '';
+    for (let page = 0; page < MOST_PAGES; page++) {
+      const result = await api(`/api/visits/queue?status=all&page=${page}`);
+      all.push(...result.queue);
+      date = result.queue_date;
+      if (!result.has_more) break;
+    }
+    return { date, all };
+  }
+
+  function cell(field, label, text, colour) {
+    const td = document.createElement('td');
+    td.dataset.field = field;
+    td.dataset.label = label;
+    // The text sits in a span so that CSS can draw it as a coloured label.
+    const span = document.createElement('span');
+    span.textContent = text;
+    if (colour) span.dataset.value = colour;
+    td.append(span);
+    return td;
+  }
+
+  // One patient: queue number, name with ID below it, type and status.
+  function row({ queue_entry: entry, visit, patient }) {
+    const name = cell(
+      'patient_name',
+      'Patient',
+      `${patient.first_name} ${patient.surname || ''}`.trim(),
+    );
+    const number = document.createElement('small');
+    number.textContent = patient.patient_number;
+    name.append(number);
+    const line = document.createElement('tr');
+    line.dataset.status = entry.status;
+    line.toggleAttribute('data-marked', entry.queue_number === marked);
+    line.append(
+      cell('queue_number', 'No.', entry.queue_number),
+      name,
+      cell('visit_type', 'Type', TYPES[visit.visit_type], visit.visit_type),
+      cell('status', 'Status', STATUS[entry.status], entry.status),
+    );
+    return line;
+  }
+
+  // "All" means everyone who is still part of today: cancelled ones are left out.
+  const inFilter = (item, name) =>
+    name === 'all' ? item.queue_entry.status !== 'cancelled' : item.queue_entry.status === name;
+
+  function show() {
+    document.querySelectorAll('[data-filter]').forEach((chip) => {
+      const count = patients.filter((item) => inFilter(item, chip.dataset.filter)).length;
+      chip.querySelector('b').textContent = count;
+      chip.setAttribute('aria-pressed', chip.dataset.filter === filter);
+      // Cancelled is offered only on a day that has one.
+      if (chip.dataset.filter === 'cancelled') chip.hidden = count === 0;
+    });
+    const shown = patients.filter((item) => inFilter(item, filter));
+    $('home-rows').replaceChildren(...shown.map(row));
+    $('home-table').hidden = shown.length === 0;
+    $('home-rows').querySelector('[data-marked]')?.scrollIntoView({ block: 'nearest' });
+    $('home-empty').hidden = shown.length !== 0;
+    $('home-empty').textContent =
+      filter === 'all' ? 'No patients yet today.' : 'No patients here now.';
+  }
+
+  async function load() {
+    if (!api) return;
+    const current = ++session;
+    try {
+      const { date, all } = await readQueue();
+      if (current !== session) return;
+      message('home-message');
+      patients = all;
+      $('home-date').textContent = date.split('-').reverse().join('-');
+      show();
+    } catch (error) {
+      if (current === session) message('home-message', error.message);
+    }
+  }
+
+  function clear() {
+    patients = [];
+    filter = 'all';
+    $('home-rows').replaceChildren();
+    $('home-date').textContent = '';
+    $('home-table').hidden = true;
+    $('home-empty').hidden = true;
+    document.querySelectorAll('[data-filter] b').forEach((count) => (count.textContent = '–'));
+    message('home-message');
+  }
+
+  // What the staff typed decides what is searched: a phone number, patient ID or name.
+  function searchBy(text) {
+    if (/^[6-9]\d{9}$/.test(text)) return 'phone';
+    if (/^\d{4}$/.test(text)) return 'aadhaar_last4';
+    if (/^\d+$/.test(text)) return 'patient_number';
+    return 'name';
+  }
+
+  // "Find" opens Search patients with the text filled in, and searches.
+  $('home-search').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = $('ctrl_home_search').value.trim();
+    if (text.length < 2) return;
+    $('btn_staff_nav_patients').click();
+    $('ctrl_patient_search_by').value = searchBy(text);
+    $('ctrl_patient_search').value = text;
+    $('patient-search-form').requestSubmit();
+    $('home-search').reset();
+  });
+  document.querySelectorAll('[data-filter]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      filter = chip.dataset.filter;
+      show();
+    });
+  });
+  $('btn_refresh_home').addEventListener('click', load);
+  // Read again each time the queue is opened, and every half minute while it is in sight.
+  document.addEventListener('eyenova:staff-section', (event) => {
+    if (event.detail.section === 'dashboard') load();
+  });
+  setInterval(() => {
+    if (!document.hidden && !$('staff-dashboard').hidden) load();
+  }, REFRESH_EVERY);
+
+  // Points out one patient's row the next time the queue is shown.
+  function highlight(number) {
+    marked = number;
+    filter = 'all';
+    setTimeout(() => {
+      marked = null;
+      $('home-rows').querySelector('[data-marked]')?.removeAttribute('data-marked');
+    }, 5000);
+  }
+
+  window.EyeNovaStaffDashboard = {
+    highlight,
+    // Called at login.
+    openSession(callApi) {
+      api = callApi;
+      load();
+    },
+    // Called at logout: removes patient data from the screen.
+    closeSession() {
+      api = null;
+      session++;
+      clear();
+    },
+  };
+})();

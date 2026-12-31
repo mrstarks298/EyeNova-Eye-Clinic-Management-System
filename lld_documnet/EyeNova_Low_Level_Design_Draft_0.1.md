@@ -1,0 +1,878 @@
+# EyeNova — Low Level Design Document
+
+Draft 0.1 · 26 December 2026 · Pending senior review
+
+## 1. Introduction
+
+This living Low Level Design describes the EyeNova clinic SaaS as it exists today and records the next design decisions. It follows the supplied KRA ERP sample: project overview, requirement scope, module-level forms, database tables, flows, screenshots, assumptions and risks. EyeNova-specific use cases, API contracts, four-layer mappings and a schema-change register are added for implementation review.
+
+Version: Draft 0.1 | Review date: 26 December 2026 (Asia/Kolkata). Prepared by: EyeNova project team. Senior reviewer and approval date: to be confirmed. This is a review draft, not a declaration that every planned feature or table is deployed.
+
+| Version | Date | Description | Approval |
+| --- | --- | --- | --- |
+| Draft 0.1 | 26-Dec-2026 | Initial consolidated EyeNova LLD using the senior sample; current auth/staff/logo implementation and review of the 14-table PDF. | Pending senior review |
+
+### 1.1 Evidence and status labels
+
+| Label | Meaning |
+| --- | --- |
+| Implemented | Present in the inspected local source code. Does not itself prove live deployment or all production checks. |
+| Locally tested | Passed the recorded mock, browser, startup or temporary PostgreSQL checks. Live Supabase was not mutated by those tests. |
+| User verified | The user supplied a successful response/screenshot or explicitly reported completion. Scope is stated. |
+| Planned / proposed | Discussed or recommended, but not implemented/approved as a final schema. |
+| Pending screenshot | A real application screenshot will be inserted when supplied. No sample-client or mocked screenshot is presented as live evidence. |
+
+### 1.2 Source documents
+
+| Source | How used |
+| --- | --- |
+| Low_Level_Design_Document_KRA_ERP_Draft_0.1.docx | All body sections and form/database tables reviewed. Structure reference only; no KRA business requirements, contact details, logos or screenshots carried into EyeNova. |
+| db/EyeNova_db_updated.pdf | All eight pages reviewed; contains 14 clinical/business table designs. It is a schema document, not evidence of the live database catalog. |
+| backend/*.py and backend/login/README.md | Current code and running technical notes. Later implemented decisions supersede historical proposals in the notes. |
+| Three HTML entry pages and frontend/auth/portal.js / portal.css | Current direct-HTML forms, controls, page behavior and role-specific workspaces. |
+| db/migrations/001_one_clinic_per_account.sql and 002_clinic_logo_base64.sql | Current migration definitions and limits; user-reported application is distinguished from independent verification. |
+| Conversation and user-provided results | Doctor login and /me responses, active staff-account screenshot, one-clinic correction, Base64-logo requirement and backend split. |
+
+No live Supabase schema inspection was performed for this document. The existing PDF and senior sample remain unchanged. No credentials, passwords, bearer tokens or patient records are included.
+
+## 2. About EyeNova and Requirement Scope
+
+EyeNova is intended to serve multiple independent clinics through one SaaS product. One clinic is one tenant/customer. That clinic has its own doctor account, staff, facilities and eventual patient/business records. Every account belongs to exactly one clinic; users do not choose between clinics after login.
+
+```text
+SaaS platform
+  Clinic A -> Doctor A -> Staff A1, Staff A2, facilities and clinic records
+  Clinic B -> Doctor B -> Staff B1, Staff B2, facilities and clinic records
+
+One account -> one clinic. Many accounts/facilities -> the same clinic.
+```
+
+### 2.1 Current increment and planned modules
+
+| Module | Current state | Next extension |
+| --- | --- | --- |
+| Shared doctor/staff authentication | Implemented; doctor login and /me user verified; mock tests cover both roles. | Production session lifecycle, throttling and recovery. |
+| Doctor team access | Staff creation/listing implemented; active staff account shown by user. | Password change/reset, staff disable policy and audit design. |
+| Staff login/overview | Implemented and locally browser tested. | Patient search, registration, visit and queue screens. |
+| Clinic logo | Implemented bounded Base64 storage/upload; user reports SQL setup done. Live logo save not independently verified. | Reuse in future clinic profile/prescription/report screens. |
+| Doctor signup and clinic onboarding | Planned; initial doctor/clinic were bootstrapped manually. | Create account and clinic; collect name, address/contact and optional logo. |
+| Clinical, dispensing and billing modules | 14-table schema documented in supplied PDF; SaaS APIs/screens not implemented. | Review tenant scope and relationships before feature-by-feature implementation. |
+| Facilities | Concept confirmed; definition and data model pending. | Clarify whether facilities mean departments, rooms, service units or locations. |
+
+### 2.2 Explicit scope boundaries
+
+- Current frontend uses plain HTML/CSS with JavaScript for API requests, returned data and essential session/form interactions. Forms are not generated from database metadata.
+
+- The old prescription bodies remain inactive templates inside the original HTML files. Their browser-only accounts and clinical scripts are not the new SaaS backend.
+
+- No facility selection, clinical queue, patient registration, inventory, dispensing or bill API is exposed by this increment. Upcoming staff tools are labelled accordingly.
+
+- The PDF uses a simple stock balance. Batch/expiry stock management and a separate movement ledger remain excluded from the agreed initial design.
+
+- Bills currently plan full cash/UPI payment only; split/partial payment and a separate payments table remain deferred. Previous-document/OCR intake also remains deferred.
+
+- Symptom/disease/medicine catalogues are associations for doctor-maintained options. They are not an implemented exact-disease predictor or calibrated probability model.
+
+## 3. Architecture and Design Conventions
+
+### 3.1 Implemented deployment shape
+
+The local prototype is FastAPI + Supabase Auth/PostgreSQL in a single project. The application uses public.saas_tenants, public.auth_users and public.auth_memberships. Supabase owns auth.users and passwords. A physical saas_master database or db_tenant_<slug> routing infrastructure has not been provisioned. Clinical tenant isolation still needs schema/RLS design before business features are enabled.
+
+```text
+Static HTML/CSS + essential JavaScript
+  -> same-origin FastAPI API
+  -> verified identity and one-clinic permission checks
+  -> Supabase Auth / clinic-scoped database operation
+```
+
+| Backend file | Responsibility |
+| --- | --- |
+| backend/main.py | App composition, routers, sanitized validation errors, health and allowlisted public pages/assets. |
+| backend/auth.py | One shared login implementation and /api/auth/me for doctor and staff. |
+| backend/dependencies.py | Bearer verification, active profile, exactly-one-clinic resolution and doctor permission check. |
+| backend/staff.py | Doctor-only staff listing/creation and failed-provisioning cleanup. |
+| backend/clinic.py | Logo validation, normalization, size limits and clinic-scoped read/write. |
+| backend/supabase_client.py | Environment loading, SDK error compatibility and fresh Supabase clients. |
+| backend/login/login.py | Compatibility entry point only; imports backend.main.app. |
+
+### 3.2 Naming rules and current exceptions
+
+| Item | Convention / current decision |
+| --- | --- |
+| Tables and identifiers | Plural lowercase snake_case with module prefix; PK id; logical FK names such as patient_id reference clinic_patients.id. |
+| Screens | scr_<table>_<action>, with documented auth screen names such as scr_auth_login and scr_auth_staff_login. |
+| Inputs/buttons | ctrl_<column> and btn_<action>. Staff inputs use unique DOM IDs ctrl_staff_login_id/ctrl_staff_password while name/data-control-name retain their bindings. |
+| Transient fields | Password, password confirmation and the chosen logo file are not public-table password columns. Their request/persistence mapping is stated explicitly. |
+| Metadata UI | Earlier constitution/spec drafts requested app_screens/app_controls-driven rendering. User later requested direct HTML; those metadata tables are not implemented. Reconcile the constitution/specs before claiming metadata compliance. |
+| Tenant selection | No clinic dropdown. Backend resolves the single clinic from the verified user identity; staff requests cannot choose tenant_id. |
+
+### 3.3 Access rules
+
+| Action | Doctor | Staff |
+| --- | --- | --- |
+| Use shared password login / own /me | Yes, active account and clinic | Yes, active account and clinic |
+| Enter doctor team workspace | Yes | No |
+| Enter staff workspace | No for a doctor-only account | Yes |
+| Create/list staff accounts | Own clinic only | No |
+| Read clinic logo | Own clinic | Own clinic |
+| Upload/replace clinic logo | Own clinic only | No |
+| Choose clinic in request | No | No |
+
+Role and tenant checks run on the backend. UI visibility is presentation only. Account status, exactly one membership (including inactive rows when counting), membership activity and clinic activity are checked before protected operations. Application records with zero or multiple memberships are rejected.
+
+### 3.4 Session and configuration behavior
+
+- Visible login is User ID + password. Backend resolves the internal managed Auth email using the profile UUID, then Supabase verifies the unchanged password.
+
+- Token is held in JavaScript memory only. Reload/navigation requires login. Expiry or a protected 401 returns the frontend to sign-in.
+
+- Local sign-out clears UI/token state; it does not revoke every previously issued access token. Refresh-token delivery, durable logout, recent-auth requirements and production cookie/CSRF policy remain pending.
+
+- Backend configuration stays in backend/login/.env and is excluded from Git. Publishable/secret clients are separate; privileged SDK operations require explicit server authorization.
+
+- Staff Auth identities use a non-deliverable internal email alias. Ordinary email recovery is unavailable for these aliases; doctor-mediated reset is still to be implemented.
+
+## 4. Screen and Control Register
+
+| Screen | Route / area | Status |
+| --- | --- | --- |
+| scr_auth_login | /login; doctor login | Implemented |
+| scr_auth_staff_login | /staff/login; staff login | Implemented |
+| scr_auth_users_create | Doctor team-access panel after login | Implemented |
+| scr_auth_users_list | Doctor clinic staff list | Implemented |
+| scr_saas_tenants_logo_update | Doctor clinic-logo panel | Implemented |
+| staff-workspace | /staff/login after verified staff login; account overview | Implemented; DOM workspace name is not a separate metadata screen |
+| Patient/visit/queue/dispensing/bill screens | Future staff/doctor features | Planned; identifiers reviewed when implemented |
+
+For each future screen, add use case, direct HTML control table, happy/error paths, four-layer mapping, API/schema impact, screenshot and validation evidence in the same module structure used below.
+
+## 5. Module-Level Low Level Design
+
+### 5.1 Doctor Login
+
+| Use case | Value |
+| --- | --- |
+| ID | UC-AUTH-001 |
+| Name | Doctor Login |
+| Actor | Doctor |
+| Preconditions | Auth account, active profile and exactly one active clinic membership with doctor role exist. |
+| Postconditions | Doctor team access is displayed with the server-derived clinic. No clinic selection is offered. |
+
+End-to-end happy path:
+
+1. Open /login and enter assigned User ID/password.
+
+2. Submit POST /api/auth/login; normalize User ID only.
+
+3. Backend resolves profile/internal identity; Supabase verifies password.
+
+4. Resolve exactly one active clinic and return token, user, clinic and role.
+
+5. Frontend calls GET /api/auth/me to verify the current account.
+
+6. Require doctor role, display that clinic and load staff list/logo.
+
+Error / alternate paths:
+
+- Missing fields: native HTML checks; malformed request: 422.
+
+- Unknown User ID, inactive profile at login or wrong password: generic 401.
+
+- Unassigned/multiple/inactive memberships or clinic: 403.
+
+- Staff role on doctor page: token/UI cleared and doctor-account message shown.
+
+- Expired token: 401 and sign-in again. Auth rate limit: 429. Dependency failure: sanitized 503.
+
+| Field / control | Example | UI type | DB type / binding | Read DB? |
+| --- | --- | --- | --- | --- |
+| ctrl_login_id | doctor_example | Text, required | public.auth_users.login_id VARCHAR(30) | Lookup |
+| ctrl_password | Not recorded | Password, required | Transient; managed Supabase Auth credential | No password retrieval |
+| btn_login | Sign in | Submit | No direct column | No |
+| Password Show/Hide | Show | Button with data-password-toggle | Client-only interaction | No |
+
+| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
+| --- | --- | --- | --- |
+| ctrl_login_id | Required; trim/lowercase; regex starts with letter, 3–30 letters/digits/underscores. | Submit login JSON {login_id,password}. | auth_users.login_id globally UNIQUE; id maps to auth.users.id. |
+| ctrl_password | Required; preserve exact input; Supabase verifies. | Same POST; successful response has access_token, expires_in, user, clinic, role. | Supabase-managed credential only; no password in public tables. |
+| btn_login | Disable duplicate submits; verify /me and doctor role before workspace. | POST /api/auth/login then GET /api/auth/me. | Read active profile and auth_memberships joined to saas_tenants. |
+| Password toggle | Does not alter credential value. | Click toggles existing input type. | None. |
+
+Cross-screen navigation: Staff sign-in link opens /staff/login. Success opens doctor team access in the same page. Failure stays at sign-in. No foreign-key lookup dropdown appears here.
+
+**SS-01 — Screenshot pending:** Doctor login page: User ID/password, Sign in, Staff sign-in link; hide real credentials.
+
+### 5.2 Staff Login and Account Overview
+
+| Use case | Value |
+| --- | --- |
+| ID | UC-AUTH-002 |
+| Name | Staff Login and Account Overview |
+| Actor | Staff |
+| Preconditions | Doctor-created staff account, active profile and exactly one active staff membership exist. |
+| Postconditions | Staff account overview is visible. Patient/queue tools are explicitly marked Coming next. |
+
+End-to-end happy path:
+
+1. Open /staff/login using the doctor-page link or direct route.
+
+2. Enter the staff User ID and assigned password.
+
+3. Use the shared login API; frontend verifies the token through /me.
+
+4. Require staff role and display full name, User ID and assigned clinic.
+
+5. Load clinic logo separately; Refresh account revalidates identity/membership and reloads logo.
+
+6. Sign out or let session expire to return to staff sign-in.
+
+Error / alternate paths:
+
+- Wrong credentials: generic 401. Doctor-only account on staff page: staff-account message.
+
+- 403 during refresh or a changed clinic UUID: clear workspace and require sign-in.
+
+- 401/expiry: clear state; transient service failure: show retryable message.
+
+| Field / control | Example | UI type | DB type / binding | Read DB? |
+| --- | --- | --- | --- | --- |
+| ctrl_login_id / ctrl_password | staff_example / not recorded | Text/password | Same login bindings as doctor page | Lookup / transient |
+| btn_login | Sign in | Submit | Shared auth API | No direct write |
+| btn_verify_staff_session | Refresh account | Button | GET /api/auth/me + GET /api/clinic/logo | Yes |
+| btn_logout | Sign out | Button | Local session clearing | No DB write |
+| Account fields / clinic logo | Actual own profile/clinic | Read-only text/image | auth_users, auth_memberships, saas_tenants | Yes |
+
+| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
+| --- | --- | --- | --- |
+| Login inputs and btn_login | Same credential checks; staff-only workspace role gate. | POST /api/auth/login then GET /api/auth/me. | Same managed Auth/profile/one-clinic relationship. |
+| btn_verify_staff_session | Only show current active own account; reject changed clinic/role. | GET /api/auth/me then GET /api/clinic/logo. | Read own profile/membership and own saas_tenants.logo_base64. |
+| btn_logout | Clear token, form/reveal state, account details and logo. | Click returns to sign-in; no server revocation endpoint yet. | None. |
+| Read-only clinic panel | Never accepts a tenant choice. | Fill text/image from verified account and logo response. | Own saas_tenants.id; logo TEXT. |
+
+Cross-screen navigation: Doctor sign-in link goes to /login. Staff has no staff-provisioning controls and does not call the doctor-only /api/staff APIs.
+
+**SS-02 — Screenshot pending:** Staff login page and staff account overview after login; no patient data needed.
+
+### 5.3 Doctor Creates and Lists Staff
+
+| Use case | Value |
+| --- | --- |
+| ID | UC-STAFF-001 |
+| Name | Doctor Creates and Lists Staff |
+| Actor | Doctor |
+| Preconditions | Caller has a verified active doctor account and one active clinic. |
+| Postconditions | New staff belongs to the doctor clinic, has staff role and appears in the clinic list. No password/alias is returned. |
+
+End-to-end happy path:
+
+1. Doctor opens team access; GET /api/staff lists only staff in the caller clinic.
+
+2. Enter full name, globally unique User ID, initial password and confirmation.
+
+3. Frontend checks required fields, format, password shape and confirmation.
+
+4. POST /api/staff sends {full_name,login_id,password}; no role/tenant field.
+
+5. Backend fixes role=staff and clinic=caller clinic; creates managed Auth identity, then profile and membership.
+
+6. Return 201 with minimal account confirmation; clear password form and refresh staff list.
+
+Error / alternate paths:
+
+- Duplicate User ID, including a unique-constraint race: 409.
+
+- Invalid fields, weak password shape, role or tenant override: 422.
+
+- Staff caller: 403 before privileged operations; unauthenticated caller: 401.
+
+- Failure after creating Auth identity: attempt delete of that new identity; cascade removes partial profile/membership. If cleanup fails, log identity UUID and attempt profile deactivation.
+
+- Cross-service writes are not one database transaction. Crash/ambiguous network outcomes still need operator reconciliation and future durable idempotency.
+
+| Field / control | Example | UI type | DB type / binding | Read DB? |
+| --- | --- | --- | --- | --- |
+| ctrl_full_name | Example Staff | Text, required | auth_users.full_name VARCHAR(150) | No |
+| ctrl_staff_login_id | staff_example | Text, required | name=login_id; auth_users.login_id VARCHAR(30) | Uniqueness lookup |
+| ctrl_staff_password | Not recorded | Password, required | name=password; managed Auth only | No |
+| ctrl_password_confirmation | Not recorded | Password, required | Transient, excluded from JSON | No |
+| btn_create_staff | Create staff account | Submit | Auth identity + profile + staff membership | No direct input binding |
+| btn_refresh_staff | Refresh | Button | GET /api/staff | Yes |
+
+| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
+| --- | --- | --- | --- |
+| ctrl_full_name | Trim; required nonblank; max 150. | Submit in POST /api/staff. | public.auth_users.full_name VARCHAR(150). |
+| ctrl_staff_login_id | Lowercase, 3–30 valid characters; globally unique. | Same POST; reject duplicate 409. | public.auth_users.login_id VARCHAR(30) UNIQUE. |
+| ctrl_staff_password | 8–128 characters; letter and number; provider policy also applies. | Same POST; never returned. | Supabase Auth credential storage only. |
+| ctrl_password_confirmation | Must match; no backend persistence. | Client comparison before POST. | None. |
+| btn_create_staff | Doctor only; server derives clinic and fixes staff role; reject extra JSON fields. | POST /api/staff -> 201 {user,tenant_id,role}. | auth.users, public.auth_users and public.auth_memberships; UUID links. |
+| btn_refresh_staff | Require active clinic doctor; list only own staff; no tenant query parameter. | GET /api/staff -> {staff:[id,login_id,full_name,is_active,created_at]}. | Read auth_memberships filtered by derived tenant_id and role=staff, joined to auth_users. |
+
+Cross-screen/FK links: auth_users.id = auth.users.id; auth_memberships.user_id -> auth_users.id; auth_memberships.tenant_id -> saas_tenants.id. Initial password is shared privately outside the response/document. Password-reset/disable screens are not yet implemented.
+
+**SS-03 — Screenshot pending:** Doctor team-access page showing a created test staff account; remove any visible password.
+
+### 5.4 Clinic Logo Upload and Reuse
+
+| Use case | Value |
+| --- | --- |
+| ID | UC-CLINIC-001 |
+| Name | Clinic Logo Upload and Reuse |
+| Actor | Doctor uploads; doctor and staff read |
+| Preconditions | Caller is active in one clinic; migration 002 is applied for storage. |
+| Postconditions | One normalized Base64 WebP data URL is saved for the account clinic; current logo is replaced only on successful save. |
+
+End-to-end happy path:
+
+1. Doctor chooses PNG, JPEG or WebP in the direct HTML logo form.
+
+2. Browser rejects files above 1 MiB and unsupported declared types.
+
+3. PUT /api/clinic/logo sends {logo_base64: original data URL} with bearer token.
+
+4. Backend authorizes doctor, bounds the streamed JSON, validates actual decoded image and rejects animations/oversized dimensions.
+
+5. Resize within 512 x 512, preserve aspect ratio/alpha and encode WebP; enforce 256 KiB stored-byte limit.
+
+6. Save Base64 data URL in own saas_tenants.logo_base64 and display successful saved result.
+
+7. Doctor/staff later GET /api/clinic/logo after login/refresh to reuse the saved logo.
+
+Error / alternate paths:
+
+- Staff upload: 403. No tenant_id or extra fields accepted.
+
+- Original >1,048,576 bytes, request >1,450,000 bytes or normalized output >262,144 bytes: 413.
+
+- Invalid JSON/image/Base64, wrong actual format, animation or dimensions: 422. Unsupported request media type: 415.
+
+- Source max 4,000,000 pixels and max 4096 on a side; stored max 512 x 512.
+
+- Missing logo column/schema cache or unavailable storage: actionable 503. Login can continue with placeholder.
+
+| Field / control | Example | UI type | DB type / binding | Read DB? |
+| --- | --- | --- | --- | --- |
+| ctrl_logo_base64 | A non-sensitive clinic image | File input | Transient file -> JSON data URL -> saas_tenants.logo_base64 TEXT | No |
+| btn_save_clinic_logo | Save logo | Submit | PUT /api/clinic/logo | Write |
+| data-clinic-logo / placeholder | Own clinic logo | Read-only image | GET /api/clinic/logo | Yes |
+
+| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
+| --- | --- | --- | --- |
+| ctrl_logo_base64 | Required static PNG/JPEG/WebP; original max 1 MiB; actual backend content validation. | Choose file then FileReader data URL; no upload before submit. | No raw-file column; original is not saved. |
+| btn_save_clinic_logo | Doctor only; request/decoded/pixel/output limits; normalize WebP; reject caller tenant. | PUT /api/clinic/logo -> {logo_base64: normalized data URL}. | Update own public.saas_tenants.logo_base64 TEXT; DB CHECK limits Base64 and decoded bytes. |
+| Logo display | Doctor/staff read own clinic; clear on logout; ignore stale reads after newer upload/session change. | GET /api/clinic/logo -> {logo_base64: data URL or null}. | Own saas_tenants.logo_base64 only; not duplicated in every login/me payload. |
+
+Maximum stored text is 349,551 ASCII bytes including the data URL prefix (roughly 342 KB). Database constraint checks encoded length, prefix/Base64 shape and decoded image-byte length. Actual image-content validation is a backend responsibility. Logo storage is an encoding choice, not encryption.
+
+**SS-04 — Screenshot pending:** Doctor logo upload and saved logo; a second staff screenshot may confirm shared display.
+
+### 5.5 Doctor Signup and Clinic Onboarding — Planned
+
+The initial doctor/clinic were created through Supabase/SQL bootstrap. A public signup form is not implemented. The intended next design creates a new doctor-owned tenant rather than joining an arbitrary existing clinic.
+
+| Field / control | Example | UI type | DB type / binding | Read DB? |
+| --- | --- | --- | --- | --- |
+| Clinic name | Example Clinic | Text, required | saas_tenants.tenant_name VARCHAR(150), existing | No |
+| Clinic logo | Optional image | File, bounded | saas_tenants.logo_base64 TEXT, implemented logo mechanism | No |
+| Clinic address | To be entered | Textarea | Proposed clinic-profile field; not in current schema | No |
+| Clinic phone/contact | To be entered | Text | Proposed field and validation; type to approve | No |
+| Doctor name / User ID / password | Not real credentials | Text/password | Reuse profile/Auth rules; signup endpoint not implemented | No |
+
+Proposed E2E: validate signup -> provision Auth identity -> create clinic -> create doctor profile -> insert one doctor membership -> establish session -> display clinic workspace. Confirmation, abuse controls, recovery contact, duplicate signup/idempotency and cleanup need approval before code. No subscription/payment/provisioning automation is claimed.
+
+## 6. REST API Contracts and Backend Responsibilities
+
+| Method / endpoint | Request | Success | Permission |
+| --- | --- | --- | --- |
+| POST /api/auth/login | {login_id,password} | 200: access_token, token_type, expires_in, user, clinic, role, one legacy membership entry | Active account; credentials verified by Supabase |
+| GET /api/auth/me | Authorization: Bearer <token> | 200: user, clinic, role, one membership entry | Active own account + exactly one active clinic |
+| GET /api/staff | Bearer only; tenant_id query rejected | 200: {staff:[...]} | Clinic doctor only |
+| POST /api/staff | {full_name,login_id,password}; extra fields forbidden | 201: {user,tenant_id,role:staff} | Clinic doctor only; tenant_id derived server-side |
+| GET /api/clinic/logo | Bearer | 200: {logo_base64:null or data URL} | Own clinic doctor/staff |
+| PUT /api/clinic/logo | JSON {logo_base64}; streamed body bounded | 200: normalized {logo_base64} | Own clinic doctor only |
+| GET /health/db | No input | 200: connected, or 503 | Local prototype health endpoint; reads one ID from three tables |
+
+Database target: the configured Supabase project, public application schema plus managed auth schema. Physical database name and live clinical catalog have not been independently inspected. No API key or actual access token is reproduced here.
+
+### 6.1 Common error handling
+
+| HTTP | Meaning |
+| --- | --- |
+| 400 | Caller attempts clinic selection in staff-list query. |
+| 401 | Missing/invalid/expired token or generic login credential failure. |
+| 403 | Wrong role, inactive clinic/account/membership, zero/multiple clinic assignments or unavailable own clinic. |
+| 409 | Globally duplicate User ID. |
+| 413 / 415 | Logo/body size or request media-type rejection. |
+| 422 | Input validation; rejected input is stripped from error payloads so passwords/images are not echoed. |
+| 429 / 503 | Provider throttling or sanitized dependency/storage/configuration failure. |
+
+## 7. Database Tables and Relationships
+
+This chapter separates the current identity/clinic schema from the clinical table designs in the supplied PDF. The PDF is preserved as a baseline. Tenant columns/composite foreign keys listed in Chapter 8 are proposed corrections, not already deployed clinical SQL.
+
+### 7.1 Current identity and clinic schema
+
+#### public.saas_tenants
+
+One clinic/customer; existing name/slug/status plus the bounded logo extension.
+
+| Column | Type | Constraint / purpose |
+| --- | --- | --- |
+| id | UUID | PK; generated clinic ID |
+| tenant_name | VARCHAR(150) | Required nonblank clinic name |
+| tenant_slug | VARCHAR(40) | Unique lowercase organization code; current 3–40 character rule |
+| is_active | BOOLEAN | Default true; disabled clinic cannot use protected features |
+| created_at | TIMESTAMPTZ | Creation timestamp |
+| logo_base64 | TEXT NULL | Migration 002; normalized WebP data URL; max 349,551 encoded ASCII bytes and 262,144 decoded bytes |
+
+#### public.auth_users
+
+Application profile; UUID deliberately matches the managed Auth identity.
+
+| Column | Type | Constraint / purpose |
+| --- | --- | --- |
+| id | UUID | PK and FK -> auth.users.id, ON DELETE CASCADE |
+| login_id | VARCHAR(30) | Globally unique lowercase visible User ID |
+| full_name | VARCHAR(150) | Required nonblank display name |
+| is_active | BOOLEAN | Default true; application access check |
+| created_at | TIMESTAMPTZ | Creation timestamp |
+
+#### public.auth_memberships
+
+One assignment per account; many accounts can belong to a clinic.
+
+| Column | Type | Constraint / purpose |
+| --- | --- | --- |
+| id | UUID | PK |
+| tenant_id | UUID | FK -> saas_tenants.id |
+| user_id | UUID | FK -> auth_users.id; UNIQUE after migration 001 |
+| role | VARCHAR(20) | doctor or staff; server fixes staff during staff creation |
+| is_active | BOOLEAN | Default true; assignment must be active |
+| created_at | TIMESTAMPTZ | Creation timestamp |
+
+Managed auth.users stores credentials through supported Supabase Auth APIs. The application does not add a password/password_hash column to public.auth_users. RLS/read grants and server role checks are part of the auth prototype; no clinical-table policies are implied.
+
+```text
+auth.users.id = public.auth_users.id
+  -> auth_memberships.user_id [unique account assignment]
+  -> auth_memberships.tenant_id -> saas_tenants.id
+```
+
+### 7.2 Clinical schema from the eight-page PDF
+
+The following fields summarize every table in the PDF. These are design-baseline fields; they do not include the proposed tenant/audit additions. IDs such as P101/M001 below are explanatory labels, not valid UUID values.
+
+#### 1. clinic_patients
+
+Permanent patient details.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| patient_number | VARCHAR(30) | Readable identifier, generated/unique |
+| first_name | VARCHAR(100) | Required |
+| surname | VARCHAR(100) | Optional; single-name patients supported |
+| date_of_birth | DATE | Exact date if known |
+| estimated_birth_year | SMALLINT | Alternative when approximate age only |
+| phone_number | VARCHAR(16) | Text; shared family numbers allowed |
+| address | TEXT | Optional |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: P101 / PAT-001 / Ravi Kumar.
+
+Connection: One patient has many visits; clinic_visits.patient_id -> id.
+
+#### 2. clinic_visits
+
+Each clinic attendance.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| patient_id | UUID | Required FK -> clinic_patients.id |
+| visit_date | DATE | Required attendance date |
+| visit_type | VARCHAR(20) | new or follow_up |
+| status | VARCHAR(25) | registered/in_consultation/completed/cancelled |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: V201 / patient P101 / new visit.
+
+Connection: patient_id -> clinic_patients.id; queue, prescription and bill reference visit.
+
+#### 3. clinic_queue_entries
+
+Waiting order for a visit.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK; PDF wording incorrectly calls this FK |
+| visit_id | UUID | FK; unique visit in initial design |
+| status | VARCHAR(20) | waiting/called/completed/skipped/cancelled |
+| queue_date | DATE | Must match visit date |
+| queue_number | INTEGER | Positive generated daily token |
+| added_at | TIMESTAMPTZ | Entry time |
+
+Example: Q301 / V201 / date 2026-12-25 / token 7.
+
+Connection: visit_id -> clinic_visits.id -> patient.
+
+#### 4. clinic_medicines
+
+Doctor-maintained medicine catalogue.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| medicine_code | VARCHAR(30) | Required readable unique catalogue code |
+| generic_name | VARCHAR(150) | Required salt/generic name |
+| brand_name | VARCHAR(150) | Optional brand |
+| strength | VARCHAR(50) | Required concentration/strength |
+| dosage_form | VARCHAR(30) | Drops/tablets/ointment etc. |
+| stock_unit | VARCHAR(20) | bottle/tablet/tube counted by stock |
+| is_active | BOOLEAN | Default true; inactive excluded from new selection |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: M001 / Medicine A / Salt A / bottle.
+
+Connection: Referenced by prescription items, stock and disease-medicine links.
+
+#### 5. clinic_diseases
+
+Disease/diagnosis catalogue.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| disease_name | VARCHAR(200) | Required diagnosis name |
+| is_active | BOOLEAN | Default true |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: D001 / Disease A.
+
+Connection: Referenced by disease-symptom and disease-medicine links.
+
+#### 6. clinic_symptoms
+
+Symptom catalogue.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| symptom_name | VARCHAR(200) | Required; prevent duplicate names |
+| is_active | BOOLEAN | Default true |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: S001 / Burning.
+
+Connection: Referenced by synonyms and disease-symptom links.
+
+#### 7. clinic_symptom_synonyms
+
+Alternative words for a symptom.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| symptom_id | UUID | FK -> clinic_symptoms.id |
+| synonym | VARCHAR(200) | Prevent repeated synonym for the same symptom |
+
+Example: SS001 / S001 / burning eyes.
+
+Connection: symptom_id -> clinic_symptoms.id.
+
+#### 8. clinic_disease_symptoms
+
+Many-to-many symptom/disease associations.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| symptom_id | UUID | FK |
+| disease_id | UUID | FK |
+| context | VARCHAR(250) | Default General; part of association uniqueness |
+| display_order | INTEGER | Positive doctor-maintained order |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: S001 -> D001 / General / display order 1.
+
+Connection: symptom_id -> clinic_symptoms.id; disease_id -> clinic_diseases.id.
+
+#### 9. clinic_disease_medicines
+
+Many-to-many disease/medicine catalogue links.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| disease_id | UUID | Required FK |
+| medicine_id | UUID | Required FK |
+| created_at | TIMESTAMPTZ | Automatic; pair should be unique |
+
+Example: D001 -> M001 and M002; D002 -> M001.
+
+Connection: FK disease_id -> clinic_diseases.id; medicine_id -> clinic_medicines.id. Not a patient prescription.
+
+#### 10. clinic_prescriptions
+
+Prescription header for one visit.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| visit_id | UUID | Required FK |
+| prescription_number | VARCHAR(30) | Readable unique number |
+| status | VARCHAR(20) | draft/finalized/cancelled |
+| created_at | TIMESTAMPTZ | Automatic |
+| finalized_at | TIMESTAMPTZ | Nullable until finalized |
+
+Example: PR001 / V201 / RX-0001 / finalized.
+
+Connection: visit_id -> clinic_visits.id; items reference this id.
+
+#### 11. clinic_prescription_items
+
+Individual prescribed medicines.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| prescription_id | UUID | Required FK |
+| medicine_id | UUID | Required FK |
+| dose | VARCHAR(100) | Doctor-entered amount + unit |
+| frequency | VARCHAR(100) | Doctor-entered frequency |
+| route | VARCHAR(50) | Doctor-entered route |
+| affected_eye | VARCHAR(20) | Optional right/left/both where applicable |
+| duration | VARCHAR(100) | Doctor-entered duration |
+| quantity_prescribed | INTEGER | Positive supply quantity in stock_unit |
+| instructions | TEXT | Optional directions |
+| created_at | TIMESTAMPTZ | Automatic |
+
+Example: PI001 / PR001 / M001 / quantity 2.
+
+Connection: prescription_id -> clinic_prescriptions.id; medicine_id -> clinic_medicines.id.
+
+#### 12. clinic_medicine_stocks
+
+One current balance per medicine.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| medicine_id | UUID | FK; unique per clinic medicine |
+| quantity_available | INTEGER | Default 0; cannot be negative |
+| updated_at | TIMESTAMPTZ | Last balance change |
+
+Example: M001: 20 bottles before; 2 given; 18 left.
+
+Connection: medicine_id -> clinic_medicines.id; one balance per medicine in the clinic.
+
+#### 13. clinic_dispensings
+
+Actual supply events, including partial supplies.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| prescription_item_id | UUID | FK -> clinic_prescription_items.id |
+| quantity_dispensed | INTEGER | Positive supplied quantity |
+| dispensed_at | TIMESTAMPTZ | Supply time |
+| dispensed_by | VARCHAR(100) | Staff name snapshot in PDF; stable actor FK proposed |
+
+Example: DS001 / PI001 / quantity 2 / Staff A.
+
+Connection: prescription_item_id -> prescription item -> medicine, prescription, visit and patient.
+
+#### 14. clinic_bills
+
+Visit bill and simple full payment.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| visit_id | UUID | FK -> clinic_visits.id |
+| bill_number | VARCHAR(30) | Readable unique generated number |
+| consultation_charge | DECIMAL(12,2) | Default 0; nonnegative |
+| procedure_charge | DECIMAL(12,2) | Default 0; nonnegative |
+| medicine_charge | DECIMAL(12,2) | Default 0; nonnegative |
+| total_amount | DECIMAL(12,2) | Calculated sum |
+| payment_status | VARCHAR(20) | unpaid or paid; default unpaid |
+| payment_method | VARCHAR(20) | cash or upi; null until paid |
+| paid_at | TIMESTAMPTZ | Null until full payment confirmed |
+| created_at | TIMESTAMPTZ | Automatic |
+| billed_by | VARCHAR(100) | Staff name snapshot in PDF; stable actor FK proposed |
+
+Example: Consultation 300 + procedure 100 + medicine 150 = INR 550.
+
+Connection: visit_id -> clinic_visits.id -> patient; one bill per visit is recommended.
+
+## 8. Database Review and Proposed Change Register
+
+No new clinical migration is generated or applied by this documentation task. The following changes need senior review and feature-level implementation. Highest priority is tenant ownership and same-clinic relationships; merely naming a clinic in the UI does not isolate patient records.
+
+| ID | Finding | Proposed action | State / priority |
+| --- | --- | --- | --- |
+| DB-01 | Missing tenant ownership in all 14 clinical tables | Propose tenant_id UUID NOT NULL -> saas_tenants.id on every clinic-owned table; backfill existing data only after ownership is established. | Critical before business SaaS APIs; proposed, not deployed |
+| DB-02 | PDF PK/FK wording | Correct clinical_patients.is to clinic_patients.id. clinic_queue_entries.id is PK; visit_id is FK. | Documentation correction only |
+| DB-03 | Cross-clinic relationships | Retain PK id; add UNIQUE(tenant_id,id) where composite references need it. Child FK (tenant_id,parent_id) must reference parent (tenant_id,id). | Proposed; prevents a row from linking to another clinic’s patient/medicine/visit |
+| DB-04 | Number/name uniqueness currently appears global | Scope patient_number, queue daily token, medicine_code, prescription_number and bill_number to tenant_id. Scope catalogue/synonym/link uniqueness likewise. Phone is not unique. | Proposed; queue is initially one daily sequence per clinic |
+| DB-05 | Authentication/tenant tables absent from PDF | Add current saas_tenants/auth_users/auth_memberships to the consolidated design; keep managed auth.users separate. | Implemented backend dependency; full live catalog not inspected |
+| DB-06 | One clinic/account and logo extensions | Track migration 001 UNIQUE(user_id) and migration 002 logo_base64 bounds. User reports logo SQL completed; 001 live application not explicitly confirmed. | Saved/tested migrations; do not claim independent remote verification |
+| DB-07 | Actor names are not stable identifiers | Before dispensing/billing, consider dispensed_by_user_id / billed_by_user_id UUID references with same-clinic authorization; optional name snapshots for printed history. | Proposed; preserve existing audit meaning during any migration |
+| DB-08 | Clinic signup/profile fields missing | Define clinic address/contact fields and onboarding provisioning/cleanup. Logo mechanism already exists. | Planned; do not invent a deployed signup endpoint |
+| DB-09 | Facilities not defined | Confirm the business meaning and whether visits/queues/stock need facility scope. A future clinic_facilities table would belong to one tenant. | Decision required; no multi-clinic account dropdown |
+| DB-10 | PDF medicine introduction mentions a stock batch | Remove that obsolete statement for the approved simple-stock design. No batch/expiry or movement table exists in the PDF balance model. | Documentation correction; batch feature remains deferred |
+| DB-11 | Clinical intake data not represented | Define storage for complaints/duration/examination/allergies/current medicines and visit diagnosis when doctor intake is built; catalogue links are not patient findings. | Planned design; no hidden new table added now |
+| DB-12 | Consistency/concurrent writes | Specify nonnegative quantities/charges, same-date queue/visit checks, one bill per visit, valid status transitions, atomic dispensing+stock updates and billing arithmetic. | Proposed constraints/transactions for future modules |
+
+### 8.1 Tenant key and uniqueness examples — proposed
+
+```text
+clinic_patients: PK(id), FK(tenant_id -> saas_tenants.id),
+  UNIQUE(tenant_id, id), UNIQUE(tenant_id, patient_number)
+clinic_visits: FK(tenant_id, patient_id)
+  -> clinic_patients(tenant_id, id)
+clinic_queue_entries: UNIQUE(tenant_id, visit_id),
+  UNIQUE(tenant_id, queue_date, queue_number)
+clinic_medicine_stocks: UNIQUE(tenant_id, medicine_id)
+clinic_bills: UNIQUE(tenant_id, visit_id), UNIQUE(tenant_id, bill_number)
+```
+
+These are review examples, not executable migration SQL. Apply the same clinic-consistency rule to prescription/item/dispensing and catalogue-link relationships. Backend derives tenant_id and RLS must independently restrict business reads/writes. Service-role calls bypass RLS and therefore require explicit scoped authorization.
+
+### 8.2 Planned integrity rules
+
+- DOB/estimated year: avoid contradictory values; decide whether one is mandatory. Derive age for the relevant date rather than persisting a changing age value.
+
+- Visit and queue must belong to the same clinic and operating date. Generate daily tokens atomically; do not use an unprotected max()+1 calculation.
+
+- Catalogue changes must not make past prescriptions unreadable. Prefer inactive catalogue flags to destructive deletion once referenced.
+
+- Dispensing supply is recorded per prescription item; cumulative quantity must not exceed the allowed prescription balance or current stock. Save event and decrement stock together with concurrency/idempotency controls.
+
+- Simple stock means no automatic batch/expiry tracking; direct balance adjustments lack a movement history by the user’s chosen initial scope.
+
+- Bills: nonnegative Decimal amounts; total equals charges; paid state requires supported method and timestamp; unpaid has neither. Use backend decimal arithmetic; partial/split payments remain out of scope.
+
+## 9. End-to-End Workflow and Flow Charts
+
+### 9.1 Current authentication and clinic context
+
+```text
+User ID + password
+  -> POST login
+  -> Supabase password verification
+  -> active profile + exactly one active clinic
+  -> token
+  -> GET /me
+  -> role-specific doctor/staff workspace
+  -> clinic name and separate saved-logo GET
+```
+
+### 9.2 Doctor creates a staff account
+
+```text
+Verified doctor
+  -> full name / new User ID / initial password
+  -> POST /api/staff
+  -> fixed staff role + caller clinic
+  -> Auth identity -> public profile -> membership
+  -> confirmation + refreshed staff list
+  -> staff can use /staff/login
+```
+
+### 9.3 Planned patient-to-billing workflow
+
+```text
+Staff finds or registers patient
+  -> create visit and queue entry
+  -> doctor reviews and records consultation
+  -> doctor finalizes prescription + items
+  -> staff supplies medicines (possibly partial) + updates simple stock
+  -> create visit bill -> confirm full cash/UPI payment
+```
+
+Navigation is planned, not wired to SaaS business APIs yet. Foreign keys preserve patient -> visit -> prescription -> item -> dispensing and visit -> bill. Catalogue disease/medicine/symptom associations are separate from patient-specific records.
+
+## 10. EyeNova Screenshots and Evidence Register
+
+Screenshots will be supplied by the user and inserted here as the application evolves. Capture the actual current local page, identify the scenario and date, and remove passwords, tokens, secret keys and patient identifiers. Do not reuse KRA screenshots or label mocked test images as live system evidence.
+
+| ID | Required capture | State |
+| --- | --- | --- |
+| SS-01 | Doctor sign-in page | Pending user image |
+| SS-02 | Staff sign-in and account overview | Pending user image |
+| SS-03 | Doctor team access with one created test staff | Pending user image |
+| SS-04 | Doctor clinic-logo save and clinic display | Pending user image |
+| SS-05 | Future patient registration / queue pages | Not implemented; capture after feature is built |
+
+**SS-05 — Screenshot pending:** Future patient registration or queue: reserve until feature implementation and supplied screenshot.
+
+## 11. Verification and Current Evidence
+
+| Evidence | Result / limit |
+| --- | --- |
+| Doctor login and GET /me | User supplied successful responses with doctor role and active clinic; no actual tokens reproduced. |
+| Staff account creation | User screenshot shows an active staff account in the doctor clinic list. |
+| Logo setup | User reported completion of the logo SQL step; live image upload roundtrip not independently checked. |
+| Account tests | 19 mocked backend tests passed before and after module split. |
+| Logo tests | 12 tests passed using actual image validation and mocked storage, including the project virtual environment. |
+| Startup tests | 2 real localhost startup tests passed for new/legacy entry points; no live Supabase calls. |
+| Browser regression | Desktop/mobile login, roles, staff creation/listing, logo upload/reuse, direct HTML, expiry/logout and tenant-request rejection passed with mocked account/storage APIs. |
+| Migration tests | One-clinic and Base64 constraints tested in isolated temporary PostgreSQL 16 clusters; no live migration execution by the assistant. |
+| Refactor compatibility | Before/after public OpenAPI schema exactly matched. |
+| Clinical schema | PDF reviewed; live deployed clinical tables/policies and clinical workflows not verified. |
+
+Future acceptance must cover two real clinic tenants with distinct users and records, attempted cross-clinic reads/writes, inactive states, duplicate submit races, concurrent queue/stock operations and audit identity. Passing auth tests does not establish clinical-table isolation or production readiness.
+
+## 12. Assumptions, Risks and Open Decisions
+
+| ID | Item | Next decision / control |
+| --- | --- | --- |
+| A-01 | One account, one clinic | Confirmed. Existing ambiguous memberships fail closed; do not silently choose one. |
+| A-02 | Global User ID uniqueness | Current implementation requires globally unique IDs. If clinics need the same staff ID, tenant discovery/login context must be designed first. |
+| A-03 | Plain HTML exception | Confirmed current preference; reconcile earlier metadata-driven constitution/specs. |
+| R-01 | Clinical tenant columns/RLS absent from PDF | Resolve DB-01/03/04 before building business APIs. |
+| R-02 | Session/recovery/abuse controls incomplete | Specify refresh/logout/revocation, password reset, throttling and operational monitoring before rollout. |
+| R-03 | Cross-service staff provisioning can partially fail | Current compensation exists; durable retry/idempotency/reconciliation remains pending. |
+| R-04 | Facility meaning and queue scope unclear | Clarify facility definition before introducing facility FKs or per-facility queues. |
+| R-05 | Existing user-entered clinical data may need migration | Inspect actual catalog/ownership before schema changes; no assumed backfill or destructive cleanup. |
+| R-06 | Name-only audit values | Review stable actor IDs before dispensing/billing are implemented. |
+| R-07 | Logo payload growth | Original/upload/storage/DB caps implemented; reuse separate GET and avoid copying image text into every record. |
+| R-08 | Clinical catalogue scope/ownership | Decide clinic-owned vs shared read-only seed catalogues. Recommendation here is clinic-owned for doctor-customizable data. |
+
+## 13. Living Document Update Procedure
+
+- Keep this Word file as the senior-review LLD and the Markdown companion as a searchable editable mirror. Technical execution history remains in backend/login/README.md.
+
+- For a new feature, extend the module register and add: use case ID, actor/preconditions, full happy/error paths, screen/controls, field/UI/DB table, four-layer mapping, APIs, schema impact, screenshot and tests.
+
+- Record proposed DB changes with a DB/change ID first. Review ownership, constraints, existing data and migration/rollback before executing SQL.
+
+- When a decision changes, update the current-state text rather than accumulating contradictory active specifications; retain its revision entry and previous-file backup.
+
+- Insert user screenshots in SS slots with captions. Avoid real credentials or sensitive patient content.
+
+- Bump the draft version after a reviewed increment. Approval names/dates remain blank until the senior actually reviews them.
+
+### 13.1 Suggested next increment
+
+Review DB-01 through DB-04 and clarify facility scope. Then implement staff patient search/registration with tenant-safe schema and APIs, or implement doctor signup/clinic profile if onboarding is prioritized. This document does not silently select or implement one of those next features.
+
+## 14. Acronyms
+
+| Term | Meaning |
+| --- | --- |
+| LLD | Low Level Design |
+| SaaS | Software as a Service |
+| Tenant | One independent clinic/customer |
+| PK / FK | Primary key / foreign key |
+| RLS | Row Level Security |
+| UUID | Universally unique identifier |
+| API / REST | Application interface / HTTP resource endpoints |
+| E2E | End-to-end |
+| OCR | Optical character recognition; deferred |
+| MiB / KiB | 1,048,576 / 1,024 bytes |
+| Base64 | Text encoding used here for a bounded clinic image |
+| UPI | Unified Payments Interface; planned bill payment method |
+
+End of Draft 0.1 — open for review and incremental updates.

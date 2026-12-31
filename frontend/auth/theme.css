@@ -1,0 +1,601 @@
+/* Common look of every signed-in screen, copied from the source file's design:
+   navy-to-teal top bar, light background, rounded cards and dashboard tiles. */
+#auth-portal {
+  --navy: #0b3a5b;
+  --teal: #0f8b8d;
+  --teal-dark: #0b6e70;
+  --page: #eef5f7;
+  --line: #d5e3e8;
+  --muted: #5c7280;
+  background: var(--page);
+}
+
+/* ---------- Top bar ---------- */
+#auth-portal .topbar {
+  background: linear-gradient(90deg, var(--navy), var(--teal-dark));
+  color: #fff;
+  border: 0;
+  /* The top bar stays in place while the screen scrolls, as in the source file. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--topbar);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 8px 22px;
+}
+#auth-portal .topbar .brand strong {
+  color: #fff;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+#auth-portal .topbar .brand img {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 6px;
+  background: #fff;
+}
+/* The height of the top bar; things that stay on screen are placed below it. */
+#auth-portal {
+  --topbar: 62px;
+}
+
+/* ---------- Page area: sidebar on the left, the screen on the right ---------- */
+#auth-portal .workspace {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: calc(100vh - var(--topbar));
+}
+#auth-portal .side {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 14px 12px;
+  /* The sidebar stays too: menu at the top, account and "Log out" at the bottom. */
+  position: sticky;
+  top: var(--topbar);
+  align-self: start;
+  height: calc(100vh - var(--topbar));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+#auth-portal .side .user-tools {
+  margin-top: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#auth-portal .side .user-label {
+  text-align: left;
+  padding: 0 4px;
+}
+#auth-portal .side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#auth-portal .side-item {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+}
+#auth-portal .side-item:hover {
+  background: var(--page);
+}
+#auth-portal .side-item[data-open] {
+  background: linear-gradient(100deg, var(--navy), var(--teal));
+  color: #fff;
+}
+#auth-portal .main {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 22px 22px 60px;
+}
+#auth-portal .page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+#auth-portal .page-heading h1 {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+#auth-portal .breadcrumb,
+#auth-portal .clinic-summary {
+  display: none;
+}
+
+/* ---------- Cards and buttons ---------- */
+#auth-portal .card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(11, 58, 91, 0.06);
+}
+#auth-portal .main button.primary {
+  background: var(--teal);
+  border-radius: 8px;
+  font-weight: 700;
+}
+#auth-portal .main button.primary:hover {
+  background: var(--teal-dark);
+}
+#auth-portal .main button.ghost {
+  background: #fff;
+  border: 1px solid #b7cdd6;
+  border-radius: 8px;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+/* ---------- Dashboard headings ---------- */
+#auth-portal .tile-group {
+  margin: 6px 0 26px;
+}
+#auth-portal .tile-group h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  color: var(--teal-dark);
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+/* ---------- Today's counts and list (doctor and staff) ---------- */
+/* Today's counts, at the top of the dashboard. */
+/* Counts in a column on the left, the patient list beside them. */
+#auth-portal .today-body {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+#auth-portal .opd-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#auth-portal .opd-count {
+  display: block;
+  min-width: 100px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+#auth-portal .opd-count strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.15;
+  color: var(--navy);
+}
+#auth-portal .opd-count span {
+  color: var(--muted);
+  font-size: 13px;
+}
+/* The patient list: large rows that are easy to read. */
+#auth-portal .today-list {
+  margin-bottom: 24px;
+}
+/* Five patients are in sight; the list scrolls for the others and the titles stay. */
+#auth-portal .today-list .table-wrap {
+  overflow: auto;
+  max-height: calc(40px + 5 * 68px);
+}
+#auth-portal .today-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: #f7f9fa;
+}
+#auth-portal .today-list tbody tr {
+  height: 68px;
+}
+#auth-portal .today-list table {
+  width: 100%;
+}
+#auth-portal .today-list td {
+  padding: 8px 12px;
+  font-size: 16px;
+}
+#auth-portal .today-list td[data-field='patient_name'] {
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 18px;
+}
+#auth-portal .today-list td[data-field='queue_number'] span {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+/* Coloured labels: the words are always shown, so colour is not the only clue. */
+#auth-portal .today-list td[data-field='visit_type'] span,
+#auth-portal .today-list td[data-field='status'] span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #e3f0f3;
+  color: var(--navy);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#auth-portal .today-list td[data-field] span[data-value='follow_up'] {
+  background: #efe6fb;
+  color: #4b2a83;
+}
+#auth-portal .today-list td[data-field] span[data-value='waiting'] {
+  background: #fff1d6;
+  color: #7a4a00;
+}
+#auth-portal .today-list td[data-field] span[data-value='completed'] {
+  background: #e0f4e6;
+  color: #17603a;
+}
+/* Features that are not built yet: listed quietly, not as buttons. */
+#auth-portal .later ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#auth-portal .later li {
+  padding: 10px 14px;
+  border: 1px dashed #b7cdd6;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#auth-portal .later li b {
+  display: block;
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  /* The sidebar becomes a row across the top that can be swiped. */
+  #auth-portal .workspace {
+    display: block;
+  }
+  #auth-portal .side {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+    overflow-x: auto;
+  }
+  #auth-portal .side {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    gap: 12px;
+  }
+  #auth-portal .side nav {
+    flex-direction: row;
+  }
+  #auth-portal .side .user-tools {
+    margin: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+  #auth-portal .side-item {
+    white-space: nowrap;
+  }
+  #auth-portal .main {
+    padding: 14px 12px 40px;
+  }
+  /* On a phone each patient becomes a card. */
+  #auth-portal .today-list thead {
+    display: none;
+  }
+  #auth-portal .today-list tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  #auth-portal .today-list td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+  }
+  #auth-portal .today-list td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+/* Call, Complete and Cancel in today's list. */
+#auth-portal .today-list .opd-actions button {
+  margin: 0 6px 4px 0;
+  padding: 5px 10px;
+  min-height: 0;
+  font-size: 12px;
+}
+
+/* ---------- Staff dashboard: the two main tasks ---------- */
+#auth-portal .home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+#auth-portal .home-actions > button {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+#auth-portal #home-search {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  min-width: 260px;
+}
+#auth-portal #home-search label {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#auth-portal #home-search input {
+  min-height: 48px;
+  margin: 0;
+}
+
+/* ---------- The « button on the corner of the left menu ---------- */
+#auth-portal #btn_menu {
+  align-self: flex-end;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 18px;
+  line-height: 1;
+}
+#auth-portal #btn_menu:hover {
+  background: var(--page);
+}
+/* Folded: only a thin strip with the » button stays. */
+@media (min-width: 761px) {
+  #auth-portal[data-menu-hidden] .workspace {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  #auth-portal[data-menu-hidden] .side {
+    padding: 14px 9px;
+  }
+  #auth-portal[data-menu-hidden] .side :is(nav, .user-label) {
+    display: none;
+  }
+  /* "Log out" stays at the bottom of the thin strip, as a sign. */
+  #auth-portal[data-menu-hidden] .side .user-tools button {
+    width: 32px;
+    padding: 0;
+    font-size: 0;
+  }
+  #auth-portal[data-menu-hidden] .side .user-tools button::before {
+    content: '⏻';
+    font-size: 16px;
+  }
+}
+/* On a phone the menu is a row across the top, so there is nothing to fold. */
+@media (max-width: 760px) {
+  #auth-portal #btn_menu {
+    display: none;
+  }
+}
+
+/* The doctor can click anywhere on a patient's row. */
+#auth-portal #doctor-opd tbody tr {
+  cursor: pointer;
+}
+#auth-portal #doctor-opd tbody tr:hover {
+  background: #eef6f7;
+}
+@media (max-width: 760px) {
+  #auth-portal .today-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #auth-portal .opd-counts {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  /* Patients are cards on a phone; the page itself scrolls. */
+  #auth-portal .today-list .table-wrap {
+    max-height: none;
+  }
+}
+
+/* ---------- Unfinished notes, offered at the top of the doctor's dashboard ---------- */
+#auth-portal .resume-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid #f0d28a;
+  border-radius: 12px;
+  background: #fff6df;
+  color: #6a4700;
+}
+#auth-portal .resume-strip[hidden] {
+  display: none;
+}
+
+/* ---------- Clinic settings: diagnosis and Rx files ---------- */
+#auth-portal .rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+#auth-portal .rule-upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  white-space: nowrap;
+}
+#auth-portal .rule-versions {
+  list-style: none;
+  padding: 0;
+}
+#auth-portal .rule-versions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#auth-portal .rule-entry {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin: 10px 0;
+}
+#auth-portal .rule-entry label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+#auth-portal .rule-entry button {
+  justify-self: start;
+}
+#auth-portal .card[data-rule-file] {
+  margin: 16px 0;
+}
+
+/* ---------- The "done" pop-up ---------- */
+#auth-portal #toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: min(90vw, 560px);
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #12303f;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(11, 58, 91, 0.3);
+}
+#auth-portal #toast::before {
+  content: '✓ ';
+  color: #7ee2a8;
+  font-weight: 700;
+}
+#auth-portal #toast[hidden] {
+  display: none;
+}
+
+/* ---------- Staff screens: one title each; the clinic is already named in the top bar ---------- */
+#auth-portal #staff-workspace :is(.breadcrumb, .clinic-summary, .page-heading .subtitle) {
+  display: none;
+}
+#auth-portal .queue-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#auth-portal .queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+#auth-portal .queue-filters button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 14px;
+}
+#auth-portal .queue-filters button b {
+  margin-left: 4px;
+  font-size: 16px;
+}
+#auth-portal .queue-filters button[aria-pressed='true'] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+#auth-portal .queue-filters button[hidden] {
+  display: none;
+}
+#auth-portal .queue-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+#auth-portal #staff-dashboard .table-wrap {
+  max-height: calc(100vh - 320px);
+  min-height: 240px;
+}
+#auth-portal #staff-dashboard td[data-field='patient_name'] small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+/* A finished patient steps back, so that those still to be seen stand out. */
+#auth-portal #staff-dashboard tr:is([data-status='completed'], [data-status='cancelled']) {
+  opacity: 0.55;
+}
+#auth-portal #home-search {
+  display: flex;
+}
+#auth-portal #home-search input {
+  flex: 1;
+}
+#auth-portal #staff-workspace .page-heading {
+  margin-bottom: 8px;
+}
+/* The row of the patient just added (or already there). */
+#auth-portal #staff-dashboard tr[data-marked] {
+  opacity: 1;
+  background: #fff1c2;
+  outline: 2px solid #e0a800;
+}

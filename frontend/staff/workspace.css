@@ -1,0 +1,41 @@
+/* Staff workspace follows the doctor portal's navigation and spacing. */
+#auth-portal #staff-main {
+  min-width: 0;
+}
+#auth-portal #staff-account-panel {
+  max-width: 680px;
+}
+#auth-portal #staff-section-title:focus {
+  outline: none;
+}
+#auth-portal .staff-account-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+#auth-portal .patient-editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+#auth-portal #patients-workspace .patient-editor {
+  margin-top: 0;
+  max-width: 840px;
+}
+@media (max-width: 760px) {
+  #auth-portal #staff-workspace .user-tools {
+    gap: 8px;
+  }
+  #auth-portal #staff-workspace .topbar {
+    gap: 10px;
+  }
+  #auth-portal #staff-workspace .topbar .brand strong {
+    font-size: 20px;
+  }
+  #auth-portal #staff-workspace .topbar .brand small {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+}

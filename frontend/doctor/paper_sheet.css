@@ -1,0 +1,89 @@
+/* The intake sheet drawn on the clinic's prescription paper (A4). */
+#auth-portal #intake-form[data-paper] {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0;
+  aspect-ratio: 210 / 297;
+  background-size: 100% 100%;
+  overflow: hidden;
+}
+/* One field, or one patient detail, at its own place on the paper. */
+#auth-portal .paper-spot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#auth-portal .paper-spot label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  margin: 0;
+  font-size: 11px;
+}
+#auth-portal #intake-form .paper-spot input,
+#auth-portal #intake-form .paper-spot select,
+#auth-portal #intake-form .paper-spot textarea {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0 2px;
+  font-size: 13px;
+  resize: none;
+  background: rgba(255, 251, 230, 0.6);
+}
+/* The paper already has the title printed beside a small space. */
+#auth-portal .paper-spot[data-small] label {
+  font-size: 0;
+}
+/* The heading of a ready template: logo and clinic name on the left, doctor on the right. */
+#auth-portal .paper-head {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 5%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  gap: 2%;
+  color: #10243a;
+}
+#auth-portal .paper-head[hidden] {
+  display: none;
+}
+#auth-portal .paper-head img {
+  height: 80%;
+  width: auto;
+}
+#auth-portal .paper-head strong {
+  flex: 1;
+  font-size: 22px;
+}
+#auth-portal .paper-head span {
+  font-size: 15px;
+  font-weight: 700;
+}
+#auth-portal #intake-form[data-paper] .paper-head strong {
+  font-size: 2.8cqw;
+}
+#auth-portal #intake-form[data-paper] .paper-head span {
+  font-size: 1.9cqw;
+}
+/* While the paper is on its way. */
+#auth-portal #doctor-intake[data-loading] #intake-form {
+  visibility: hidden;
+}
+#auth-portal #doctor-intake[data-loading] .sheet-scroll::before {
+  content: 'Opening the paper…';
+  display: block;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}

@@ -1,0 +1,1606 @@
+{
+ "ver": 1,
+ "v": "starter",
+ "c": [
+  {
+   "name": "Burning",
+   "syn": "burning, burning eyes, burning sensation, jalan"
+  },
+  {
+   "name": "Decreased Vision",
+   "syn": "decreased vision, diminished vision, reduced vision, blurring of vision, blurring, blurred vision, blurry, poor vision, low vision, cannot see, dhundhla, vision loss, loss of vision, defective vision"
+  },
+  {
+   "name": "Distortion of Vision",
+   "syn": "wavy lines, metamorphopsia, bent lines"
+  },
+  {
+   "name": "Double Vision (Diplopia)",
+   "syn": "double vision, diplopia, seeing two"
+  },
+  {
+   "name": "Eyelash Loss",
+   "syn": "lash loss, madarosis"
+  },
+  {
+   "name": "Eyelid Crusting",
+   "syn": "crusting, lashes stuck, lid margin crust"
+  },
+  {
+   "name": "Eyelid Swelling",
+   "syn": "swelling of eyelid, swelling of lid, swollen lid, lid swelling, puffy eyelid"
+  },
+  {
+   "name": "Eyelid Twitch",
+   "syn": "lid twitch, eyelid twitch, eye twitching"
+  },
+  {
+   "name": "Inability to Completely Close Eyelids (Lagophthalmos)",
+   "syn": "cannot close eye, lagophthalmos"
+  },
+  {
+   "name": "Eyes Jumping (Oscillopsia)",
+   "syn": "oscillopsia, jumping vision"
+  },
+  {
+   "name": "Flashes of Light",
+   "syn": "flashes, photopsia, lightning"
+  },
+  {
+   "name": "Foreign Body Sensation",
+   "syn": "something in eye, kachra, particle in eye, dust in eye"
+  },
+  {
+   "name": "Glare",
+   "syn": "glare, dazzle"
+  },
+  {
+   "name": "Hallucinations (Formed Images)",
+   "syn": "hallucinations, seeing images"
+  },
+  {
+   "name": "Halos Around Lights",
+   "syn": "halos, rings around light, rainbow"
+  },
+  {
+   "name": "Itchy Eyes",
+   "syn": "itching, itchy, itchy eyes, khujli"
+  },
+  {
+   "name": "Light Sensitivity (Photophobia)",
+   "syn": "photophobia, light sensitivity, sensitivity to light, cannot tolerate light, light hurts"
+  },
+  {
+   "name": "Night Blindness",
+   "syn": "night blindness, cannot see at night, nyctalopia"
+  },
+  {
+   "name": "Pain",
+   "syn": "pain, pain in eye, eye pain, ocular pain, dard"
+  },
+  {
+   "name": "Red Eye",
+   "syn": "red eye, red eyes, redness of eye, redness, bloodshot, laal aankh, pink eye"
+  },
+  {
+   "name": "Spots in Front of the Eyes",
+   "syn": "spots, floaters, black dots"
+  },
+  {
+   "name": "Tearing",
+   "syn": "tearing, watering, epiphora, excessive tears, pani aana"
+  },
+  {
+   "name": "Crossed Eyes in Children",
+   "syn": "squint, crossed eyes, turned eye, tirchi nazar"
+  },
+  {
+   "name": "Discharge",
+   "syn": "discharge, eye discharge, pus, sticky eye, mucus"
+  },
+  {
+   "name": "Dry Eyes",
+   "syn": "dryness, gritty"
+  },
+  {
+   "name": "Eyelid Drooping (Ptosis)",
+   "syn": "droopy lid, drooping eyelid, ptosis"
+  },
+  {
+   "name": "Eyes Bulging (Proptosis)",
+   "syn": "bulging eye, protruding eye, proptosis"
+  },
+  {
+   "name": "Floaters",
+   "syn": "floaters, black spots, cobwebs, mosquito"
+  },
+  {
+   "name": "Headache",
+   "syn": "headache, head pain"
+  }
+ ],
+ "rows": [
+  {
+   "sym": "Burning",
+   "when": "More common causes",
+   "dx": [
+    "Blepharitis/Meibomitis",
+    "Dry Eye Syndrome",
+    "Acute Conjunctivitis"
+   ]
+  },
+  {
+   "sym": "Burning",
+   "when": "Less common causes",
+   "dx": [
+    "Pterygium/Pinguecula",
+    "Episcleritis",
+    "Superior Limbic Keratoconjunctivitis",
+    "Ocular toxicity",
+    "Contact Lens–Related Problems"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Sudden, Painless",
+   "dx": [
+    "Retinal artery or vein occlusion",
+    "Ophthalmic artery occlusion",
+    "Nonarteritic Ischemic Optic Neuropathy",
+    "Arteritic Ischemic Optic Neuropathy (Giant Cell Arteritis)",
+    "Vitreous Hemorrhage",
+    "Retinal Detachment",
+    "Sudden discovery of preexisting unilateral visual loss"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Sudden, Painful",
+   "dx": [
+    "Corneal lesion",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Dry Eye Syndrome",
+    "Acute Angle Closure Glaucoma",
+    "Postoperative Endophthalmitis",
+    "Corneal hydrops",
+    "Optic Neuritis"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Comes and goes, Painless",
+   "dx": [
+    "Amaurosis fugax",
+    "Optic disc drusen",
+    "Impending central retinal vein occlusion",
+    "Ocular ischemic syndrome",
+    "Orthostatic hypotension"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Comes and goes, Painful",
+   "dx": [
+    "Migraine",
+    "Dry Eye Syndrome",
+    "Superficial Punctate Keratopathy"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "Both eyes, Sudden or comes and goes, Painless",
+   "dx": [
+    "Stroke",
+    "Vertebrobasilar insufficiency",
+    "Ciliary spasm or ciliary body rotation",
+    "Papilledema"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "Both eyes, Sudden or comes and goes, Painful",
+   "dx": [
+    "Migraine",
+    "Dry Eye Syndrome",
+    "Superficial Punctate Keratopathy",
+    "Pituitary apoplexy",
+    "Papilledema"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Gradual, Painless",
+   "dx": [
+    "Refractive error",
+    "Acquired Cataract",
+    "Primary Open-Angle Glaucoma",
+    "Chronic Angle Closure Glaucoma",
+    "Corneal scar",
+    "Miscellaneous Optic Neuropathies",
+    "Dry Eye Syndrome",
+    "Chronic retinal disease"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "One eye, Gradual, Painful",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Superficial Punctate Keratopathy"
+   ]
+  },
+  {
+   "sym": "Decreased Vision",
+   "when": "Posttraumatic visual loss",
+   "dx": [
+    "Corneal irregularity",
+    "Hyphema and Microhyphema",
+    "Ruptured Globe and Penetrating Ocular Injury",
+    "Traumatic cataract",
+    "Commotio Retinae",
+    "Retinal Detachment",
+    "Retinal or vitreous hemorrhage",
+    "Subluxed or Dislocated Crystalline Lens",
+    "Traumatic Optic Neuropathy",
+    "Cranial neuropathies",
+    "Central nervous system  injury",
+    "Sympathetic Ophthalmia"
+   ]
+  },
+  {
+   "sym": "Distortion of Vision",
+   "when": "More common causes",
+   "dx": [
+    "Refractive error including astigmatism",
+    "Macular disease",
+    "Corneal irregularity",
+    "Corneal opacity",
+    "Intoxication"
+   ]
+  },
+  {
+   "sym": "Distortion of Vision",
+   "when": "Less common causes",
+   "dx": [
+    "Pellucid marginal degeneration",
+    "Post–refractive surgery corneal ectasia",
+    "Topical eye drops",
+    "Retinal Detachment",
+    "Migraine",
+    "Hypotony",
+    "Pharmacologic",
+    "Nonphysiologic"
+   ]
+  },
+  {
+   "sym": "Double Vision (Diplopia)",
+   "when": "One eye – More common causes",
+   "dx": [
+    "Refractive error",
+    "Incorrect spectacle alignment",
+    "Corneal opacity or irregularity including keratoconus",
+    "Acquired Cataract",
+    "Iris defects",
+    "Dry Eye Syndrome",
+    "Superficial Punctate Keratopathy"
+   ]
+  },
+  {
+   "sym": "Double Vision (Diplopia)",
+   "when": "One eye – Less common causes",
+   "dx": [
+    "Dislocated natural lens or lens implant",
+    "Macular disease",
+    "CNS causes",
+    "Nonphysiologic"
+   ]
+  },
+  {
+   "sym": "Double Vision (Diplopia)",
+   "when": "Both eyes",
+   "dx": [
+    "Myasthenia Gravis",
+    "Intermittent decompensation of an existing phoria",
+    "Isolated Sixth Cranial Nerve Palsy",
+    "Isolated Third Cranial Nerve Palsy",
+    "Fourth cranial nerve palsy",
+    "Orbital Disease",
+    "Cavernous sinus syndrome",
+    "Status-post ocular surgery",
+    "Status-post trauma",
+    "Convergence/divergence insufficiency",
+    "Internuclear Ophthalmoplegia",
+    "Vertebrobasilar Artery Insufficiency",
+    "CNS lesions",
+    "Spectacle problem"
+   ]
+  },
+  {
+   "sym": "Eyelash Loss",
+   "when": "",
+   "dx": [
+    "Trauma",
+    "Burn",
+    "Cutaneous neoplasm",
+    "Eyelid infection or inflammation",
+    "Radiation",
+    "Chronic skin disease",
+    "Trichotillomania"
+   ]
+  },
+  {
+   "sym": "Eyelid Crusting",
+   "when": "More common causes",
+   "dx": [
+    "Blepharitis/Meibomitis",
+    "Acute Conjunctivitis"
+   ]
+  },
+  {
+   "sym": "Eyelid Crusting",
+   "when": "Less common causes",
+   "dx": [
+    "Canaliculitis",
+    "Congenital Nasolacrimal Duct Obstruction",
+    "Dacryocystitis/Inflammation of the Lacrimal Sac"
+   ]
+  },
+  {
+   "sym": "Eyelid Swelling",
+   "when": "Associated with inflammation (usually erythematous and tender to palpation) – More common causes",
+   "dx": [
+    "Chalazion/Hordeolum",
+    "Blepharitis/Meibomitis",
+    "Acute Conjunctivitis",
+    "Preseptal or orbital cellulitis",
+    "Trauma",
+    "Contact Dermatitis",
+    "Herpes simplex or varicella zoster dermatitis"
+   ]
+  },
+  {
+   "sym": "Eyelid Swelling",
+   "when": "Associated with inflammation (usually erythematous and tender to palpation) – Less common causes",
+   "dx": [
+    "Ectropion",
+    "Corneal pathology",
+    "Urticaria or angioedema",
+    "Insect bite",
+    "Dacryoadenitis",
+    "Erysipelas",
+    "Eyelid or lacrimal gland mass",
+    "Autoimmunities"
+   ]
+  },
+  {
+   "sym": "Eyelid Swelling",
+   "when": "Noninflammatory",
+   "dx": [
+    "Chalazion/Hordeolum",
+    "Prolapse of orbital fat",
+    "Eyelid or lacrimal gland mass",
+    "Foreign body",
+    "Cardiac",
+    "Renal",
+    "Thyroid disease",
+    "Superior vena cava syndrome",
+    "Festoons"
+   ]
+  },
+  {
+   "sym": "Eyelid Twitch",
+   "when": "",
+   "dx": [
+    "Orbicularis myokymia",
+    "Corneal or conjunctival irritation",
+    "Dry Eye Syndrome",
+    "Blepharospasm",
+    "Hemifacial spasm",
+    "Tourette syndrome",
+    "Tic douloureux",
+    "Albinism/congenital glaucoma"
+   ]
+  },
+  {
+   "sym": "Inability to Completely Close Eyelids (Lagophthalmos)",
+   "when": "",
+   "dx": [
+    "Severe proptosis",
+    "Ectropion or eyelid laxity",
+    "Severe chemosis",
+    "Eyelid scarring",
+    "Eyelid retractor muscle scarring",
+    "Seventh cranial nerve palsy",
+    "Status-post botulinum toxin injections",
+    "After facial cosmetic or reconstructive surgery",
+    "Inflammatory Orbital Disease"
+   ]
+  },
+  {
+   "sym": "Eyes Jumping (Oscillopsia)",
+   "when": "",
+   "dx": [
+    "Acquired nystagmus",
+    "Internuclear Ophthalmoplegia",
+    "Myasthenia Gravis",
+    "Vestibular function loss",
+    "Opsoclonus/ocular flutter",
+    "Superior oblique myokymia",
+    "Various CNS disorders"
+   ]
+  },
+  {
+   "sym": "Flashes of Light",
+   "when": "More common causes",
+   "dx": [
+    "Posterior Vitreous Detachment",
+    "Retinal break or detachment",
+    "Migraine",
+    "Rapid eye movement",
+    "Oculodigital stimulation",
+    "Dysphotopsias from an intraocular lens"
+   ]
+  },
+  {
+   "sym": "Flashes of Light",
+   "when": "Less common causes",
+   "dx": [
+    "Retinitis/uveitis",
+    "CNS  disorders",
+    "Vestibulobasilar artery insufficiency",
+    "Optic neuropathies",
+    "Entoptic phenomena",
+    "Drug-related",
+    "Hallucinations",
+    "Iatrogenic"
+   ]
+  },
+  {
+   "sym": "Foreign Body Sensation",
+   "when": "",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Blepharitis/Meibomitis",
+    "Acute Conjunctivitis",
+    "Trichiasis",
+    "Corneal or conjunctival abnormality",
+    "Contact lens–related problem",
+    "Episcleritis",
+    "Pterygium/Pinguecula",
+    "Postoperative"
+   ]
+  },
+  {
+   "sym": "Glare",
+   "when": "",
+   "dx": [
+    "Acquired Cataract",
+    "Pseudophakia",
+    "Corneal edema or opacity",
+    "Pharmacologic dilation",
+    "Altered pupillary structure or response",
+    "Status-post refractive surgery",
+    "Posterior Vitreous Detachment"
+   ]
+  },
+  {
+   "sym": "Hallucinations (Formed Images)",
+   "when": "",
+   "dx": [
+    "Posterior Vitreous Detachment",
+    "Retinal or choroidal detachment",
+    "Optic neuropathies",
+    "Blindness or bilateral eye patching",
+    "Psychosis",
+    "Parietotemporal lesions",
+    "CNS causes",
+    "Medications"
+   ]
+  },
+  {
+   "sym": "Halos Around Lights",
+   "when": "",
+   "dx": [
+    "Acquired Cataract",
+    "Pseudophakia",
+    "Corneal edema from acute angle-closure glaucoma or other causes",
+    "Corneal Dystrophies",
+    "Corneal opacity",
+    "Status-post refractive surgery",
+    "Discharge",
+    "Dry Eye Syndrome",
+    "Superficial Punctate Keratopathy",
+    "Pigment Dispersion Syndrome/Pigmentary Glaucoma",
+    "Vitreous opacities",
+    "Drugs"
+   ]
+  },
+  {
+   "sym": "Itchy Eyes",
+   "when": "",
+   "dx": [
+    "Acute Conjunctivitis",
+    "Blepharitis/Meibomitis",
+    "Dry Eye Syndrome",
+    "Contact Dermatitis",
+    "Giant papillary conjunctivitis",
+    "Contact Lens–Related Problems"
+   ]
+  },
+  {
+   "sym": "Light Sensitivity (Photophobia)",
+   "when": "Abnormal eye examination – More common causes",
+   "dx": [
+    "Corneal abnormality",
+    "Anterior Uveitis (Iritis/Iridocyclitis)"
+   ]
+  },
+  {
+   "sym": "Light Sensitivity (Photophobia)",
+   "when": "Abnormal eye examination – Less common causes",
+   "dx": [
+    "Acute Conjunctivitis",
+    "Posterior and Panuveitis",
+    "Scleritis",
+    "Albinism",
+    "Aniridia",
+    "Total color blindness",
+    "Mydriasis of any etiology",
+    "Congenital glaucoma"
+   ]
+  },
+  {
+   "sym": "Light Sensitivity (Photophobia)",
+   "when": "Normal eye examination",
+   "dx": [
+    "Migraine",
+    "Meningitis",
+    "Concussion",
+    "Retrobulbar optic neuritis",
+    "Subarachnoid hemorrhage",
+    "Trigeminal neuralgia",
+    "Lightly pigmented irides"
+   ]
+  },
+  {
+   "sym": "Night Blindness",
+   "when": "More common causes",
+   "dx": [
+    "Refractive error",
+    "Advanced glaucoma or optic atrophy",
+    "Miosis",
+    "Retinitis Pigmentosa and Inherited Chorioretinal Dystrophies",
+    "Congenital stationary night blindness",
+    "After panretinal photocoagulation",
+    "Drugs"
+   ]
+  },
+  {
+   "sym": "Night Blindness",
+   "when": "Less common causes",
+   "dx": [
+    "Vitamin A Deficiency",
+    "Gyrate atrophy",
+    "Choroideremia"
+   ]
+  },
+  {
+   "sym": "Pain",
+   "when": "Painful",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Blepharitis/Meibomitis",
+    "Acute Conjunctivitis",
+    "Episcleritis",
+    "Inflamed pinguecula or pterygium",
+    "Foreign body",
+    "Superficial Punctate Keratopathy",
+    "Superior Limbic Keratoconjunctivitis",
+    "Ocular medication toxicity",
+    "Contact lens–related problem",
+    "Postoperative",
+    "Ocular ischemic syndrome",
+    "Eye strain from uncorrected refractive error",
+    "Corneal disorder",
+    "Trauma",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Scleritis",
+    "Postoperative Endophthalmitis",
+    "Acute Angle Closure Glaucoma",
+    "Chalazion/Hordeolum",
+    "Preseptal Cellulitis",
+    "Dacryocystitis/Inflammation of the Lacrimal Sac",
+    "Dermatitis",
+    "Referred pain",
+    "Arteritic Ischemic Optic Neuropathy (Giant Cell Arteritis)",
+    "Trigeminal neuralgia",
+    "Sinusitis",
+    "Infectious Orbital Disease",
+    "Inflammatory Orbital Disease",
+    "Orbital tumor or mass",
+    "Optic Neuritis",
+    "Acute dacryoadenitis",
+    "Migraine",
+    "Microvascular cranial nerve palsy",
+    "Postherpetic neuralgia",
+    "Uncorrected refractive error",
+    "Phoria or tropia",
+    "Convergence Insufficiency",
+    "Accommodative Spasm",
+    "Pharmacologic"
+   ]
+  },
+  {
+   "sym": "Red Eye",
+   "when": "Adnexal causes",
+   "dx": [
+    "Trichiasis",
+    "Distichiasis",
+    "Floppy Eyelid Syndrome",
+    "Entropion or ectropion",
+    "Lagophthalmos",
+    "Blepharitis/Meibomitis",
+    "Acne rosacea",
+    "Dacryocystitis/Inflammation of the Lacrimal Sac",
+    "Canaliculitis"
+   ]
+  },
+  {
+   "sym": "Red Eye",
+   "when": "Conjunctival causes",
+   "dx": [
+    "Ophthalmia Neonatorum (Newborn Conjunctivitis)",
+    "Acute Conjunctivitis",
+    "Subconjunctival Hemorrhage",
+    "Inflamed pinguecula",
+    "Superior Limbic Keratoconjunctivitis",
+    "Giant papillary conjunctivitis",
+    "Conjunctival foreign body",
+    "Symblepharon and associated etiologies",
+    "Conjunctival neoplasia"
+   ]
+  },
+  {
+   "sym": "Red Eye",
+   "when": "Corneal causes",
+   "dx": [
+    "Bacterial Keratitis",
+    "Contact Lens–Related Problems",
+    "Corneal foreign body",
+    "Recurrent Corneal Erosion",
+    "Pterygium/Pinguecula",
+    "Neurotrophic Keratopathy",
+    "Medicamentosa",
+    "Chemical or ultraviolet burn"
+   ]
+  },
+  {
+   "sym": "Red Eye",
+   "when": "Other",
+   "dx": [
+    "Trauma",
+    "Postoperative",
+    "Dry Eye Syndrome",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Episcleritis",
+    "Scleritis",
+    "Postoperative Endophthalmitis",
+    "Pharmacologic",
+    "Acute Angle Closure Glaucoma",
+    "Carotid–cavernous fistula",
+    "Cluster Headache"
+   ]
+  },
+  {
+   "sym": "Spots in Front of the Eyes",
+   "when": "Comes and goes",
+   "dx": [
+    "Migraine"
+   ]
+  },
+  {
+   "sym": "Spots in Front of the Eyes",
+   "when": "Persistent – More common causes",
+   "dx": [
+    "Vitreous syneresis",
+    "Posterior Vitreous Detachment",
+    "Vitreous Hemorrhage",
+    "Intermediate or posterior uveitis"
+   ]
+  },
+  {
+   "sym": "Spots in Front of the Eyes",
+   "when": "Persistent – Less common causes",
+   "dx": [
+    "Hyphema/microhyphema",
+    "Retinal break or detachment",
+    "Corneal opacity",
+    "Foreign body"
+   ]
+  },
+  {
+   "sym": "Tearing",
+   "when": "Pain present",
+   "dx": [
+    "Corneal abnormality",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Eyelash or eyelid disorder",
+    "Conjunctival foreign body",
+    "Dacryocystitis/Inflammation of the Lacrimal Sac",
+    "Dacryoadenitis",
+    "Canaliculitis",
+    "Trauma"
+   ]
+  },
+  {
+   "sym": "Tearing",
+   "when": "Minimal/no pain",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Blepharitis/Meibomitis",
+    "Congenital Nasolacrimal Duct Obstruction",
+    "Punctal occlusion",
+    "Lacrimal sac mass",
+    "Ectropion",
+    "Acute Conjunctivitis",
+    "Crocodile tears",
+    "Emotional state"
+   ]
+  },
+  {
+   "sym": "Tearing",
+   "when": "Children",
+   "dx": [
+    "Congenital Nasolacrimal Duct Obstruction",
+    "Congenital glaucoma",
+    "Corneal or conjunctival foreign body",
+    "Irritative disorder"
+   ]
+  },
+  {
+   "sym": "Crossed Eyes in Children",
+   "when": "",
+   "dx": [
+    "Esodeviations",
+    "Exodeviations"
+   ]
+  },
+  {
+   "sym": "Discharge",
+   "when": "Adnexal causes",
+   "dx": [
+    "Trichiasis",
+    "Distichiasis",
+    "Floppy Eyelid Syndrome",
+    "Entropion or ectropion",
+    "Lagophthalmos",
+    "Blepharitis/Meibomitis",
+    "Acne rosacea",
+    "Dacryocystitis/Inflammation of the Lacrimal Sac",
+    "Canaliculitis"
+   ]
+  },
+  {
+   "sym": "Discharge",
+   "when": "Conjunctival causes",
+   "dx": [
+    "Ophthalmia Neonatorum (Newborn Conjunctivitis)",
+    "Acute Conjunctivitis",
+    "Subconjunctival Hemorrhage",
+    "Inflamed pinguecula",
+    "Superior Limbic Keratoconjunctivitis",
+    "Giant papillary conjunctivitis",
+    "Conjunctival foreign body",
+    "Symblepharon and associated etiologies",
+    "Conjunctival neoplasia"
+   ]
+  },
+  {
+   "sym": "Discharge",
+   "when": "Corneal causes",
+   "dx": [
+    "Bacterial Keratitis",
+    "Contact Lens–Related Problems",
+    "Corneal foreign body",
+    "Recurrent Corneal Erosion",
+    "Pterygium/Pinguecula",
+    "Neurotrophic Keratopathy",
+    "Medicamentosa",
+    "Chemical or ultraviolet burn"
+   ]
+  },
+  {
+   "sym": "Discharge",
+   "when": "Other",
+   "dx": [
+    "Trauma",
+    "Postoperative",
+    "Dry Eye Syndrome",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Episcleritis",
+    "Scleritis",
+    "Postoperative Endophthalmitis",
+    "Pharmacologic",
+    "Acute Angle Closure Glaucoma",
+    "Carotid–cavernous fistula",
+    "Cluster Headache"
+   ]
+  },
+  {
+   "sym": "Dry Eyes",
+   "when": "",
+   "dx": [
+    "Dry Eye Syndrome"
+   ]
+  },
+  {
+   "sym": "Eyelid Drooping (Ptosis)",
+   "when": "",
+   "dx": [
+    "Ptosis"
+   ]
+  },
+  {
+   "sym": "Eyes Bulging (Proptosis)",
+   "when": "",
+   "dx": [
+    "Orbital Disease"
+   ]
+  },
+  {
+   "sym": "Floaters",
+   "when": "Comes and goes",
+   "dx": [
+    "Migraine"
+   ]
+  },
+  {
+   "sym": "Floaters",
+   "when": "Persistent – More common causes",
+   "dx": [
+    "Vitreous syneresis",
+    "Posterior Vitreous Detachment",
+    "Vitreous Hemorrhage",
+    "Intermediate or posterior uveitis"
+   ]
+  },
+  {
+   "sym": "Floaters",
+   "when": "Persistent – Less common causes",
+   "dx": [
+    "Hyphema/microhyphema",
+    "Retinal break or detachment",
+    "Corneal opacity",
+    "Foreign body"
+   ]
+  },
+  {
+   "sym": "Headache",
+   "when": "",
+   "dx": [
+    "Headache"
+   ]
+  }
+ ],
+ "f": [
+  {
+   "name": "Diabetes mellitus",
+   "kw": "diabetes, DM, sugar, diabetic",
+   "dx": [
+    "Diabetic Retinopathy",
+    "Cystoid Macular Edema",
+    "Vitreous Hemorrhage",
+    "Neovascular Glaucoma",
+    "Acquired Cataract",
+    "Central Retinal Vein Occlusion",
+    "Branch Retinal Vein Occlusion",
+    "Isolated Third Cranial Nerve Palsy",
+    "Isolated Sixth Cranial Nerve Palsy",
+    "Isolated Fourth Cranial Nerve Palsy",
+    "Dry Eye Syndrome"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Hypertension",
+   "kw": "high BP, BP, hypertension, HTN",
+   "dx": [
+    "Hypertensive Retinopathy",
+    "Branch Retinal Vein Occlusion",
+    "Central Retinal Vein Occlusion",
+    "Branch Retinal Artery Occlusion",
+    "Central Retinal Artery Occlusion",
+    "Retinal Arterial Macroaneurysm",
+    "Nonarteritic Ischemic Optic Neuropathy",
+    "Cotton–Wool Spot"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Thyroid disease",
+   "kw": "thyroid, hyperthyroid, hypothyroid, Graves, goitre",
+   "dx": [
+    "Inflammatory Orbital Disease",
+    "Exposure Keratopathy",
+    "Dry Eye Syndrome",
+    "Miscellaneous Optic Neuropathies"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Rheumatoid arthritis / connective tissue disease",
+   "kw": "RA, rheumatoid, lupus, SLE, Sjogren, connective tissue, autoimmune",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Scleritis",
+    "Peripheral Corneal Thinning/Ulceration",
+    "Episcleritis",
+    "Anterior Uveitis (Iritis/Iridocyclitis)"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Ankylosing spondylitis / HLA-B27 disease / IBD / psoriatic arthritis",
+   "kw": "AS, spondylitis, back pain, HLA-B27, ulcerative colitis, Crohn, psoriasis",
+   "dx": [
+    "Human Leukocyte Antigen–B27–Associated Uveitis",
+    "Anterior Uveitis (Iritis/Iridocyclitis)"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Tuberculosis (current or past)",
+   "kw": "TB, tuberculosis, ATT",
+   "dx": [
+    "Posterior and Panuveitis",
+    "Phlyctenulosis",
+    "Intermediate Uveitis",
+    "Anterior Uveitis (Iritis/Iridocyclitis)"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Syphilis",
+   "kw": "syphilis, VDRL, RPR",
+   "dx": [
+    "Syphilis",
+    "Interstitial Keratitis",
+    "Argyll Robertson Pupils",
+    "Optic Neuritis",
+    "Anterior Uveitis (Iritis/Iridocyclitis)"
+   ],
+   "add": 0
+  },
+  {
+   "name": "HIV / AIDS / immunosuppressed",
+   "kw": "HIV, AIDS, immunosuppressed, transplant, chemotherapy",
+   "dx": [
+    "Cytomegalovirus Retinitis",
+    "Noninfectious Retinal Microvasculopathy/HIV Retinopathy",
+    "Herpes Zoster Ophthalmicus/Varicella Zoster Virus",
+    "Acute Retinal Necrosis",
+    "Toxoplasmosis",
+    "Syphilis",
+    "Candida Retinitis/Endophthalmitis"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Sickle cell disease / trait",
+   "kw": "sickle cell, sickling",
+   "dx": [
+    "Sickle Cell Retinopathy (Including Sickle Cell Disease, Anemia, and Trait)",
+    "Central Retinal Artery Occlusion",
+    "Angioid Streaks"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Pregnancy",
+   "kw": "pregnant, pregnancy, postpartum, preeclampsia",
+   "dx": [
+    "Pregnancy",
+    "Central Serous Chorioretinopathy",
+    "Hypertensive Retinopathy",
+    "Idiopathic Intracranial Hypertension/Pseudotumor Cerebri",
+    "Retinal Detachment"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Allergy / asthma / atopic dermatitis",
+   "kw": "allergy, allergic, asthma, eczema, atopy, hay fever",
+   "dx": [
+    "Acute Conjunctivitis",
+    "Chronic Conjunctivitis",
+    "Keratoconus",
+    "Contact Dermatitis",
+    "Blepharitis/Meibomitis"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Migraine",
+   "kw": "migraine, aura",
+   "dx": [
+    "Migraine",
+    "Transient Visual Loss/Amaurosis Fugax"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Carotid / cardiac disease, high cholesterol, smoking",
+   "kw": "carotid, heart disease, AF, atrial fibrillation, cholesterol, smoker, stroke, CAD, IHD",
+   "dx": [
+    "Transient Visual Loss/Amaurosis Fugax",
+    "Ocular Ischemic Syndrome/Carotid Occlusive Disease",
+    "Central Retinal Artery Occlusion",
+    "Branch Retinal Artery Occlusion",
+    "Central Retinal Vein Occlusion",
+    "Nonexudative (Dry) Age-Related Macular Degeneration",
+    "Nonarteritic Ischemic Optic Neuropathy"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Chronic kidney disease",
+   "kw": "CKD, kidney disease, renal failure, dialysis",
+   "dx": [
+    "Hypertensive Retinopathy",
+    "Band Keratopathy",
+    "Central Retinal Vein Occlusion"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Sarcoidosis",
+   "kw": "sarcoid, sarcoidosis",
+   "dx": [
+    "Sarcoidosis",
+    "Anterior Uveitis (Iritis/Iridocyclitis)",
+    "Posterior and Panuveitis"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Age 60 or older / polymyalgia / jaw claudication",
+   "kw": "elderly, jaw pain on chewing, temple tenderness, polymyalgia",
+   "dx": [
+    "Arteritic Ischemic Optic Neuropathy (Giant Cell Arteritis)",
+    "Nonarteritic Ischemic Optic Neuropathy"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Anaemia / leukaemia / bleeding disorder",
+   "kw": "anaemia, anemia, leukemia, bleeding, low platelets, dengue",
+   "dx": [
+    "Subconjunctival Hemorrhage",
+    "Vitreous Hemorrhage"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Malnutrition / alcohol / chronic diarrhoea",
+   "kw": "malnutrition, malabsorption, alcoholism, poor diet",
+   "dx": [
+    "Vitamin A Deficiency",
+    "Dry Eye Syndrome",
+    "Miscellaneous Optic Neuropathies"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Systemic or topical steroids (current/long-term)",
+   "kw": "steroid, prednisolone, dexamethasone, steroid eye drops, inhaled steroids",
+   "dx": [
+    "Steroid-Response Glaucoma",
+    "Acquired Cataract",
+    "Central Serous Chorioretinopathy",
+    "Fungal Keratitis",
+    "Herpes Simplex Virus"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Hydroxychloroquine / chloroquine",
+   "kw": "HCQ, hydroxychloroquine, chloroquine, Plaquenil",
+   "dx": [
+    "Chloroquine/Hydroxychloroquine Toxicity"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Ethambutol / amiodarone / other optic-nerve toxic drugs",
+   "kw": "ethambutol, amiodarone, isoniazid, linezolid",
+   "dx": [
+    "Miscellaneous Optic Neuropathies"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Anticoagulant / antiplatelet",
+   "kw": "warfarin, aspirin, clopidogrel, blood thinner, NOAC",
+   "dx": [
+    "Subconjunctival Hemorrhage",
+    "Vitreous Hemorrhage",
+    "Hyphema and Microhyphema"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Contact lens wearer",
+   "kw": "contact lens, CL, lenses",
+   "dx": [
+    "Bacterial Keratitis",
+    "Contact Lens–Related Problems",
+    "Acanthamoeba Keratitis",
+    "Contact Lens–Induced Giant Papillary Conjunctivitis",
+    "Superficial Punctate Keratopathy",
+    "Fungal Keratitis"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Recent eye injury with plant/vegetable matter or soil",
+   "kw": "tree branch, plant, vegetable, soil, mud, thorn, crop, farm injury",
+   "dx": [
+    "Fungal Keratitis",
+    "Bacterial Keratitis",
+    "Traumatic Endophthalmitis"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Eye surgery in the last 6 weeks",
+   "kw": "recent surgery, recently operated, postoperative, post op, post-op, operated last week",
+   "dx": [
+    "Postoperative Endophthalmitis",
+    "Cystoid Macular Edema",
+    "Chronic Postoperative Uveitis",
+    "Postoperative Glaucoma"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Recent eye injury / trauma",
+   "kw": "trauma, injury, injured, hit, blow, accident, fell, fall, struck, punch, firework, cricket ball, fight",
+   "dx": [
+    "Hyphema and Microhyphema",
+    "Corneal Abrasion",
+    "Corneal and Conjunctival Foreign Bodies",
+    "Ruptured Globe and Penetrating Ocular Injury",
+    "Traumatic Iritis",
+    "Orbital Blowout Fracture",
+    "Commotio Retinae",
+    "Traumatic Optic Neuropathy",
+    "Retinal Detachment",
+    "Subluxed or Dislocated Crystalline Lens"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Welding / sunlight / snow exposure",
+   "kw": "welding, arc, snow, sunlamp, UV",
+   "dx": [
+    "Ultraviolet Keratopathy",
+    "Solar or Photic Retinopathy"
+   ],
+   "add": 1
+  },
+  {
+   "name": "Computer / screen / reading strain",
+   "kw": "screen time, computer, mobile, strain",
+   "dx": [
+    "Dry Eye Syndrome",
+    "Convergence Insufficiency",
+    "Accommodative Spasm"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Farm / dust / pollution exposure",
+   "kw": "dust, smoke, pollen, pollution",
+   "dx": [
+    "Acute Conjunctivitis",
+    "Dry Eye Syndrome",
+    "Blepharitis/Meibomitis"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Recurrent cold sores / chickenpox / shingles history",
+   "kw": "cold sore, herpes, shingles, zoster, chickenpox",
+   "dx": [
+    "Herpes Simplex Virus",
+    "Herpes Zoster Ophthalmicus/Varicella Zoster Virus",
+    "Acute Retinal Necrosis"
+   ],
+   "add": 0
+  },
+  {
+   "name": "Family history of glaucoma",
+   "kw": "family glaucoma, father glaucoma, mother glaucoma",
+   "dx": [
+    "Primary Open-Angle Glaucoma",
+    "Ocular Hypertension"
+   ],
+   "add": 0
+  },
+  {
+   "name": "High myopia (>6 D)",
+   "kw": "high myopia, -6, -8, thick glasses",
+   "dx": [
+    "Retinal Detachment",
+    "Pathologic/Degenerative Myopia",
+    "Retinal Break (Tear)",
+    "Primary Open-Angle Glaucoma"
+   ],
+   "add": 0
+  }
+ ],
+ "rx": [
+  {
+   "dx": "Acanthamoeba Keratitis",
+   "rx": [
+    "Medical management:",
+    "Topically,",
+    "PHMB 0.02% or Chlorhexidine 0.02% (biguanide therapy).",
+    "Propamidine 0.1% or Hexamidine 0.1% (diamidine).",
+    "Ed. Homide 2% BD. 5. Lubricants as required.",
+    "Ed. Timowel 0.5% BD",
+    "Surgical management:",
+    "Therapeutic penetrating keratoplasty for progressive infection,",
+    "corneal perforation or medically uncontrolled disease.",
+    "Tissue adhesive with bandage contact lens for selected",
+    "small perforations.",
+    "Optical keratoplasty after infection has been eradicated,",
+    "if visually significant scarring persists."
+   ],
+   "adv": [
+    "1. Strictly discontinue contact lens use.",
+    "2. Never wash contact lenses or storage cases with tap water. 3. Avoid swimming, showering or bathing with contact lenses.",
+    "4. Maintain strict medication compliance; treatment may be prolonged for several months.",
+    "5. Do not self-medicate with steroid eye drops.",
+    "6. Regular corneal examination and close follow-up.",
+    "7. Report worsening pain, redness, photophobia or reduced vision immediately."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Accommodative Spasm",
+   "rx": [
+    "Ed. Atropine 0.01% or Ed, Cyclopentolate 1% BD",
+    "Ed. Dew Eye QID"
+   ],
+   "adv": [
+    "1.Reduce prolonged near work and excessive screen time.",
+    "2. Follow the 20-20-20 rule during screen use.",
+    "3. Maintain adequate lighting while reading.",
+    "4. Maintain appropriate reading distance",
+    "(approximately 35–40 cm).",
+    "5. Avoid prolonged uninterrupted near work.",
+    "6. Regular follow-up for refraction and accommodative status.",
+    "7. Do not change spectacle power without repeat refraction."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acne rosacea ( Ocular Rosacea)",
+   "rx": [
+    "Orally,",
+    "Cap.  Doxycycline 100 mg/day 1 cap for 5 days",
+    "Topically,",
+    "Ed. Dew Eye / Ed. Acrytear 0.3% QID for 3 months",
+    "Ed. Cyclosporine 0.05% BD for 15 days",
+    "Oc. Azithromycin 1% or Erythromycin BD"
+   ],
+   "adv": [
+    "1. Avoid triggers such as excessive sunlight, heat, spicy food and hot beverages if they aggravate symptoms.",
+    "2. Use broad-spectrum sunscreen and protective eyewear.",
+    "3. Maintain regular eyelid hygiene.",
+    "4. Avoid rubbing the eyes.",
+    "5. Avoid harsh facial cleansers and irritating cosmetics.",
+    "6. Maintain adequate hydration.",
+    "7. Regular ophthalmic follow-up, particularly if redness, photophobia or visual deterioration occurs."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acquired Cataract",
+   "rx": [
+    "Cataract extraction with PCIOL implantation"
+   ],
+   "adv": [],
+   "review": ""
+  },
+  {
+   "dx": "Acquired nystagmus",
+   "rx": [
+    "Orally,",
+    "Tab. Gabapentin or Memantine (acquired pendular nystagmus) 1 BD",
+    "Tab. Baclofen (periodic alternating nystagmus) 1 BD",
+    "Tab Clonazepam 0.25 mg 1 HSOD"
+   ],
+   "adv": [
+    "1.Neurological evaluation and investigations.",
+    "2. MRI brain to rule out central nervous system pathology.",
+    "3. Avoid alcohol and medications that may aggravate symptoms.",
+    "4. Use prescribed spectacles regularly.",
+    "5. Avoid driving if oscillopsia or impaired vision affects safety.",
+    "6. Seek urgent medical attention for sudden-onset nystagmus associated with severe headache, vertigo, diplopia, imbalance, weakness or speech difficulty.",
+    "7. Regular ophthalmic and neurological follow-up."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acute Angle Closure Glaucoma",
+   "rx": [
+    "Systemic Rx,",
+    "Inj. Mannitol 20% 1-2 g/kg stat",
+    "Orally,",
+    "Tab. Diamox 250 mg QID after food",
+    "Syr. Kesol 5ml BD after food",
+    "Topically,",
+    "Ed. Timolol 0.5% BD",
+    "Ed. Brimonidine 0.2% BD",
+    "Ed. Topical Dorzolamide 2% BD or Ed. Brinzolamide 1%. BD",
+    "Ed. Pilocarpine 2%",
+    "Ed. Pred plus 1% 4 times --> 3 times --> 2 times --> once a day (tapering dose 20 days)",
+    "Surgical management:",
+    "1. Laser peripheral iridotomy (LPI) once corneal clarity permits.",
+    "2. Prophylactic LPI in the fellow eye.",
+    "3. Early lens extraction with PCIOL implantation",
+    "4. If LPI is not feasible, consider surgical peripheral iridectomy.",
+    "5. Refractory cases may require additional glaucoma surgery."
+   ],
+   "adv": [
+    "1. Immediate hospital-based ophthalmic treatment; do not delay referral.",
+    "2. Explain the risk of permanent vision loss if treatment is delayed.",
+    "3. Avoid self-medication and do not discontinue prescribed glaucoma medication.",
+    "4. Attend regular IOP monitoring and glaucoma follow-up.",
+    "5. Undergo preventive treatment of the fellow eye as advised.",
+    "6. Inform treating doctors about all systemic medications and medical conditions.",
+    "7. Report recurrent eye pain, redness, blurred vision, coloured halos, headache, nausea or vomiting immediately."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acute Conjunctivitis",
+   "rx": [
+    "Bacterial conjunctivitis:",
+    "Topicaliy,",
+    "Ed. Lubimoist-PF 6 times/ day for 15 days",
+    "Ed. Moxifloxacin 0.5% / Ofloxacin 0.3% eye drops 6 times/day for 7 days",
+    "Viral conjunctivitis:",
+    "Topically,",
+    "Ed. Lubimoist-PF 8 times/ day for 15 days",
+    "Allergic component:",
+    "Topically,",
+    "Ed. Welpat 0.1% twice daily or 0.2% once daily.",
+    "Severe inflammation:",
+    "Ed. Imoxin P 4 times --> 3 times --> 2 times --> 1once a day (tapering dose over 20 days)",
+    "Hyperacute purulent conjunctivitis:",
+    "Urgent evaluation, conjunctival sampling and",
+    "systemic antibiotic treatment if gonococcal infection is suspected."
+   ],
+   "adv": [
+    "1. Maintain strict hand hygiene.",
+    "2. Avoid touching or rubbing the eyes.",
+    "3. Do not share towels, handkerchiefs, pillows or cosmetics.",
+    "4. Avoid contact lens use until complete resolution.",
+    "5. Clean ocular discharge gently with clean water and separate cotton for each eye.",
+    "6. Avoid swimming pools during active infection.",
+    "7. Do not use steroid eye drops without medical advice.",
+    "8. Avoid sharing eye drops.",
+    "9. Seek immediate review for pain, photophobia, reduced vision, corneal opacity or profuse purulent discharge.",
+    "10. Cold compress for lid oedema and pain."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acute dacryoadenitis",
+   "rx": [
+    "Medical management:",
+    "Orally,",
+    "Cap.  Augmentin 625 mg 3 times daily after food for 10 days",
+    "Inj. Monocef-S 1.5 gm / 2 gm IV for 5 days",
+    "Tab. Aclance SP 1 tab twice a day fro 10 days (after food)",
+    "Locally,",
+    "Ed. Imoxin BD",
+    "Ed. Acrytear 0.3 % TDS",
+    "Surgical management:",
+    "1. Incision and drainage if lacrimal gland abscess develops.",
+    "2. Biopsy in atypical, recurrent or persistent cases",
+    "to exclude neoplastic or infiltrative conditions."
+   ],
+   "adv": [
+    "1. Complete the prescribed antibiotic course.",
+    "2. Apply warm compresses as advised.",
+    "3. Avoid rubbing or pressing the swollen eyelid.",
+    "4. Maintain adequate hydration and hygiene.",
+    "5. Attend regular follow-up to monitor resolution.",
+    "6. Report fever, increasing swelling, proptosis,",
+    "double vision, painful/restricted eye movements",
+    "or diminution of vision immediately.",
+    "7. Avoid self-medication with steroid eye drops."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Acute Retinal Necrosis",
+   "rx": [
+    "Medical management:",
+    "Orally,",
+    "Tab.  Valacyclovir 2 g three times daily for 4 weeks",
+    "or",
+    "IV Acyclovir 10 mg/kg every 8 hours",
+    "Interventional Rx:",
+    "Intravitreal Ganciclovir 2 mg/0.1 mL or Foscarnet 2.4 mg/0.1 mL",
+    "Topically,",
+    "Ed. Predplus 4 times --> 3 times --> 2 times --> once a day (tapering dose) over 20 days (for anterior uveitis, under antiviral cover)",
+    "Ed. Homide 2% twice a day",
+    "Surgical management:",
+    "1. Pars plana vitrectomy for retinal detachment, significant vitreous complications or selected high-risk cases.",
+    "2. Endolaser and silicone oil/gas tamponade for associated retinal detachment as indicated.",
+    "3. Prophylactic laser photocoagulation may be considered in selected cases, although its benefit in preventing retinal detachment is not established."
+   ],
+   "adv": [
+    "1. Immediate retina specialist referral and treatment; do not delay antiviral therapy.",
+    "2. Strict adherence to antiviral medication.",
+    "3. Regular retinal examinations to monitor disease progression.",
+    "4. Report sudden diminution of vision, flashes, floaters,",
+    "curtain-like shadow or increased redness immediately.",
+    "5. Monitor the fellow eye regularly because bilateral involvement can occur.",
+    "6. Inform the treating doctor about immunosuppression and systemic illnesses.",
+    "7. Maintain long-term ophthalmic follow-up even after infection resolves."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Advanced glaucoma or optic atrophy",
+   "rx": [
+    "Medical management:",
+    "Topically,",
+    "Ed. Latanoprost 0.005% / Ed. Travoprost 0.004% once daily at night",
+    "Ed. Timolol 0.5% twice daily",
+    "Ed. Dorzolamide 2% / Ed. Brinzolamide 1% 2 times daily",
+    "Ed. Brimonidine 0.2% twice daily",
+    "Surgical management:",
+    "1. Trabeculectomy with Mitomycin-C",
+    "2. Glaucoma drainage device implantation in selected cases.",
+    "3. Cyclophotocoagulation (transscleral or endoscopic) for",
+    "refractory glaucoma or selected eyes with poor visual potential.",
+    "4. Cataract surgery combined with glaucoma surgery if indicated."
+   ],
+   "adv": [
+    "1. Explain that glaucomatous optic nerve damage is irreversible",
+    "and lost vision cannot be restored.",
+    "2. Strict adherence to prescribed glaucoma medication is",
+    "essential, even in the absence of symptoms.",
+    "3. Do not discontinue or change eye drops without consultation.",
+    "4. Demonstrate proper eye-drop instillation technique and",
+    "punctal occlusion.",
+    "5. Attend regular IOP checks and visual field monitoring.",
+    "6. Protect the better-seeing eye from injury.",
+    "7. Avoid missing follow-up appointments.",
+    "8. Report sudden diminution of vision, severe pain, redness",
+    "or halos immediately.",
+    "9. Inform family members about the importance of glaucoma",
+    "screening."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Amaurosis fugax",
+   "rx": [
+    "Medical management:",
+    "Tab. Aspirin 75–150 mg/day or Clopidogrel 75 mg/day OD at night",
+    "Tab. Atorvastatin 40–80 mg/day OD",
+    "Surgical / Interventional management:",
+    "1. Carotid endarterectomy",
+    "2. Carotid artery stenting"
+   ],
+   "adv": [
+    "1. Immediate referral to an emergency/stroke unit, even if",
+    "vision has returned to normal.",
+    "2. Do not ignore transient episodes of monocular blindness.",
+    "3. Carotid Doppler/CTA/MRA, ECG, echocardiography and",
+    "brain imaging as indicated.",
+    "4. Monitor and control hypertension, diabetes and dyslipidaemia.",
+    "5. Stop smoking and maintain a healthy lifestyle.",
+    "6. Seek emergency care immediately if vision loss recurs or",
+    "is associated with weakness, facial deviation, speech difficulty",
+    "or imbalance.",
+    "7. Regular physician, neurologist and ophthalmologist follow-up."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Angioid Streaks",
+   "rx": [
+    "Interventional Rx:",
+    "Intravitreal anti-VEGF injections (Ranibizumab / Aflibercept /",
+    "Bevacizumab)",
+    "for associated choroidal neovascularisation (CNV)",
+    "Surgical management:",
+    "Vitreoretinal surgery may be required for associated complications",
+    "such as macular haemorrhage or retinal detachment, depending",
+    "on the presentation."
+   ],
+   "adv": [
+    "1. Avoid ocular trauma and contact sports due to increased risk",
+    "of choroidal rupture and haemorrhage.",
+    "2. Use protective polycarbonate eyewear during sports and",
+    "activities with risk of eye injury.",
+    "3. Report sudden diminution of vision, metamorphopsia or",
+    "new central distortion immediately.",
+    "4. Regular retinal follow-up.",
+    "5. Screen for associated systemic conditions such as",
+    "Pseudoxanthoma Elasticum, Paget's disease and",
+    "haemoglobinopathies.",
+    "6. Seek dermatological/cardiovascular evaluation if an",
+    "associated systemic disorder is suspected."
+   ],
+   "review": ""
+  },
+  {
+   "dx": "Anterior Uveitis (Iritis/Iridocyclitis)",
+   "rx": [
+    "T. Wysolone 40 mg 1 tab once a day for 3 days,",
+    "T. Wysolone 30 mg 1 tab once a day for 3 days,",
+    "T. Wysolone 20 mg 1 tab once a day for 3 days,",
+    "T. Wysolone 10 mg 1 tab once a day for 3 days",
+    "T. Diamox 250 mg 1 tab 3 times a day for 3 days",
+    "T. Diamox 250 mg 1 tab 2 times a day for 3 days",
+    "T. Diamox 250 mg 1 tab once a day for 3 days",
+    "Cap.  Oro-CV 625 mg 1 cap twice a day for 5 days",
+    "Cap. Rabitec DSR 1 cap empty stomach in the morning",
+    "Syr. Kesol 5ml Twice a day for 6 days --> 5 ml Once for 3 days",
+    "Locally (OD/OS),",
+    "Ed. Predplus 2 hourly for 5 days",
+    "6times for 5 days--> 4 times for 5 days--> 3times for 5 days",
+    "2 times for 5 days --> 1 time for 5 days",
+    "Ed. Imoxin 3 times a days for 25 days",
+    "Ed. Mydryn 2% 2 times a day for 7 days",
+    "Ed. Timowel 0.5% 2 times for 1 month",
+    "Oc. Chlorochol-H 2 times a day for 15 days"
+   ],
+   "adv": [
+    "Dark glasses"
+   ],
+   "review": ""
+  }
+ ],
+ "prior": {
+  "acute conjunctivitis": 1.3,
+  "chronic conjunctivitis": 1.2,
+  "dry eye syndrome": 1.3,
+  "blepharitis/meibomitis": 1.3,
+  "pterygium/pinguecula": 1.3,
+  "acquired cataract": 1.3,
+  "chalazion/hordeolum": 1.3,
+  "corneal abrasion": 1.2,
+  "bacterial keratitis": 1.2,
+  "corneal and conjunctival foreign bodies": 1.2,
+  "subconjunctival hemorrhage": 1.2,
+  "diabetic retinopathy": 1.2,
+  "primary open-angle glaucoma": 1.2,
+  "acute angle closure glaucoma": 1.2,
+  "anterior uveitis (iritis/iridocyclitis)": 1.2,
+  "superficial punctate keratopathy": 1.1,
+  "refractive error": 1.3,
+  "trauma": 0.3,
+  "corneal irregularity": 0.5,
+  "corneal abnormality": 0.5,
+  "corneal lesion": 0.5,
+  "macular disease": 0.6,
+  "chronic retinal disease": 0.6,
+  "nonphysiologic": 0.4,
+  "pharmacologic": 0.5,
+  "corneal pathology": 0.5,
+  "other": 0.4,
+  "cardiac": 0.5,
+  "renal": 0.5
+ }
+}

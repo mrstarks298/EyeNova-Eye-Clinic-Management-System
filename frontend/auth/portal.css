@@ -1,0 +1,744 @@
+/* Shared doctor portal, using navy and teal, with clinic logos supplied by the database. */
+html,
+body.en-auth {
+  margin: 0;
+  min-height: 100%;
+  background: #f4f7f8;
+}
+body.en-auth {
+  padding: 0 !important;
+  color: #17384a;
+  font:
+    15px/1.55 Arial,
+    Helvetica,
+    sans-serif;
+}
+#auth-portal {
+  --navy: #0b3a5b;
+  --teal: #087f80;
+  --muted: #647984;
+  --line: #dce7eb;
+  min-height: 100vh;
+}
+#auth-portal *,
+#auth-portal *::before,
+#auth-portal *::after {
+  box-sizing: border-box;
+}
+#auth-portal [hidden] {
+  display: none !important;
+}
+#auth-portal h1,
+#auth-portal h2,
+#auth-portal h3,
+#auth-portal p {
+  margin: 0;
+}
+#auth-portal h1 {
+  color: var(--navy);
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+#auth-portal h2 {
+  color: var(--navy);
+  font-size: 20px;
+  letter-spacing: -0.3px;
+}
+#auth-portal button,
+#auth-portal input,
+#auth-portal select {
+  font: inherit;
+}
+#auth-portal button {
+  cursor: pointer;
+}
+#auth-portal button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#auth-portal :focus-visible {
+  outline: 3px solid #42a6b0;
+  outline-offset: 3px;
+}
+#auth-portal .brand {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+#auth-portal .brand img {
+  width: 49px;
+  height: 49px;
+  object-fit: contain;
+}
+#auth-portal .brand strong {
+  display: block;
+  color: var(--navy);
+  font-size: 25px;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+#auth-portal .brand small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2.1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#auth-portal .login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+#auth-portal .story {
+  position: relative;
+  overflow: hidden;
+  padding: 44px clamp(32px, 5vw, 86px);
+  background: #e5f1ef;
+  display: flex;
+  flex-direction: column;
+}
+#auth-portal .story::after {
+  content: '';
+  width: 460px;
+  height: 460px;
+  position: absolute;
+  border: 1px solid #cadfda;
+  border-radius: 50%;
+  right: -250px;
+  bottom: -220px;
+  box-shadow:
+    0 0 0 55px #deede9,
+    0 0 0 56px #cee2dc;
+  pointer-events: none;
+}
+#auth-portal .story-content {
+  margin: auto 0;
+  padding: 60px 0;
+  max-width: 470px;
+  z-index: 1;
+}
+#auth-portal .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #247469;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  margin-bottom: 24px;
+}
+#auth-portal .eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 2px;
+  background: #248171;
+}
+#auth-portal .story h1 {
+  font-size: clamp(36px, 4vw, 56px);
+  line-height: 1.12;
+  letter-spacing: -1.8px;
+  max-width: 410px;
+}
+#auth-portal .story h1 span {
+  color: var(--teal);
+}
+#auth-portal .story-copy {
+  color: #526f74;
+  max-width: 375px;
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 1.8;
+}
+#auth-portal .story-note {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 38px;
+  padding-top: 24px;
+  border-top: 1px solid #c9ddd7;
+}
+#auth-portal .icon-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fff9;
+  color: var(--teal);
+}
+#auth-portal .story-note strong {
+  font-size: 13px;
+  display: block;
+}
+#auth-portal .story-note p {
+  font-size: 12px;
+  color: #607c7b;
+  margin-top: 3px;
+}
+#auth-portal .story-footer {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  color: #66807e;
+}
+#auth-portal .signin-side {
+  padding: 40px;
+  background: #fcfdfd;
+  display: flex;
+  flex-direction: column;
+}
+#auth-portal .signin-badge {
+  align-self: flex-end;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 6px 13px;
+  color: var(--muted);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#auth-portal .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #168673;
+  display: inline-block;
+}
+#auth-portal .signin-card {
+  width: 100%;
+  max-width: 370px;
+  margin: auto;
+  padding: 55px 0;
+}
+#auth-portal .signin-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid #d7e9e4;
+  border-radius: 14px;
+  background: #edf6f2;
+  color: var(--teal);
+  margin-bottom: 25px;
+}
+#auth-portal .subtitle {
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#auth-portal form {
+  margin-top: 29px;
+}
+#auth-portal .field {
+  margin-bottom: 19px;
+}
+#auth-portal label {
+  display: block;
+  font-size: 12px;
+  color: #264b5d;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+#auth-portal input,
+#auth-portal select {
+  display: block;
+  width: 100%;
+  height: 47px;
+  background: #fff;
+  border: 1px solid #cfdee4;
+  border-radius: 8px;
+  color: #193e52;
+  padding: 10px 13px;
+  min-width: 0;
+}
+#auth-portal input::placeholder {
+  color: #84969f;
+  font-size: 13px;
+}
+#auth-portal input:focus,
+#auth-portal select:focus {
+  border-color: #0c8b87;
+  outline: 3px solid #e0f0ed;
+}
+#auth-portal .password-wrap {
+  position: relative;
+}
+#auth-portal .password-wrap input {
+  padding-right: 65px;
+}
+#auth-portal .show-password {
+  position: absolute;
+  right: 7px;
+  top: 8px;
+  border: 0;
+  background: transparent;
+  color: #53737f;
+  padding: 6px;
+  font-size: 11px;
+  border-radius: 4px;
+}
+#auth-portal .hint {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+#auth-portal .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 19px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--teal);
+  color: #fff;
+  min-height: 45px;
+}
+#auth-portal .primary:hover:not(:disabled) {
+  background: #066d6e;
+}
+#auth-portal .signin-card .primary {
+  width: 100%;
+  margin-top: 5px;
+}
+#auth-portal .help-note {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 24px;
+}
+#auth-portal .portal-switch {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 15px;
+}
+#auth-portal .portal-switch a {
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+#auth-portal .account-details {
+  margin: 23px 0;
+}
+#auth-portal .account-details > div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 15px;
+  padding: 11px 0;
+  border-bottom: 1px solid #eef2f4;
+}
+#auth-portal .account-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+#auth-portal .account-details dd {
+  margin: 0;
+  color: #285465;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#auth-portal .signin-footer {
+  font-size: 11px;
+  color: #84949c;
+  text-align: center;
+}
+#auth-portal .notice {
+  padding: 11px 13px;
+  border: 1px solid #ead8d4;
+  background: #fff3f0;
+  color: #8c3326;
+  border-radius: 8px;
+  margin: 15px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#auth-portal .notice.success {
+  background: #edf8f0;
+  border-color: #c7e7d0;
+  color: #23623d;
+}
+#auth-portal .notice.info {
+  background: #eff6fa;
+  border-color: #d2e5ee;
+  color: #28566d;
+}
+#auth-portal .topbar {
+  min-height: 83px;
+  padding: 15px 36px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+#auth-portal .topbar .brand img {
+  width: 40px;
+  height: 40px;
+}
+#auth-portal .topbar .brand strong {
+  font-size: 22px;
+}
+#auth-portal .user-tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+#auth-portal .user-label {
+  text-align: right;
+}
+#auth-portal .user-label strong {
+  display: block;
+  font-size: 13px;
+}
+#auth-portal .user-label small {
+  color: var(--muted);
+  font-size: 11px;
+}
+#auth-portal .ghost {
+  border: 1px solid var(--line);
+  background: white;
+  color: #365d70;
+  border-radius: 7px;
+  font-size: 12px;
+  padding: 9px 13px;
+}
+#auth-portal .workspace {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  min-height: calc(100vh - 83px);
+}
+#auth-portal .main {
+  width: 100%;
+  max-width: 1160px;
+  padding: 37px 42px 65px;
+  margin: 0 auto;
+}
+#auth-portal .breadcrumb {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+#auth-portal .page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 25px;
+  margin-bottom: 29px;
+}
+#auth-portal .page-heading h1 {
+  font-size: 29px;
+}
+#auth-portal .clinic-summary {
+  min-width: 200px;
+  max-width: 100%;
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+#auth-portal .clinic-summary .clinic-caption {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+#auth-portal .clinic-summary strong {
+  display: block;
+  font-size: 13px;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+#auth-portal .card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+#auth-portal .card-body {
+  padding: 25px;
+}
+#auth-portal .card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#auth-portal .card h2 {
+  font-size: 17px;
+}
+#auth-portal .card .subtitle {
+  font-size: 12px;
+  margin-top: 6px;
+}
+#auth-portal .role-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #e0e9ed;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font-size: 12px;
+  color: #6a7e87;
+  margin-bottom: 20px;
+  background: #f7fafb;
+}
+#auth-portal .role-note strong {
+  color: #2e5c67;
+}
+#auth-portal .badge {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: #2a755c;
+  background: #edf7f0;
+  border-radius: 5px;
+  font-weight: 700;
+}
+#auth-portal .badge.inactive {
+  color: #7b6261;
+  background: #f7eeee;
+}
+#auth-portal .table-wrap {
+  overflow: auto;
+}
+#auth-portal table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+#auth-portal th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #7c919b;
+  background: #f8fafb;
+  padding: 12px 22px;
+  font-weight: 600;
+}
+#auth-portal td {
+  padding: 17px 22px;
+  border-top: 1px solid #eef2f4;
+}
+#auth-portal .person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#auth-portal .avatar {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #eef4f6;
+  color: #386271;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+#auth-portal .person strong {
+  display: block;
+  font-size: 12px;
+}
+#auth-portal .person small {
+  font-size: 11px;
+  color: var(--muted);
+}
+#auth-portal .empty-state {
+  text-align: center;
+  padding: 34px 25px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#auth-portal .empty-state .icon-box {
+  margin: 0 auto 12px;
+  background: #f0f5f6;
+}
+#auth-portal .empty-state strong {
+  display: block;
+  color: #3f626e;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+#auth-portal .staff-count {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 14px 22px;
+}
+#auth-portal .skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px;
+  background: white;
+  color: var(--navy);
+}
+#auth-portal .skip-link:focus {
+  top: 10px;
+}
+@media (max-width: 1100px) {
+  #auth-portal .workspace {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+  #auth-portal .main {
+    padding: 30px 25px;
+  }
+}
+@media (max-width: 760px) {
+  #auth-portal .login-layout {
+    grid-template-columns: 1fr;
+  }
+  #auth-portal .story {
+    padding: 23px;
+  }
+  #auth-portal .story-content {
+    padding: 30px 0;
+    max-width: none;
+  }
+  #auth-portal .story h1 {
+    font-size: 32px;
+    max-width: 450px;
+  }
+  #auth-portal .story-copy,
+  #auth-portal .story-note,
+  #auth-portal .story-footer {
+    display: none;
+  }
+  #auth-portal .eyebrow {
+    margin-bottom: 12px;
+  }
+  #auth-portal .signin-side {
+    padding: 25px;
+  }
+  #auth-portal .signin-badge {
+    display: none;
+  }
+  #auth-portal .signin-card {
+    padding: 15px 0 35px;
+    max-width: 440px;
+  }
+  #auth-portal .workspace {
+    grid-template-columns: 1fr;
+  }
+  #auth-portal .topbar {
+    padding: 15px 20px;
+  }
+  #auth-portal .user-label {
+    display: none;
+  }
+  #auth-portal .main {
+    padding: 25px 18px;
+  }
+  #auth-portal .page-heading {
+    flex-direction: column;
+    gap: 20px;
+  }
+  #auth-portal .clinic-summary {
+    width: 100%;
+  }
+  #auth-portal .card-body {
+    padding: 20px;
+  }
+}
+@media print {
+  body.en-auth {
+    background: #fff;
+  }
+  #auth-portal {
+    display: none !important;
+  }
+}
+/* Clinic logo; application branding remains separate. */
+#auth-portal .clinic-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#auth-portal .clinic-image {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+#auth-portal .clinic-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: #edf5f2;
+  color: #39766b;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+#auth-portal .clinic-logo-card {
+  margin-bottom: 25px;
+}
+#auth-portal .logo-upload-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 20px;
+}
+#auth-portal .logo-upload-form > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+#auth-portal input[type='file'] {
+  padding: 8px;
+  height: auto;
+  min-height: 45px;
+  font-size: 12px;
+}
+#auth-portal input[type='file']::file-selector-button {
+  border: 0;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-right: 10px;
+  background: #edf4f5;
+  color: #315c6b;
+  cursor: pointer;
+}
+/* Doctor workspace: one selected feature, plain HTML panels and left navigation. */
+#auth-portal #doctor-main {
+  min-width: 0;
+}
+#auth-portal .doctor-panel {
+  width: 100%;
+}
+#auth-portal #scr_auth_users_create {
+  max-width: 650px;
+}
+#auth-portal #doctor-section-title:focus {
+  outline: none;
+}
+@media (max-width: 760px) {
+  #auth-portal #doctor-workspace .user-tools {
+    gap: 8px;
+  }
+  #auth-portal #doctor-workspace .topbar {
+    gap: 10px;
+  }
+  #auth-portal #doctor-workspace .topbar .brand strong {
+    font-size: 20px;
+  }
+  #auth-portal #doctor-workspace .topbar .brand small {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+}

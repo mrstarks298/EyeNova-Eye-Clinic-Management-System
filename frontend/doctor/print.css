@@ -1,0 +1,80 @@
+/* The printed prescription. It stays off screen (but measurable) until printing. */
+#auth-portal #print-sheet {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  color: #000;
+}
+#auth-portal #print-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The blocks of the template cover the whole page; each one has its own place. */
+#auth-portal #print-area {
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
+}
+#auth-portal #print-area .b-field span {
+  white-space: pre-wrap;
+}
+
+/* Labels with their own space on the paper. */
+#auth-portal #print-fields div {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-left: 1mm;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Short values sit at the bottom of their space, on the paper's line. */
+#auth-portal
+  #print-fields
+  div:is(
+    [data-field='name'],
+    [data-field='age'],
+    [data-field='sex'],
+    [data-field='date'],
+    [data-field='number'],
+    [data-field='village'],
+    [data-field='acc_add'],
+    [data-field^='pva_'],
+    [data-field^='bcva_'],
+    [data-field^='acc_o']
+  ) {
+  display: flex;
+  align-items: flex-end;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body.printing {
+    background: #fff;
+    margin: 0;
+  }
+  /* portal.css blocks printing of every screen; only the prescription sheet is let through. */
+  body.printing #auth-portal {
+    display: block !important;
+    min-height: 0;
+    background: #fff;
+  }
+  body.printing #auth-portal > :not(#print-sheet) {
+    display: none !important;
+  }
+  body.printing #auth-portal #print-sheet {
+    position: relative;
+    left: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

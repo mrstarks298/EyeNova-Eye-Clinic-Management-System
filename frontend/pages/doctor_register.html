@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create your clinic account · EyeNova</title>
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=55" />
+    <script src="/assets/auth/hospital_name.js?v=55" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=55" defer></script>
+    <script src="/assets/auth/register.js?v=55" defer></script>
+  </head>
+  <body class="en-auth">
+    <div id="auth-portal">
+      <div class="login-layout" id="scr_auth_register">
+        <aside class="story">
+          <div class="brand">
+            <img alt="Clinic logo" data-clinic-logo="" hidden="" />
+            <div>
+              <strong data-hospital-name>EyeNova</strong
+              ><small data-product-tagline>Eye care, connected</small>
+            </div>
+          </div>
+          <div class="story-content">
+            <div class="eyebrow">Your clinic. Your team.</div>
+            <h1>A home for<br /><span>your clinic.</span></h1>
+            <p class="story-copy">
+              Create your doctor account and set up your hospital or clinic. Then invite your staff
+              by creating their own logins.
+            </p>
+          </div>
+          <div class="story-footer">One clinic · Your doctor and staff accounts</div>
+        </aside>
+        <main class="signin-side">
+          <div class="signin-card">
+            <h1>Create your account</h1>
+            <p class="subtitle">For doctors setting up a new clinic or hospital.</p>
+            <div id="register-message" class="notice" aria-live="polite" hidden></div>
+            <form
+              id="register-form"
+              method="post"
+              action="/api/auth/register"
+              aria-label="Create doctor and clinic account"
+            >
+              <div class="field">
+                <label for="ctrl_full_name">Doctor’s full name</label
+                ><input
+                  id="ctrl_full_name"
+                  name="full_name"
+                  autocomplete="name"
+                  maxlength="150"
+                  placeholder="Your full name"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_clinic_name">Clinic / hospital name</label
+                ><input
+                  id="ctrl_clinic_name"
+                  name="clinic_name"
+                  autocomplete="organization"
+                  maxlength="150"
+                  placeholder="Your hospital or clinic name"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_clinic_address"
+                  >Clinic address <span class="hint">(optional)</span></label
+                ><input
+                  id="ctrl_clinic_address"
+                  name="clinic_address"
+                  autocomplete="street-address"
+                  maxlength="1000"
+                  placeholder="Street, city and postal code"
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_clinic_phone_number"
+                  >Clinic phone number <span class="hint">(optional)</span></label
+                ><input
+                  id="ctrl_clinic_phone_number"
+                  name="clinic_phone_number"
+                  type="tel"
+                  autocomplete="tel"
+                  maxlength="25"
+                  placeholder="e.g. +91 98765 43210"
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_login_id">User ID</label
+                ><input
+                  id="ctrl_login_id"
+                  name="login_id"
+                  autocomplete="username"
+                  minlength="3"
+                  maxlength="30"
+                  pattern="[a-zA-Z][a-zA-Z0-9_]{2,29}"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="Choose your User ID"
+                  aria-describedby="userid-hint"
+                  required
+                />
+                <p class="hint" id="userid-hint">
+                  3–30 letters, numbers or underscores. Start with a letter. User IDs must be unique
+                  across EyeNova.
+                </p>
+              </div>
+              <div class="field">
+                <label for="ctrl_password">Password</label
+                ><input
+                  id="ctrl_password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  placeholder="Choose a password"
+                  aria-describedby="password-hint"
+                  required
+                />
+                <p class="hint" id="password-hint">
+                  At least 8 characters, including a letter and a number.
+                </p>
+              </div>
+              <div class="field">
+                <label for="ctrl_password_confirmation">Confirm password</label
+                ><input
+                  id="ctrl_password_confirmation"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  placeholder="Re-enter your password"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="ctrl_logo_base64"
+                  >Hospital logo <span class="hint">(optional)</span></label
+                ><input
+                  id="ctrl_logo_base64"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-describedby="logo-hint"
+                />
+                <p class="hint" id="logo-hint">
+                  PNG, JPEG or WebP, up to 1 MB. Saved to your clinic account. You can also add it
+                  after signing in.
+                </p>
+              </div>
+              <button id="btn_register" class="primary" type="submit">Create doctor account</button>
+            </form>
+            <p class="portal-switch">
+              <a href="/login" id="lnk_login">Already have an account? Sign in</a>
+            </p>
+            <p class="help-note">
+              Clinic staff? Your doctor creates your account.
+              <a href="/staff/login">Staff sign in</a>
+            </p>
+            <noscript
+              ><p class="notice">
+                Enable JavaScript to submit this form to the registration API.
+              </p></noscript
+            >
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Doctor dashboard · EyeNova</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/prescription_paper.css?v=55" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/intake.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/paper_sheet.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/template.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/history.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=55" />
+    <link rel="stylesheet" href="/assets/doctor/print.css?v=55" />
+  </head>
+  <body class="en-auth" data-portal-role="doctor">
+    <div id="auth-portal">
+      <section id="doctor-workspace" hidden>
+        <a class="skip-link" href="#doctor-main">Skip to content</a>
+        <header class="topbar">
+          <div class="brand">
+            <img alt="Clinic logo" data-clinic-logo="" hidden="" />
+            <div><strong data-hospital-name></strong></div>
+          </div>
+        </header>
+        <div class="workspace">
+          <aside class="side" id="doctor-sidebar">
+            <button type="button" id="btn_menu" aria-controls="doctor-sidebar" aria-label="Menu">
+              «
+            </button>
+            <nav aria-label="Doctor menu">
+              <button
+                type="button"
+                class="side-item"
+                id="btn_doctor_dashboard"
+                data-doctor-nav="dashboard"
+              >
+                Dashboard</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_nav_settings"
+                data-doctor-nav="settings"
+              >
+                Clinic settings</button
+              ><button type="button" class="side-item" id="btn_nav_list" data-doctor-nav="list">
+                Clinic staff</button
+              ><button type="button" class="side-item" id="btn_nav_create" data-doctor-nav="create">
+                Create staff account
+              </button>
+            </nav>
+            <div class="user-tools">
+              <div class="user-label">
+                <strong id="doctor-name"></strong><small>Doctor account</small>
+              </div>
+              <button class="ghost" id="btn_logout" type="button">Log out</button>
+            </div>
+          </aside>
+          <main class="main" id="doctor-main">
+            <div class="breadcrumb" id="doctor-breadcrumb">Doctor workspace / Clinic staff</div>
+            <div class="page-heading">
+              <div>
+                <h1 id="doctor-section-title" tabindex="-1">Clinic staff</h1>
+                <p class="subtitle" id="doctor-section-description">
+                  View the people connected to your clinic.
+                </p>
+              </div>
+              <div aria-label="Your clinic" class="clinic-summary">
+                <div class="clinic-identity">
+                  <span aria-hidden="true" class="clinic-avatar" data-clinic-logo-placeholder=""
+                    >+</span
+                  ><img alt="Clinic logo" class="clinic-image" data-clinic-logo="" hidden="" />
+                  <div>
+                    <span class="clinic-caption">Your clinic</span
+                    ><strong id="account-clinic-name"></strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="workspace-message" class="notice" aria-live="polite" hidden></div>
+            <div class="doctor-panel">
+              <section
+                data-doctor-section="intake"
+                id="doctor-intake"
+                hidden=""
+                aria-label="Patient Intake"
+              >
+                <!-- Stays on screen: who the patient is, on the left; the actions, on the right. -->
+                <header class="intake-bar">
+                  <button type="button" class="ghost" id="btn_intake_back">← Today’s list</button>
+                  <div class="intake-patient">
+                    <strong id="intake-name"></strong>
+                    <span id="intake-details"></span>
+                  </div>
+                  <label class="print-choice" title="For plain paper: prints the whole paper design"
+                    ><input type="checkbox" id="ctrl_print_paper" /> Print paper design</label
+                  >
+                  <button type="button" class="ghost" id="btn_history" aria-pressed="false" hidden>
+                    Last visit
+                  </button>
+                  <button type="button" class="ghost" id="btn_diagnosis" aria-pressed="false">
+                    Diagnosis
+                  </button>
+                  <button type="button" class="ghost" id="btn_print_rx" disabled>
+                    Print / Save PDF
+                  </button>
+                  <button
+                    type="submit"
+                    form="intake-form"
+                    class="primary"
+                    id="btn_save_intake"
+                    disabled
+                  >
+                    Save to patient record
+                  </button>
+                </header>
+                <div aria-live="polite" class="notice" hidden="" id="intake-message"></div>
+                <aside id="history-panel" class="side-panel" aria-label="Earlier visits" hidden>
+                  <div class="diagnosis-head">
+                    <h3>Earlier visits</h3>
+                    <button type="button" id="btn_history_close">Close ✕</button>
+                  </div>
+                  <div id="history-list"></div>
+                </aside>
+                <aside id="diagnosis-panel" class="side-panel" aria-label="Diagnosis" hidden>
+                  <div class="diagnosis-head">
+                    <h3 id="diagnosis-title">Possible diagnosis</h3>
+                    <button type="button" id="btn_diagnosis_close">Close ✕</button>
+                  </div>
+                  <ol id="diagnosis-list"></ol>
+                  <div id="diagnosis-lines" hidden></div>
+                  <div class="diagnosis-foot">
+                    <p id="diagnosis-hint">Tick one or more diagnoses</p>
+                    <button type="button" id="btn_back_diagnosis" hidden>
+                      ← Back to diagnoses
+                    </button>
+                    <div class="diagnosis-actions">
+                      <button type="button" id="btn_add_impressions">Add to Impressions</button>
+                      <button type="button" id="btn_final_diagnosis">Final diagnosis</button>
+                    </div>
+                  </div>
+                </aside>
+                <div aria-live="polite" class="notice" hidden="" id="paper-sheet-note"></div>
+                <div class="intake">
+                  <aside class="phrases" aria-label="Complaints and anterior segment phrases">
+                    <details open>
+                      <summary>Chief complaints</summary>
+                      <div>
+                        <button type="button" data-phrase="chief_complaints">Right Eye</button
+                        ><button type="button" data-phrase="chief_complaints">Left Eye</button
+                        ><button type="button" data-phrase="chief_complaints">Both Eyes</button
+                        ><button type="button" data-phrase="chief_complaints">Redness of eye</button
+                        ><button type="button" data-phrase="chief_complaints">Watering</button
+                        ><button type="button" data-phrase="chief_complaints">Pain in eye</button
+                        ><button type="button" data-phrase="chief_complaints">Itching</button
+                        ><button type="button" data-phrase="chief_complaints">
+                          Blurring of vision</button
+                        ><button type="button" data-phrase="chief_complaints">
+                          Foreign body sensation</button
+                        ><button type="button" data-phrase="chief_complaints">Discharge</button
+                        ><button type="button" data-phrase="chief_complaints">Headache</button
+                        ><button type="button" data-phrase="chief_complaints">Floaters</button
+                        ><button type="button" data-phrase="chief_complaints">
+                          Swelling of eyelid
+                        </button>
+                      </div>
+                    </details>
+                    <details>
+                      <summary>Anterior segment (OD)</summary>
+                      <div>
+                        <button type="button" data-phrase="anterior_od">lid edema</button
+                        ><button type="button" data-phrase="anterior_od">madarosis</button
+                        ><button type="button" data-phrase="anterior_od">poliosis</button
+                        ><button type="button" data-phrase="anterior_od">chalazion</button
+                        ><button type="button" data-phrase="anterior_od">stye</button
+                        ><button type="button" data-phrase="anterior_od">ecchymosis</button>
+                      </div>
+                    </details>
+                    <details>
+                      <summary>Anterior segment (OS)</summary>
+                      <div>
+                        <button type="button" data-phrase="anterior_os">lid edema</button
+                        ><button type="button" data-phrase="anterior_os">madarosis</button
+                        ><button type="button" data-phrase="anterior_os">poliosis</button
+                        ><button type="button" data-phrase="anterior_os">chalazion</button
+                        ><button type="button" data-phrase="anterior_os">stye</button
+                        ><button type="button" data-phrase="anterior_os">ecchymosis</button>
+                      </div>
+                    </details>
+                  </aside>
+                  <div class="sheet-scroll">
+                    <form id="intake-form" class="sheet" autocomplete="off">
+                      <div class="paper-head" id="sheet-head" hidden>
+                        <img alt="" /><strong></strong><span></span>
+                      </div>
+                      <div class="tf">
+                        <label class="b-loose"
+                          >Referred by: <input name="referred_by" aria-label="Referred by"
+                        /></label>
+                        <div class="b" data-block="chief_complaints">
+                          <div class="b-in b-line">
+                            <span class="b-title">Chief complaints:</span>
+                            <label class="b-field">
+                              <textarea
+                                name="chief_complaints"
+                                rows="1"
+                                aria-label="Chief complaints"
+                              ></textarea>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="b" data-block="systemic_history">
+                          <div class="b-in b-line">
+                            <span class="b-title">Systemic illness History</span>
+                            <label class="b-field">
+                              <textarea
+                                name="systemic_history"
+                                rows="1"
+                                aria-label="Systemic illness History"
+                              ></textarea>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="b" data-block="ocular_history">
+                          <div class="b-in b-line">
+                            <span class="b-title">Ocular surgical history:</span>
+                            <label class="b-field">
+                              <textarea
+                                name="ocular_history"
+                                rows="1"
+                                aria-label="Ocular surgical history"
+                              ></textarea>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="b" data-block="vision">
+                          <div class="b-in b-side">
+                            <b class="b-name">VA</b>
+                            <div class="b-rows">
+                              <div class="b-row">
+                                <b>OD</b><span>PVA</span
+                                ><label class="b-pick b-pva"
+                                  ><select name="pva_od" aria-label="PVA OD">
+                                    <option value=""></option>
+                                    <option>6/6</option>
+                                    <option>6/9</option>
+                                    <option>6/12</option>
+                                    <option>6/18</option>
+                                    <option>6/24</option>
+                                    <option>6/36</option>
+                                    <option>6/60</option>
+                                    <option>5/60</option>
+                                    <option>4/60</option>
+                                    <option>3/60</option>
+                                    <option>2/60</option>
+                                    <option>1/60</option>
+                                    <option>FC2M</option>
+                                    <option>FC1M</option>
+                                    <option>FCCF</option>
+                                    <option>HMCF</option>
+                                    <option>PL+</option>
+                                    <option>NPL</option>
+                                  </select></label
+                                ><span>BCVA</span
+                                ><label class="b-pick b-bcva"
+                                  ><select name="bcva_od" aria-label="BCVA OD">
+                                    <option value=""></option>
+                                    <option>6/6</option>
+                                    <option>6/9</option>
+                                    <option>6/12</option>
+                                    <option>6/18</option>
+                                    <option>6/24</option>
+                                    <option>6/36</option>
+                                    <option>6/60</option>
+                                    <option>5/60</option>
+                                    <option>4/60</option>
+                                    <option>3/60</option>
+                                    <option>2/60</option>
+                                    <option>1/60</option>
+                                    <option>FC2M</option>
+                                    <option>FC1M</option>
+                                    <option>FCCF</option>
+                                    <option>HMCF</option>
+                                    <option>PL+</option>
+                                    <option>NPL</option>
+                                  </select></label
+                                ><span>PR</span
+                                ><label class="b-pick b-pr"
+                                  ><select name="pr_od" aria-label="PR OD">
+                                    <option value=""></option>
+                                    <option>Accurate</option>
+                                    <option>Inaccurate</option>
+                                  </select></label
+                                >
+                              </div>
+                              <div class="b-row">
+                                <b>OS</b><span>PVA</span
+                                ><label class="b-pick b-pva"
+                                  ><select name="pva_os" aria-label="PVA OS">
+                                    <option value=""></option>
+                                    <option>6/6</option>
+                                    <option>6/9</option>
+                                    <option>6/12</option>
+                                    <option>6/18</option>
+                                    <option>6/24</option>
+                                    <option>6/36</option>
+                                    <option>6/60</option>
+                                    <option>5/60</option>
+                                    <option>4/60</option>
+                                    <option>3/60</option>
+                                    <option>2/60</option>
+                                    <option>1/60</option>
+                                    <option>FC2M</option>
+                                    <option>FC1M</option>
+                                    <option>FCCF</option>
+                                    <option>HMCF</option>
+                                    <option>PL+</option>
+                                    <option>NPL</option>
+                                  </select></label
+                                ><span>BCVA</span
+                                ><label class="b-pick b-bcva"
+                                  ><select name="bcva_os" aria-label="BCVA OS">
+                                    <option value=""></option>
+                                    <option>6/6</option>
+                                    <option>6/9</option>
+                                    <option>6/12</option>
+                                    <option>6/18</option>
+                                    <option>6/24</option>
+                                    <option>6/36</option>
+                                    <option>6/60</option>
+                                    <option>5/60</option>
+                                    <option>4/60</option>
+                                    <option>3/60</option>
+                                    <option>2/60</option>
+                                    <option>1/60</option>
+                                    <option>FC2M</option>
+                                    <option>FC1M</option>
+                                    <option>FCCF</option>
+                                    <option>HMCF</option>
+                                    <option>PL+</option>
+                                    <option>NPL</option>
+                                  </select></label
+                                ><span>PR</span
+                                ><label class="b-pick b-pr"
+                                  ><select name="pr_os" aria-label="PR OS">
+                                    <option value=""></option>
+                                    <option>Accurate</option>
+                                    <option>Inaccurate</option>
+                                  </select></label
+                                >
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="b" data-block="acc">
+                          <div class="b-in b-side">
+                            <b class="b-name">Acc</b>
+                            <div class="b-rows">
+                              <div class="b-row">
+                                <b>OD</b
+                                ><label class="b-num"
+                                  ><input name="acc_od_sph" aria-label="Sphere OD" /></label
+                                ><span>Ds</span
+                                ><label class="b-num"
+                                  ><input name="acc_od_cyl" aria-label="Cylinder OD" /></label
+                                ><span>Dc X</span
+                                ><label class="b-num"
+                                  ><input name="acc_od_axis" aria-label="Axis OD"
+                                /></label>
+                              </div>
+                              <div class="b-row">
+                                <b>OS</b
+                                ><label class="b-num"
+                                  ><input name="acc_os_sph" aria-label="Sphere OS" /></label
+                                ><span>Ds</span
+                                ><label class="b-num"
+                                  ><input name="acc_os_cyl" aria-label="Cylinder OS" /></label
+                                ><span>Dc X</span
+                                ><label class="b-num"
+                                  ><input name="acc_os_axis" aria-label="Axis OS"
+                                /></label>
+                              </div>
+                              <div class="b-row">
+                                <b>Add</b
+                                ><label class="b-num"
+                                  ><input name="acc_add" aria-label="Add"
+                                /></label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="b" data-block="anterior">
+                          <div class="b-in b-side">
+                            <b class="b-name">Anterior segment<br />(SLE)</b>
+                            <div class="b-rows b-wide">
+                              <div class="b-row">
+                                <b>OD</b
+                                ><label class="b-field">
+                                  <textarea
+                                    name="anterior_od"
+                                    rows="1"
+                                    aria-label="Anterior segment OD"
+                                  ></textarea>
+                                </label>
+                              </div>
+                              <div class="b-row">
+                                <b>OS</b
+                                ><label class="b-field">
+                                  <textarea
+                                    name="anterior_os"
+                                    rows="1"
+                                    aria-label="Anterior segment OS"
+                                  ></textarea>
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="b" data-block="fundus">
+                          <div class="b-in b-side">
+                            <b class="b-name">Fundus</b>
+                            <div class="b-rows b-wide">
+                              <div class="b-row">
+                                <b>OD</b
+                                ><label class="b-field">
+                                  <textarea name="fundus_od" rows="1" aria-label="Fundus OD">
+CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
+                                </label>
+                              </div>
+                              <div class="b-row">
+                                <b>OS</b
+                                ><label class="b-field">
+                                  <textarea name="fundus_os" rows="1" aria-label="Fundus OS">
+CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="b" data-block="impressions">
+                          <div class="b-in b-line">
+                            <span class="b-title">Impressions:</span>
+                            <label class="b-field">
+                              <textarea
+                                name="impressions"
+                                rows="1"
+                                aria-label="Impressions"
+                              ></textarea>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="b" data-block="rx">
+                          <div class="b-in b-tall">
+                            <b class="b-title">Rx</b>
+                            <label class="b-field">
+                              <textarea name="rx" rows="1" aria-label="Rx"></textarea>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="b" data-block="advice">
+                          <div class="b-in b-tall">
+                            <b class="b-title">Advice</b>
+                            <label class="b-field">
+                              <textarea name="advice" rows="1" aria-label="Advice"></textarea>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                  <aside class="phrases phrases-right" aria-label="History and medicine phrases">
+                    <details open>
+                      <summary>Systemic illness</summary>
+                      <div>
+                        <button type="button" data-phrase="systemic_history">
+                          No known systemic illness</button
+                        ><button type="button" data-phrase="systemic_history">
+                          Diabetes mellitus</button
+                        ><button type="button" data-phrase="systemic_history">Hypertension</button
+                        ><button type="button" data-phrase="systemic_history">
+                          Thyroid disorder</button
+                        ><button type="button" data-phrase="systemic_history">Asthma</button
+                        ><button type="button" data-phrase="systemic_history">
+                          On regular medication
+                        </button>
+                      </div>
+                    </details>
+                    <details>
+                      <summary>Ocular surgical history</summary>
+                      <div>
+                        <button type="button" data-phrase="ocular_history">
+                          No prior eye surgery</button
+                        ><button type="button" data-phrase="ocular_history">
+                          Cataract surgery RE</button
+                        ><button type="button" data-phrase="ocular_history">
+                          Cataract surgery LE</button
+                        ><button type="button" data-phrase="ocular_history">
+                          Cataract surgery both eyes</button
+                        ><button type="button" data-phrase="ocular_history">Laser treatment</button>
+                      </div>
+                    </details>
+                    <details open>
+                      <summary>Rx (medicines)</summary>
+                      <div>
+                        <button type="button" data-phrase="rx">Tab. Aclance SP</button
+                        ><button type="button" data-phrase="rx">Ed. Acrytear 0.3%</button
+                        ><button type="button" data-phrase="rx">Inj. Acyclovir</button
+                        ><button type="button" data-phrase="rx">Tab. Aspirin 75 mg</button
+                        ><button type="button" data-phrase="rx">Tab. Atorvastatin 40 mg</button
+                        ><button type="button" data-phrase="rx">Ed. Atropine 0.01%</button
+                        ><button type="button" data-phrase="rx">Cap. Augmentin 625 mg</button
+                        ><button type="button" data-phrase="rx">Oc. Azithromycin 1%</button
+                        ><button type="button" data-phrase="rx">Tab. Baclofen</button
+                        ><button type="button" data-phrase="rx">Ed. Brimonidine 0.2%</button
+                        ><button type="button" data-phrase="rx">Ed. Brinzolamide 1%</button
+                        ><button type="button" data-phrase="rx">Ed. Chlorhexidine 0.02%</button
+                        ><button type="button" data-phrase="rx">Oc. Chlorochol-H</button
+                        ><button type="button" data-phrase="rx">Tab. Clonazepam 0.25 mg</button
+                        ><button type="button" data-phrase="rx">Tab. Clopidogrel 75 mg</button
+                        ><button type="button" data-phrase="rx">Ed. Cyclopentolate 1%</button
+                        ><button type="button" data-phrase="rx">Ed. Cyclosporine 0.05%</button
+                        ><button type="button" data-phrase="rx">Ed. Dew Eye</button
+                        ><button type="button" data-phrase="rx">Tab. Diamox 250 mg</button
+                        ><button type="button" data-phrase="rx">Ed. Dorzolamide 2%</button
+                        ><button type="button" data-phrase="rx">Cap. Doxycycline 100 mg</button
+                        ><button type="button" data-phrase="rx">Oc. Erythromycin</button
+                        ><button type="button" data-phrase="rx">Inj. Foscarnet</button
+                        ><button type="button" data-phrase="rx">Tab. Gabapentin</button
+                        ><button type="button" data-phrase="rx">Inj. Ganciclovir</button
+                        ><button type="button" data-phrase="rx">Ed. Hexamidine 0.1%</button
+                        ><button type="button" data-phrase="rx">Ed. Homide 2%</button
+                        ><button type="button" data-phrase="rx">Ed. Imoxin</button
+                        ><button type="button" data-phrase="rx">Ed. Imoxin P</button
+                        ><button type="button" data-phrase="rx">Syr. Kesol</button
+                        ><button type="button" data-phrase="rx">Ed. Latanoprost 0.005%</button
+                        ><button type="button" data-phrase="rx">Ed. Lubimoist-PF</button
+                        ><button type="button" data-phrase="rx">Inj. Mannitol 20%</button
+                        ><button type="button" data-phrase="rx">Tab. Memantine</button
+                        ><button type="button" data-phrase="rx">Inj. Monocef-S 1.5 gm</button
+                        ><button type="button" data-phrase="rx">Inj. Monocef-S 2 gm</button
+                        ><button type="button" data-phrase="rx">Ed. Moxifloxacin 0.5%</button
+                        ><button type="button" data-phrase="rx">Ed. Mydryn 2%</button
+                        ><button type="button" data-phrase="rx">Ed. Ofloxacin 0.3%</button
+                        ><button type="button" data-phrase="rx">Cap. Oro-CV 625 mg</button
+                        ><button type="button" data-phrase="rx">Ed. PHMB 0.02%</button
+                        ><button type="button" data-phrase="rx">Ed. Pilocarpine 2%</button
+                        ><button type="button" data-phrase="rx">Ed. Pred plus 1%</button
+                        ><button type="button" data-phrase="rx">Ed. Predplus</button
+                        ><button type="button" data-phrase="rx">Ed. Propamidine 0.1%</button
+                        ><button type="button" data-phrase="rx">Cap. Rabitec DSR</button
+                        ><button type="button" data-phrase="rx">Ed. Timolol 0.5%</button
+                        ><button type="button" data-phrase="rx">Ed. Timowel 0.5%</button
+                        ><button type="button" data-phrase="rx">Ed. Travoprost 0.004%</button
+                        ><button type="button" data-phrase="rx">Tab. Valacyclovir 2 g</button
+                        ><button type="button" data-phrase="rx">Ed. Welpat 0.1%</button
+                        ><button type="button" data-phrase="rx">Tab. Wysolone 10 mg</button
+                        ><button type="button" data-phrase="rx">Tab. Wysolone 20 mg</button
+                        ><button type="button" data-phrase="rx">Tab. Wysolone 30 mg</button
+                        ><button type="button" data-phrase="rx">Tab. Wysolone 40 mg</button>
+                      </div>
+                    </details>
+                  </aside>
+                </div>
+              </section>
+              <section data-doctor-section="dashboard" id="doctor-dashboard" aria-label="Dashboard">
+                <div class="resume-strip" id="intake-resume" hidden>
+                  <span>You were writing for <strong id="resume-name"></strong> · not saved</span>
+                  <button type="button" class="primary" id="btn_resume">Continue</button>
+                </div>
+                <div class="today-list card" id="doctor-opd">
+                  <div class="card-body">
+                    <div class="card-heading">
+                      <h2>Patient list <small id="opd-date"></small></h2>
+                      <button type="button" class="ghost" id="btn_refresh_opd">Refresh</button>
+                    </div>
+                    <div class="today-body">
+                      <div class="opd-counts">
+                        <div class="opd-count">
+                          <strong data-opd="total">–</strong><span>Total</span>
+                        </div>
+                        <div class="opd-count">
+                          <strong data-opd="new">–</strong><span>New</span>
+                        </div>
+                        <div class="opd-count">
+                          <strong data-opd="follow_up">–</strong><span>Follow-up</span>
+                        </div>
+                      </div>
+                      <div class="today-patients">
+                        <div aria-live="polite" class="notice" hidden="" id="opd-message"></div>
+                        <p class="empty-state" id="opd-empty" hidden="">No patients yet today.</p>
+                        <div class="table-wrap" id="opd-table" hidden="">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th scope="col">No.</th>
+                                <th scope="col">Patient ID</th>
+                                <th scope="col">Patient</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Added</th>
+                                <th scope="col">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody id="opd-rows"></tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                    <template id="opd-row-template"
+                      ><tr>
+                        <td data-field="queue_number" data-label="No."></td>
+                        <td data-field="patient_number" data-label="Patient ID"></td>
+                        <td data-field="patient_name" data-label="Patient"></td>
+                        <td data-field="visit_type" data-label="Type"></td>
+                        <td data-field="status" data-label="Status"></td>
+                        <td data-field="added_at" data-label="Added"></td>
+                        <td class="opd-actions" data-label="Action"></td></tr
+                    ></template>
+                  </div>
+                </div>
+                <p class="hint">Coming later: patient history, phrase lists, voice.</p>
+              </section>
+
+              <section
+                aria-labelledby="doctor-section-title"
+                class="card"
+                data-doctor-section="list"
+                id="scr_auth_users_list"
+              >
+                <div class="card-body">
+                  <div class="card-heading">
+                    <h2>Clinic staff</h2>
+                    <button class="ghost" id="btn_refresh_staff" type="button">Refresh</button>
+                  </div>
+                  <p class="subtitle">Accounts connected to your clinic.</p>
+                </div>
+                <div aria-live="polite" id="staff-list">
+                  <p class="empty-state" hidden="" id="staff-loading">Loading staff accounts…</p>
+                  <div class="notice" hidden="" id="staff-list-error"></div>
+                  <div class="empty-state" hidden="" id="staff-empty">
+                    <div class="icon-box">
+                      <svg
+                        aria-hidden="true"
+                        fill="none"
+                        height="21"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1.6"
+                        viewbox="0 0 24 24"
+                        width="21"
+                      >
+                        <path
+                          d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                        ></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                      </svg>
+                    </div>
+                    <strong>A place for your team</strong>
+                    <p>Choose Create staff account from the menu to add your first team member.</p>
+                  </div>
+                  <div class="table-wrap" hidden="" id="staff-table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Team member</th>
+                          <th scope="col">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="staff-rows"></tbody>
+                    </table>
+                    <p class="staff-count" id="staff-count"></p>
+                  </div>
+                </div>
+                <template id="staff-row-template">
+                  <tr>
+                    <td>
+                      <div class="person">
+                        <div class="avatar" data-field="initials"></div>
+                        <div>
+                          <strong data-field="full_name"></strong
+                          ><small data-field="login_id"></small>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span class="badge" data-field="status"></span></td>
+                  </tr>
+                </template>
+              </section>
+              <section
+                aria-labelledby="doctor-section-title"
+                class="card"
+                data-doctor-section="create"
+                hidden=""
+                id="scr_auth_users_create"
+              >
+                <div class="card-body">
+                  <h2>Create a staff account</h2>
+                  <p class="subtitle">Give a team member their own User ID and password.</p>
+                  <div aria-live="polite" class="notice" hidden="" id="staff-message"></div>
+                  <div class="role-note" style="margin-top: 22px">
+                    <svg
+                      aria-hidden="true"
+                      fill="none"
+                      height="21"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.6"
+                      viewbox="0 0 24 24"
+                      width="21"
+                    >
+                      <rect height="11" rx="3" width="14" x="5" y="10"></rect>
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path>
+                    </svg>
+                    Account role: <strong>Staff</strong>
+                  </div>
+                  <form
+                    action="/api/staff"
+                    aria-label="Create a staff account"
+                    id="staff-form"
+                    method="post"
+                  >
+                    <div class="field">
+                      <label for="ctrl_full_name">Full name</label>
+                      <input
+                        autocomplete="off"
+                        data-control-name="ctrl_full_name"
+                        id="ctrl_full_name"
+                        maxlength="150"
+                        name="full_name"
+                        placeholder="e.g. Priya Sharma"
+                        required=""
+                        type="text"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_staff_login_id">User ID</label>
+                      <input
+                        aria-describedby="ctrl_staff_login_id_hint"
+                        autocapitalize="none"
+                        autocomplete="off"
+                        data-control-name="ctrl_login_id"
+                        id="ctrl_staff_login_id"
+                        maxlength="30"
+                        minlength="3"
+                        name="login_id"
+                        pattern="[a-z][a-z0-9_]{2,29}"
+                        placeholder="e.g. priya_staff"
+                        required=""
+                        spellcheck="false"
+                        type="text"
+                      />
+                      <p class="hint" id="ctrl_staff_login_id_hint">
+                        3–30 lowercase letters, numbers or underscores. Start with a letter.
+                      </p>
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_staff_password">Initial password</label>
+                      <div class="password-wrap">
+                        <input
+                          aria-describedby="ctrl_staff_password_hint"
+                          autocomplete="new-password"
+                          data-control-name="ctrl_password"
+                          id="ctrl_staff_password"
+                          maxlength="128"
+                          minlength="8"
+                          name="password"
+                          placeholder="Set an initial password"
+                          required=""
+                          type="password"
+                        />
+                        <button
+                          aria-label="Show initial password"
+                          aria-pressed="false"
+                          class="show-password"
+                          data-password-toggle="ctrl_staff_password"
+                          type="button"
+                        >
+                          Show
+                        </button>
+                      </div>
+                      <p class="hint" id="ctrl_staff_password_hint">
+                        At least 8 characters, including a letter and a number.
+                      </p>
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_password_confirmation">Confirm password</label>
+                      <div class="password-wrap">
+                        <input
+                          autocomplete="new-password"
+                          data-control-name="ctrl_password_confirmation"
+                          id="ctrl_password_confirmation"
+                          maxlength="128"
+                          minlength="8"
+                          name="password_confirmation"
+                          placeholder="Re-enter the initial password"
+                          required=""
+                          type="password"
+                        />
+                        <button
+                          aria-label="Show confirm password"
+                          aria-pressed="false"
+                          class="show-password"
+                          data-password-toggle="ctrl_password_confirmation"
+                          type="button"
+                        >
+                          Show
+                        </button>
+                      </div>
+                    </div>
+                    <button class="primary" id="btn_create_staff" type="submit">
+                      <span>Create staff account</span
+                      ><svg
+                        aria-hidden="true"
+                        fill="none"
+                        height="21"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1.6"
+                        viewbox="0 0 24 24"
+                        width="21"
+                      >
+                        <path d="M5 12h14M13 6l6 6-6 6"></path>
+                      </svg>
+                    </button>
+                  </form>
+                </div>
+              </section>
+              <section
+                aria-label="Prescription paper"
+                class="card clinic-logo-card"
+                data-doctor-section="settings"
+                hidden=""
+                id="scr_clinic_paper_formats_upload"
+              >
+                <div class="card-body">
+                  <h2>Prescription paper</h2>
+                  <p class="subtitle">
+                    Choose a ready template, or upload a photo or scan of your own blank paper.
+                  </p>
+                  <form
+                    id="paper-form"
+                    aria-label="Upload prescription paper"
+                    method="post"
+                    action="/api/clinic/paper-formats"
+                  >
+                    <p class="hint">
+                      Start from a ready A4 template. Click one, change anything you need, then
+                      save.
+                    </p>
+                    <div class="paper-templates">
+                      <button type="button" data-template="classic">
+                        <img src="/assets/doctor/thumb_classic.png" alt="" />
+                        <b>1. Classic</b><span>The source design: full-width notes</span>
+                      </button>
+                      <button type="button" data-template="side">
+                        <img src="/assets/doctor/thumb_side.png" alt="" />
+                        <b>2. Side panel</b
+                        ><span>Vision and examination on the left, notes on the right</span>
+                      </button>
+                      <button type="button" data-template="simple">
+                        <img src="/assets/doctor/thumb_simple.png" alt="" />
+                        <b>3. Simple</b
+                        ><span>Complaints and a large Rx first, for quick visits</span>
+                      </button>
+                    </div>
+                    <div class="paper-drop">
+                      <label for="ctrl_paper_file"
+                        >Drag and drop your paper here, or choose the file (JPG or PNG, up to 8
+                        MB)</label
+                      ><input accept="image/png,image/jpeg" id="ctrl_paper_file" type="file" />
+                    </div>
+                    <p class="hint">
+                      Until you upload your own paper, the sample paper is used with its spaces
+                      already set. There is nothing to do unless your paper is different.
+                    </p>
+                    <p class="paper-steps">
+                      <b>Drag</b> any item on the paper to move it, pull its <b>round dot</b> to
+                      resize it, or press <b>×</b> to remove it. Removed items wait in the list to
+                      be added back. Click a template card again to get the original.
+                    </p>
+                    <div class="paper-board">
+                      <div class="paper-picker">
+                        <div class="paper-group paper-removed">
+                          <b>Removed items: click to add back</b>
+                          <p class="hint">Nothing is removed.</p>
+                          <button type="button" draggable="true" data-pick="name">Name</button>
+                          <button type="button" draggable="true" data-pick="age">Age</button>
+                          <button type="button" draggable="true" data-pick="sex">Sex</button>
+                          <button type="button" draggable="true" data-pick="village">
+                            Address
+                          </button>
+                          <button type="button" draggable="true" data-pick="referred_by">
+                            Referred by
+                          </button>
+                          <button type="button" draggable="true" data-pick="date">Date</button>
+                          <button type="button" draggable="true" data-pick="number">
+                            Patient ID
+                          </button>
+                          <button type="button" draggable="true" data-pick="chief_complaints">
+                            Chief complaints
+                          </button>
+                          <button type="button" draggable="true" data-pick="systemic_history">
+                            Systemic illness
+                          </button>
+                          <button type="button" draggable="true" data-pick="ocular_history">
+                            Ocular surgical history
+                          </button>
+                          <button type="button" draggable="true" data-pick="vision">VA</button>
+                          <button type="button" draggable="true" data-pick="acc">Acc</button>
+                          <button type="button" draggable="true" data-pick="anterior">
+                            Anterior segment
+                          </button>
+                          <button type="button" draggable="true" data-pick="fundus">Fundus</button>
+                          <button type="button" draggable="true" data-pick="impressions">
+                            Impressions
+                          </button>
+                          <button type="button" draggable="true" data-pick="rx">Rx</button>
+                          <button type="button" draggable="true" data-pick="advice">Advice</button>
+                        </div>
+                        <details>
+                          <summary>
+                            Single items, for papers with their own lines or table cells
+                          </summary>
+                          <div class="paper-group">
+                            <button type="button" draggable="true" data-pick="pva_od">
+                              PVA OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="bcva_od">
+                              BCVA OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="pr_od">PR OD</button>
+                            <button type="button" draggable="true" data-pick="pva_os">
+                              PVA OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="bcva_os">
+                              BCVA OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="pr_os">PR OS</button>
+                            <button type="button" draggable="true" data-pick="acc_od_sph">
+                              SPH OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_od_cyl">
+                              CYL OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_od_axis">
+                              AXIS OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_os_sph">
+                              SPH OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_os_cyl">
+                              CYL OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_os_axis">
+                              AXIS OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="acc_add">Add</button>
+                            <button type="button" draggable="true" data-pick="anterior_od">
+                              Anterior OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="anterior_os">
+                              Anterior OS
+                            </button>
+                            <button type="button" draggable="true" data-pick="fundus_od">
+                              Fundus OD
+                            </button>
+                            <button type="button" draggable="true" data-pick="fundus_os">
+                              Fundus OS
+                            </button>
+                          </div>
+                        </details>
+                      </div>
+                      <div id="paper-preview" hidden="">
+                        <img id="paper-image" alt="Prescription paper" draggable="false" />
+                      </div>
+                    </div>
+                    <input id="ctrl_area_left" type="hidden" />
+                    <input id="ctrl_area_top" type="hidden" />
+                    <input id="ctrl_area_width" type="hidden" />
+                    <input id="ctrl_area_height" type="hidden" />
+                    <button class="primary" id="btn_save_paper" type="submit" disabled>
+                      <span>Save and use this paper</span>
+                    </button>
+                    <div aria-live="polite" class="notice" hidden="" id="paper-message"></div>
+                  </form>
+                  <h3>Saved versions</h3>
+                  <p class="hint" id="paper-none">No paper saved yet.</p>
+                  <ul id="paper-versions"></ul>
+                </div>
+              </section>
+              <section
+                class="card"
+                data-doctor-section="settings"
+                data-rule-file="dx"
+                aria-label="Diagnosis file"
+                hidden
+              >
+                <div class="card-body">
+                  <h2>Diagnosis file</h2>
+                  <p class="subtitle">Symptoms and their possible diagnoses (Excel).</p>
+                  <p data-part="in-use"></p>
+                  <div class="rule-actions">
+                    <button type="button" class="ghost" data-part="download">Download</button>
+                    <label class="rule-upload"
+                      >Upload new file<input type="file" accept=".xlsx" data-part="upload"
+                    /></label>
+                  </div>
+                  <div aria-live="polite" class="notice" hidden id="dx-file-message"></div>
+                  <details>
+                    <summary>Add or change one entry</summary>
+                    <form id="dx-entry" class="rule-entry">
+                      <label
+                        >Symptom<input
+                          name="symptom"
+                          autocomplete="off"
+                          list="dx-names"
+                          required
+                          minlength="2"
+                      /></label>
+                      <label
+                        >Which kind (optional)<input
+                          name="when"
+                          autocomplete="off"
+                          placeholder="More common causes"
+                      /></label>
+                      <label
+                        >Possible diagnoses, separated by commas<textarea
+                          name="diagnoses"
+                          rows="3"
+                          required
+                        ></textarea>
+                      </label>
+                      <label
+                        >Other words for the symptom (optional)<input
+                          name="also"
+                          autocomplete="off"
+                      /></label>
+                      <datalist id="dx-names"></datalist>
+                      <button type="submit" class="primary">Save entry</button>
+                    </form>
+                  </details>
+                  <details>
+                    <summary>All versions</summary>
+                    <ul class="rule-versions" data-part="versions"></ul>
+                  </details>
+                </div>
+              </section>
+              <section
+                class="card"
+                data-doctor-section="settings"
+                data-rule-file="rx"
+                aria-label="Medicine (Rx) file"
+                hidden
+              >
+                <div class="card-body">
+                  <h2>Medicine (Rx) file</h2>
+                  <p class="subtitle">Medicines and advice for each diagnosis (Excel).</p>
+                  <p data-part="in-use"></p>
+                  <div class="rule-actions">
+                    <button type="button" class="ghost" data-part="download">Download</button>
+                    <label class="rule-upload"
+                      >Upload new file<input type="file" accept=".xlsx" data-part="upload"
+                    /></label>
+                  </div>
+                  <div aria-live="polite" class="notice" hidden id="rx-file-message"></div>
+                  <details>
+                    <summary>Add or change one entry</summary>
+                    <form id="rx-entry" class="rule-entry">
+                      <label
+                        >Diagnosis<input
+                          name="diagnosis"
+                          autocomplete="off"
+                          list="rx-names"
+                          required
+                          minlength="2"
+                      /></label>
+                      <label
+                        >Medicines, one on each line<textarea name="medicines" rows="3"></textarea>
+                      </label>
+                      <label
+                        >Advice, one on each line<textarea name="advice" rows="3"></textarea>
+                      </label>
+                      <label
+                        >Review after (optional)<input name="review" autocomplete="off"
+                      /></label>
+                      <datalist id="rx-names"></datalist>
+                      <button type="submit" class="primary">Save entry</button>
+                    </form>
+                  </details>
+                  <details>
+                    <summary>All versions</summary>
+                    <ul class="rule-versions" data-part="versions"></ul>
+                  </details>
+                </div>
+              </section>
+              <section
+                aria-labelledby="doctor-section-title"
+                class="card clinic-logo-card"
+                data-doctor-section="settings"
+                hidden=""
+                id="scr_saas_tenants_logo_update"
+              >
+                <div class="card-body">
+                  <h2>Clinic logo</h2>
+                  <p class="subtitle">
+                    Add your clinic's logo. It will appear for your doctor and staff accounts.
+                  </p>
+                  <div aria-live="polite" class="notice" hidden="" id="clinic-logo-message"></div>
+                  <form
+                    action="/api/clinic/logo"
+                    aria-label="Upload clinic logo"
+                    class="logo-upload-form"
+                    id="clinic-logo-form"
+                    method="post"
+                  >
+                    <div>
+                      <label for="ctrl_logo_base64">Choose a logo</label
+                      ><input
+                        accept="image/png,image/jpeg,image/webp"
+                        aria-describedby="clinic-logo-hint"
+                        id="ctrl_logo_base64"
+                        name="logo_file"
+                        required=""
+                        type="file"
+                      />
+                      <p class="hint" id="clinic-logo-hint">
+                        PNG, JPEG or WebP. Maximum file size: 1 MB. Large images are resized
+                        automatically.
+                      </p>
+                    </div>
+                    <button class="primary" id="btn_save_clinic_logo" type="submit">
+                      <span>Save logo</span>
+                    </button>
+                  </form>
+                </div>
+              </section>
+            </div>
+          </main>
+        </div>
+      </section>
+      <div id="print-sheet" aria-hidden="true">
+        <img id="print-paper" alt="" hidden="" />
+        <div class="paper-head" id="print-head" hidden>
+          <img alt="" /><strong></strong><span></span>
+        </div>
+        <div id="print-fields"></div>
+        <!-- Filled by template_blocks.js with copies of the intake form's blocks. -->
+        <div id="print-area"><div class="tf"></div></div>
+      </div>
+    </div>
+    <script src="/assets/auth/hospital_name.js?v=55" defer></script>
+    <script src="/assets/auth/ui.js?v=55" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=55" defer></script>
+    <script src="/assets/doctor/blank_area.js?v=55" defer></script>
+    <script src="/assets/doctor/paper_snap.js?v=55"></script>
+    <script src="/assets/doctor/paper.js?v=55" defer></script>
+    <script src="/assets/doctor/template_blocks.js?v=55" defer></script>
+    <script src="/assets/doctor/paper_marks.js?v=55" defer></script>
+    <script src="/assets/doctor/prescription_paper.js?v=55" defer></script>
+    <script src="/assets/doctor/todays_opd.js?v=55" defer></script>
+    <script src="/assets/doctor/print.js?v=55" defer></script>
+    <script src="/assets/doctor/rule_files.js?v=55" defer></script>
+    <script src="/assets/doctor/diagnosis_rank.js?v=55" defer></script>
+    <script src="/assets/doctor/history.js?v=55" defer></script>
+    <script src="/assets/doctor/diagnosis.js?v=55" defer></script>
+    <script src="/assets/doctor/paper_sheet.js?v=55" defer></script>
+    <script src="/assets/doctor/intake.js?v=55" defer></script>
+    <script src="/assets/doctor/workspace.js?v=55" defer></script>
+    <script src="/assets/auth/api.js?v=55" defer></script>
+    <script src="/assets/auth/session.js?v=55" defer></script>
+    <script src="/assets/auth/menu.js?v=55" defer></script>
+    <script src="/assets/auth/portal.js?v=55" defer></script>
+  </body>
+</html>

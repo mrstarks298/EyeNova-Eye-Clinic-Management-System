@@ -1,0 +1,38 @@
+/* Earlier visits, in the same side panel place as "Possible diagnosis". */
+#auth-portal #history-list {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 12px 14px;
+}
+#auth-portal #history-list details {
+  border-bottom: 1px solid #cfd8dc;
+}
+#auth-portal #history-list summary {
+  padding: 10px 0;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+#auth-portal #history-list h4 {
+  margin: 10px 0 2px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #2e7d32;
+}
+#auth-portal #history-list p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#auth-portal .history-actions {
+  display: flex;
+  gap: 6px;
+}
+#auth-portal .history-actions button {
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 12px;
+}

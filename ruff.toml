@@ -1,0 +1,6 @@
+# Python layout rules. Run: .venv/bin/ruff format backend tests
+line-length = 100
+extend-exclude = [".backups", "resources", "lld_documnet"]
+
+[format]
+quote-style = "preserve"

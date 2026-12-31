@@ -1,0 +1,212 @@
+/* The items of the notes template (Chief complaints, VA, Rx and so on). Each item is one block
+   that can stand anywhere on the paper. The same blocks are used for typing, printing and the
+   paper setup preview. */
+#auth-portal .tf {
+  font-weight: 700;
+  color: #000;
+  line-height: 1.4;
+}
+#auth-portal .b {
+  container-type: inline-size;
+  overflow: hidden;
+}
+#auth-portal .b[hidden] {
+  display: none;
+}
+#auth-portal .b-in {
+  display: flex;
+  gap: 0.5em;
+  height: 100%;
+}
+#auth-portal .b-title {
+  flex: 0 0 24%;
+}
+#auth-portal .b-tall {
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid #000;
+}
+#auth-portal .b-tall .b-title {
+  flex: none;
+}
+#auth-portal .b-name {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+#auth-portal .b-wide {
+  flex: 1;
+}
+/* The titles of Anterior segment and Fundus line up with the other titles. */
+#auth-portal .b-in:has(.b-wide) .b-name {
+  flex: 0 0 24%;
+}
+#auth-portal .b-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 1.4em;
+  margin: 0;
+  font: inherit;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#auth-portal .b-line > .b-field,
+#auth-portal .b-wide .b-field {
+  border-bottom: 1px dotted #999;
+}
+#auth-portal .b-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  min-width: 0;
+}
+#auth-portal .b-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35em;
+}
+#auth-portal .b-pick,
+#auth-portal .b-num {
+  min-width: 2.6em;
+  min-height: 1.4em;
+  margin: 0;
+  font: inherit;
+  font-weight: 400;
+}
+#auth-portal .b-pick {
+  width: 5em;
+}
+#auth-portal .b-pr {
+  width: 6.8em;
+}
+#auth-portal .b-num {
+  width: 3.2em;
+  border-bottom: 1px dotted #999;
+}
+/* A narrow block puts its title above the line. */
+@container (max-width: 32em) {
+  #auth-portal .b-line {
+    flex-direction: column;
+    gap: 0;
+  }
+  #auth-portal .b-line .b-title {
+    flex: none;
+  }
+  #auth-portal .b-pick {
+    width: 4.2em;
+  }
+  #auth-portal .b-pr {
+    width: 5.4em;
+  }
+}
+/* Boxes to type in take the size of the block's text. */
+#auth-portal .tf input,
+#auth-portal .tf select,
+#auth-portal .tf textarea {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0 2px;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+}
+#auth-portal .tf .b-field textarea {
+  flex: 1;
+  border: 0;
+  resize: none;
+}
+#auth-portal .tf .b-num input {
+  border: 0;
+}
+/* Ruled lines, like a notebook, only in the box being typed in. They are never printed. */
+#auth-portal #intake-form textarea:focus {
+  line-height: 1.5;
+  background-color: #fffdf2;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.5em - 1px),
+    #9fb8c4 calc(1.5em - 1px),
+    #9fb8c4 1.5em
+  );
+  background-attachment: local;
+}
+
+/* ---------- Intake: on the paper each block stands at its own place ---------- */
+#auth-portal #intake-form .b {
+  margin-bottom: 0.6em;
+}
+#auth-portal #intake-form[data-paper] .b,
+#auth-portal #print-area .b,
+#auth-portal .paper-box .b {
+  position: absolute;
+  margin: 0;
+}
+/* The text is a fixed part of the sheet's width (13px on a full A4 width of 794px), so
+   the blocks look the same when the side panels make the sheet narrower. */
+#auth-portal #intake-form[data-paper] {
+  container-type: inline-size;
+}
+#auth-portal #intake-form[data-paper] :is(.tf, .paper-spot) {
+  font-size: 1.64cqw;
+}
+#auth-portal #intake-form[data-paper] .b-loose {
+  display: none;
+}
+
+/* ---------- Paper setup: a block is a box that can be dragged ---------- */
+#auth-portal .paper-box .b {
+  inset: 0;
+  padding: 1px 3px;
+  font-size: 12px;
+  pointer-events: none;
+}
+#auth-portal .paper-box[data-item] {
+  border: 1px dashed #0f8b8d;
+  background: rgba(15, 139, 141, 0.06);
+}
+#auth-portal .paper-box[data-item][data-selected] {
+  border: 2px solid #0b3a5b;
+  background: rgba(255, 214, 90, 0.25);
+}
+/* The list shows only what was removed. */
+#auth-portal .paper-removed button[data-placed] {
+  display: none;
+}
+#auth-portal .paper-removed:has(button:not([data-placed])) .hint {
+  display: none;
+}
+
+/* ---------- Paper setup: the ready templates ---------- */
+#auth-portal .paper-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 200px));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#auth-portal .paper-templates button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+}
+#auth-portal .paper-templates button:hover,
+#auth-portal .paper-templates button[data-chosen] {
+  border-color: var(--teal);
+}
+#auth-portal .paper-templates img {
+  width: 100%;
+  border: 1px solid var(--line);
+}
+#auth-portal .paper-templates span {
+  font-size: 12px;
+  color: var(--muted);
+}
