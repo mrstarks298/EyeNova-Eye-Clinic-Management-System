@@ -101,6 +101,8 @@ class BackendStartupTests(unittest.TestCase):
                             '/api/visits/patients/{patient_id}/context',
                             '/api/visits/queue',
                             '/api/doctor/queue/{queue_id}/status',
+                            '/api/dispensing',
+                            '/api/dispensing/patients/{patient_id}',
                         },
                     )
                     request = urllib.request.Request(

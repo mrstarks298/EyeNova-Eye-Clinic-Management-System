@@ -10,15 +10,23 @@
     patients: 'Search patients',
     visit: 'Add to today’s queue',
     account: 'My account',
+    dispense: 'Dispense medicine',
   };
+  // These screens are opened for one patient, so a refresh cannot return to them.
+  const needsPatient = (section) => ['visit', 'dispense'].includes(section);
   // Shows the selected panel and updates the title.
   function render() {
-    const shown = { dashboard: 'dashboard', account: 'account', visit: 'visits' }[selected];
+    const shown = {
+      dashboard: 'dashboard',
+      account: 'account',
+      visit: 'visits',
+      dispense: 'dispense',
+    }[selected];
     document.querySelectorAll('[data-staff-section]').forEach((panel) => {
       panel.hidden = panel.dataset.staffSection !== (shown || 'patients');
     });
     // The address remembers the screen, so that a refresh returns to it.
-    if (selected !== 'visit') window.history.replaceState(null, '', `#${selected}`);
+    if (!needsPatient(selected)) window.history.replaceState(null, '', `#${selected}`);
     // Highlights the open screen in the sidebar.
     document.querySelectorAll('.side-item[data-staff-nav]').forEach((button) => {
       button.toggleAttribute('data-open', button.dataset.staffNav === selected);
@@ -54,14 +62,14 @@
   // Functions other scripts may call.
   window.EyeNovaStaffWorkspace = {
     select,
-    // Used by portal.js after a refresh. "Create visit" needs a patient, so not that one.
+    // Used by portal.js after a refresh.
     restore(section) {
-      if (section !== 'visit') select(section, false);
+      if (!needsPatient(section)) select(section, false);
     },
     // Called by patient_form.js when it shows search, register or edit.
     setPatientView(view) {
       patientView = ['create', 'edit'].includes(view) ? view : 'search';
-      if (!['dashboard', 'account', 'visit'].includes(selected))
+      if (!['dashboard', 'account', 'visit', 'dispense'].includes(selected))
         selected = patientView === 'create' ? 'register' : 'patients';
       render();
     },

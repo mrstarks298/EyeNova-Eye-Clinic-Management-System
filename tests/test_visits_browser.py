@@ -36,6 +36,7 @@ try:
         page = browser.new_page(viewport={'width': 1440, 'height': 1000})
         errors = []
         posts = []
+        given = []
         visits = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         account = {
@@ -71,6 +72,23 @@ try:
             assert req.headers['authorization'] == 'Bearer mock-token'
             if path == '/api/patients':
                 return route.fulfill(json={'patients': [person], 'page': 0, 'has_more': False})
+            if path.startswith('/api/dispensing'):
+                if req.method == 'POST':
+                    given.append(body)
+                    return route.fulfill(status=201, json={'dispensed': len(body['items'])})
+                done = {'quantity': 2, 'dispensed_at': '2026-12-31T10:00:00+05:30', 'by': 'Test Staff'}
+                lines = [
+                    {'medicine': 'Ed. Alpha', 'dose': 'BD', 'given': done if given else None},
+                    {'medicine': 'Ed. Beta', 'dose': '', 'given': None},
+                ]
+                history = [done | {'medicine': 'Ed. Alpha', 'dose': 'BD'}] if given else []
+                return route.fulfill(
+                    json={
+                        'patient': {'name': 'Priya Sharma', 'patient_number': 'P-EXISTING'},
+                        'prescriptions': [{'visit_id': 'visit1', 'visit_date': day, 'lines': lines}],
+                        'history': history,
+                    }
+                )
             assert path.startswith('/api/visits'), path
             if mode['forbidden']:
                 return route.fulfill(status=403, json={'detail': 'Access changed'})
@@ -237,6 +255,36 @@ try:
         page.locator('#visit-form').wait_for()
         page.locator('#btn_create_visit').click()
         rows.get_by_text('Waiting', exact=True).wait_for()
+        # Dispense medicine: from a search result, tick a line and give a quantity.
+        search()
+        page.get_by_role('button', name='Dispense', exact=True).click()
+        page.locator('#dispense-patient').filter(has_text='P-EXISTING').wait_for()
+        page.locator('#btn_dispense').click()
+        page.get_by_text('Tick the medicines being given.').wait_for()
+        page.get_by_role('checkbox', name='Give Ed. Alpha').check()
+        page.locator('#btn_dispense').click()
+        page.get_by_text('Enter the quantity for Ed. Alpha.').wait_for()
+        page.get_by_role('spinbutton', name='Quantity of Ed. Alpha').fill('2')
+        page.locator('#btn_dispense').click()
+        page.get_by_text('Dispensed 1 medicine.').wait_for()
+        assert given == [
+            {'visit_id': 'visit1', 'items': [{'medicine': 'Ed. Alpha', 'dose': 'BD', 'quantity': 2}]}
+        ]
+        page.get_by_text('Dispensed 31-12-2026 by Test Staff').wait_for()
+        assert page.locator('#dispense-history tr').count() == 1
+        assert page.get_by_role('checkbox', name='Give Ed. Alpha').is_disabled()
+        page.screenshot(path=os.environ.get('DISPENSE_SHOT', '/tmp/eyenova-visits/dispense.png'), full_page=True)
+        page.locator('#btn_dispense_back').click()
+        assert page.locator('#dispense-rows tr').count() == 0
+        # After the doctor completes, the queue row offers Dispense, and Back returns to the queue.
+        visits[0]['queue_entry']['status'] = visits[0]['visit']['status'] = 'completed'
+        page.locator('#btn_staff_dashboard').click()
+        page.locator('#home-rows').get_by_role('button', name='Dispense').click()
+        page.locator('#dispense-patient').filter(has_text='P-EXISTING').wait_for()
+        page.locator('#btn_dispense_back').click()
+        assert page.locator('#staff-dashboard').is_visible()
+        visits[0]['queue_entry']['status'] = 'waiting'
+        visits[0]['visit']['status'] = 'registered'
         page.set_viewport_size({'width': 390, 'height': 844})
         nav('account')
         page.locator('#btn_staff_dashboard').click()

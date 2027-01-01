@@ -185,7 +185,7 @@ try:
                                            'adv': [], 'review': ''}]}
                 rule_files.append({'id': 'file-2', 'kind': 'rx', 'version': 2, 'file_name': 'RX.xlsx',
                                    'is_current': True})
-                route.fulfill(status=201, json={'version': 2})
+                route.fulfill(status=201, json={'version': 2, 'added': 1, 'skipped': ['Dry Eye']})
             elif path == '/api/doctor/rule-files':
                 route.fulfill(json={'files': rule_files, 'current': rule_rows})
             elif path.startswith('/api/clinic/paper-formats') and path.endswith('/image'):
@@ -281,6 +281,9 @@ try:
         page.get_by_role('cell', name='Ram Singh').wait_for()
         assert page.locator('#doctor-opd [data-opd=total]').inner_text() == '1'
         assert page.locator('#doctor-opd [data-opd=follow_up]').inner_text() == '1'
+        # The list reads itself again on returning to the tab, without any click.
+        with page.expect_request('**/api/doctor/todays-opd'):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         assert page.get_by_role('cell', name='10:15').count() == 1
         # The prescription sheet: open the patient, click phrases, type and save.
         # The doctor calls the patient, then marks the visit completed.
@@ -530,7 +533,7 @@ try:
         navigate('settings')
         card = page.locator('[data-rule-file=rx]')
         card.get_by_text('In use: the built-in starter file').wait_for()
-        card.get_by_text('Add or change one entry').click()
+        card.locator('summary', has_text='Add or change one entry').click()
         card.locator('[name=diagnosis]').fill('Dry Eye Syndrome')
         card.locator('[name=medicines]').fill('Ed. My Own Drop')
         card.get_by_role('button', name='Save entry').click()
@@ -606,7 +609,7 @@ try:
                 const blob = await new Promise((done) => canvas.toBlob(done, type));
                 const data = new DataTransfer();
                 data.items.add(new File([type === 'image/png' ? blob : 'text'], name, { type }));
-                document.querySelector('.paper-drop').dispatchEvent(
+                document.querySelector('#paper-form .drop-box').dispatchEvent(
                   new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
             }""",
                 [name, kind],

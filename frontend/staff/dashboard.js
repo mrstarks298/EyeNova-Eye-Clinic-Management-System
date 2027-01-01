@@ -46,6 +46,15 @@
     return td;
   }
 
+  function dispenseButton(patient) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ghost';
+    button.textContent = 'Dispense';
+    button.addEventListener('click', () => window.EyeNovaDispense.openForPatient(patient.id));
+    return button;
+  }
+
   // One patient: queue number, name with ID below it, type and status.
   function row({ queue_entry: entry, visit, patient }) {
     const name = cell(
@@ -56,6 +65,9 @@
     const number = document.createElement('small');
     number.textContent = patient.patient_number;
     name.append(number);
+    const status = cell('status', 'Status', STATUS[entry.status], entry.status);
+    // The doctor has finished: the medicines can be given straight from here.
+    if (entry.status === 'completed') status.append(dispenseButton(patient));
     const line = document.createElement('tr');
     line.dataset.status = entry.status;
     line.toggleAttribute('data-marked', entry.queue_number === marked);
@@ -63,7 +75,7 @@
       cell('queue_number', 'No.', entry.queue_number),
       name,
       cell('visit_type', 'Type', TYPES[visit.visit_type], visit.visit_type),
-      cell('status', 'Status', STATUS[entry.status], entry.status),
+      status,
     );
     return line;
   }

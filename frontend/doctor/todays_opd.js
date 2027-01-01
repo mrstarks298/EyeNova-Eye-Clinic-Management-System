@@ -119,11 +119,11 @@
   async function load() {
     if (!api) return;
     const version = session;
-    clear();
-    message('opd-message');
+    // The list on screen stays until the new one has arrived, so that it does not flicker.
     try {
       const data = await api('/api/doctor/todays-opd');
       if (version !== session) return;
+      message('opd-message');
       showCounts(data);
       $('opd-date').textContent = data.date;
       $('opd-rows').replaceChildren(...data.patients.map(row));
@@ -134,6 +134,10 @@
     }
   }
 
+  // Read again every half minute while the list is in sight, and on returning to the tab.
+  const inSight = () => !document.hidden && !$('doctor-dashboard').hidden;
+  setInterval(() => inSight() && load(), 30_000);
+  document.addEventListener('visibilitychange', () => inSight() && load());
   // Read again when the doctor returns to the dashboard or presses Refresh.
   $('btn_doctor_dashboard').addEventListener('click', load);
   $('btn_refresh_opd').addEventListener('click', load);

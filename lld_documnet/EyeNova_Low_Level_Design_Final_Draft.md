@@ -1,12 +1,12 @@
 # EyeNova — Low Level Design Document
 
-Version 1.5 · 31 December 2026
+Version 1.6 · 31 December 2026
 
 ## 1. Introduction
 
 This Low Level Design documents the current EyeNova multi-tenant clinic SaaS: clinic/doctor registration, shared authentication, doctor-managed staff accounts, clinic logos, staff patient registration/search/correction, visit creation and daily queue management. It provides use cases, screens and controls, validations, four-layer mappings, API contracts, database structures, E2E/error flows, deployment prerequisites and verification evidence. Planned clinical catalogue, prescription, stock, dispensing and billing designs are explicitly labelled as unimplemented.
 
-Document status: Version 1.5. Updated: 31 December 2026. Document author: Saurabh Agrahari. History is on the last page.
+Document status: Version 1.6. Updated: 31 December 2026. Document author: Saurabh Agrahari. History is on the last page.
 
 ### 1.1 Current system and deployment status
 
@@ -395,7 +395,7 @@ Maximum stored text is 349,551 ASCII bytes including the data URL prefix (roughl
 
 ### 5.5 Diagnosis File, Rx File and Quick Phrases (files built; phrase lists planned)
 
-The doctor manages two Excel files in Clinic settings. Until a clinic uploads its own, the built-in starter files of the source design are used. Each change is a new version; earlier versions can be downloaded or used again.
+The doctor manages two Excel files in Clinic settings. Until a clinic uploads its own, the built-in starter files of the source design are used. An upload adds only the rows that are not yet in the clinic's file (names compared ignoring capital letters) and reports the skipped ones; an existing row is changed with Add or change one entry. Each change is a new version; earlier versions can be downloaded or used again.
 
 | Use case | Value |
 | --- | --- |
@@ -408,7 +408,7 @@ The doctor manages two Excel files in Clinic settings. Until a clinic uploads it
 Download the file in use -> edit -> upload .xlsx
   or Add or change one entry on screen (written into the file in use)
   -> server checks sheets and rows -> errors listed by sheet and row, nothing changed
-  -> or new version saved and in use -> the diagnosis panel uses it at once
+  -> or only the new rows added to the clinic's file (the others listed as skipped), saved as a new version -> the diagnosis panel uses it at once
 ```
 
 Rules and error paths: .xlsx only, up to 2 MB; a diagnosis file uploaded as the Rx file, or the other way round, is refused; text typed on screen never becomes an Excel formula; going back to the built-in file is always possible.
@@ -877,30 +877,25 @@ These changes are needed in the built screens and APIs. CH-01 to CH-07, CH-14 an
 
 Accounts stay in Supabase Auth and records in PostgreSQL with clinic isolation.
 
-### 5.19 Dispense Medicine (Planned)
+### 5.19 Dispense Medicine (Built)
 
 | Use case | Value |
 | --- | --- |
 | ID | UC-DSP-001 |
 | Actor | Staff |
-| Preconditions | A saved prescription exists. |
+| Preconditions | A prescription with text in the Rx box is saved (SQL 022 applied). |
 | Postconditions | Given medicines recorded with quantity, time and staff member. |
 
 ```text
-Staff selects patient -> chooses prescription -> ticks medicines -> enters quantity
-  -> Dispense -> item marked with date, time and staff name -> history shown
+Search patients -> Dispense -> choose the prescription (by date) -> tick medicines
+  -> enter quantity -> Dispense -> line marked with date and staff name -> history shown
 ```
 
-Rules and error paths: at least one item; quantity a whole number of 1 or more; an item already dispensed cannot be given again from the same line; no prescription shows a message; a repeated request must not record twice.
+Rules: each line of the Rx box is one medicine, with the dosage after a dash; bullet and Review lines are left out. At least one medicine; quantity 1 to 9999; a prescription line is given once; the ticked lines are saved together or not at all. Staff receive the Rx box only, not the doctor's other notes. No stock is kept.
 
-| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
-| --- | --- | --- | --- |
-| Medicine checkbox and ctrl_quantity | Quantity required for each ticked line | Tick and type | None until save |
-| btn_dispense | Staff of own clinic | POST dispensing | clinic_dispensings |
+API: GET /api/dispensing/patients/{patient_id}; POST /api/dispensing {visit_id, items: [{medicine, dose, quantity}]}.
 
-Planned API: GET /api/dispensing/patients/{patient_id}; POST /api/dispensing {prescription_id,lines,request_id}.
-
-Data: medicines are recorded as text (typed or uploaded); no stock is kept.
+![Figure 22: Staff: Dispense medicine (test data)](screenshots/dispense.png)
 
 ### 5.20 Billing and Receipt (Planned)
 
@@ -1266,6 +1261,22 @@ Patient and bill numbers that restart each day. Primary key: tenant_id, counter_
 | counter_date | DATE NOT NULL | Asia/Kolkata date |
 | last_number | INTEGER NOT NULL | Increased inside the same transaction as the record |
 
+#### clinic_dispensings
+
+Medicines given from a saved prescription (SQL 022).
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| tenant_id | UUID NOT NULL | FK saas_tenants.id; owning clinic |
+| visit_id | UUID NOT NULL | FK (tenant_id,visit_id) -> clinic_visits |
+| medicine | TEXT NOT NULL | As written in the Rx box |
+| dose | TEXT NOT NULL | Dosage after the dash, or empty |
+| quantity | INTEGER NOT NULL | 1 to 9999 |
+| dispensed_at | TIMESTAMPTZ | Time given |
+| dispensed_by_user_id | UUID NOT NULL | FK auth_users.id |
+| Once per line | UNIQUE(tenant_id,visit_id,medicine,dose) | Cannot be recorded twice |
+
 #### Database functions
 
 | Function | Used for | Who may run it |
@@ -1277,6 +1288,7 @@ Patient and bill numbers that restart each day. Primary key: tenant_id, counter_
 | clinic_open_consultation, clinic_save_consultation | Read and save prescription notes | Doctor |
 | clinic_previous_consultations | Earlier visits of a patient (SQL 019) | Doctor |
 | clinic_add_paper_format, clinic_use_paper_format | Paper versions | Backend only |
+| clinic_dispensing_record, clinic_dispense | Prescriptions to dispense; record what was given (SQL 022) | Staff |
 | clinic_add_rule_file, clinic_use_rule_file | Diagnosis and Rx file versions | Backend only |
 
 ### 7.2 Planned Clinical Catalogue, Prescription, Dispensing and Billing Tables
@@ -1425,24 +1437,6 @@ Individual prescribed medicines.
 Example: PI001 / PR001 / M001 / quantity 2.
 
 Connection: prescription_id -> clinic_prescriptions.id; medicine_id -> clinic_medicines.id.
-
-#### clinic_dispensings
-
-Actual supply events, including partial supplies.
-
-| Column | Data type | Purpose / constraint |
-| --- | --- | --- |
-| id | UUID | PK |
-| tenant_id | UUID | Required FK -> saas_tenants.id; owning clinic |
-| medicine_name | VARCHAR(200) | Required; medicine as typed or uploaded |
-| prescription_item_id | UUID | FK -> clinic_prescription_items.id |
-| quantity_dispensed | INTEGER | Positive supplied quantity |
-| dispensed_at | TIMESTAMPTZ | Supply time |
-| dispensed_by | VARCHAR(100) | Planned staff name snapshot |
-
-Example: DS001 / PI001 / quantity 2 / Staff A.
-
-Connection: prescription_item_id -> prescription item -> medicine, prescription, visit and patient.
 
 #### clinic_bills
 
@@ -1683,3 +1677,4 @@ Only important changes are listed.
 | 4 | 1.3 | 30-Dec-26 | Saurabh Agrahari | Built: Patient Intake, prescription paper templates, A4 print |
 | 5 | 1.4 | 31-Dec-26 | Saurabh Agrahari | Built: diagnosis with Rx and Advice, clinic diagnosis and Rx files, earlier visits |
 | 6 | 1.5 | 31-Dec-26 | Saurabh Agrahari | Workflows put in order with screenshots; database section matched to the real database; a patient can come again the same day |
+| 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) |

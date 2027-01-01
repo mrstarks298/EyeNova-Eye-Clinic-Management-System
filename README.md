@@ -32,10 +32,10 @@ Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
 | File | What it explains |
 | --- | --- |
 | `code_guide/EyeNova_Code_Walkthrough.md` | Every workflow with file, function and line |
-| `lld_documnet/EyeNova_Low_Level_Design_Version_1.5.pdf` | Design, screens and database |
+| `lld_documnet/EyeNova_Low_Level_Design_Version_1.6.pdf` | Design, screens and database |
 | `PROGRESS.md` | What is built and what remains |
 | `db/current_functions.sql` | The latest database functions (for reading only) |
 
 ## Not built yet
 
-Dispensing medicine, billing, the daily report and password recovery.
+Billing, the daily report and password recovery.

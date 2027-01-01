@@ -104,22 +104,8 @@
       if (version === session) message('paper-message', error.message);
     }
   });
-  // A file can also be dragged from the computer and dropped anywhere on this card's form.
-  // (A label being dragged carries no file, so marks.js still handles it.)
-  const carriesFile = (event) => event.dataTransfer.types.includes('Files');
-  const dropZone = document.querySelector('.paper-drop');
-  for (const name of ['dragover', 'dragleave', 'drop']) {
-    $('paper-form').addEventListener(name, (event) => {
-      if (name === 'dragleave') return dropZone.removeAttribute('data-over');
-      if (!carriesFile(event)) return;
-      // Without this the browser would leave the page and open the picture.
-      event.preventDefault();
-      dropZone.toggleAttribute('data-over', name === 'dragover');
-      if (name !== 'drop') return;
-      $('ctrl_paper_file').files = event.dataTransfer.files;
-      $('ctrl_paper_file').dispatchEvent(new Event('change'));
-    });
-  }
+  // The paper can also be dropped anywhere on this card's form.
+  window.EyeNovaUI.fileDrop($('paper-form'), $('ctrl_paper_file'));
 
   // A ready template in one click. Clicking it again brings the original back.
   async function useTemplate(name) {

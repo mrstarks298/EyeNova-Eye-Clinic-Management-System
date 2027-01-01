@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <title>Doctor dashboard · EyeNova</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/assets/auth/portal.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=55" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/intake.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/history.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=55" />
-    <link rel="stylesheet" href="/assets/doctor/print.css?v=55" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=60" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/intake.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/history.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=60" />
+    <link rel="stylesheet" href="/assets/doctor/print.css?v=60" />
   </head>
   <body class="en-auth" data-portal-role="doctor">
     <div id="auth-portal">
@@ -867,7 +867,7 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                         ><span>Complaints and a large Rx first, for quick visits</span>
                       </button>
                     </div>
-                    <div class="paper-drop">
+                    <div class="drop-box">
                       <label for="ctrl_paper_file"
                         >Drag and drop your paper here, or choose the file (JPG or PNG, up to 8
                         MB)</label
@@ -1001,12 +1001,17 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
               >
                 <div class="card-body">
                   <h2>Diagnosis file</h2>
-                  <p class="subtitle">Symptoms and their possible diagnoses (Excel).</p>
+                  <p class="subtitle">Symptoms and their possible diagnoses (Excel). An upload adds only new rows; to change one, use Add or change one entry.</p>
                   <p data-part="in-use"></p>
                   <div class="rule-actions">
                     <button type="button" class="ghost" data-part="download">Download</button>
-                    <label class="rule-upload"
-                      >Upload new file<input type="file" accept=".xlsx" data-part="upload"
+                  </div>
+                  <div class="drop-box">
+                    <label
+                      >Drag and drop your Excel file here, or choose it<input
+                        type="file"
+                        accept=".xlsx"
+                        data-part="upload"
                     /></label>
                   </div>
                   <div aria-live="polite" class="notice" hidden id="dx-file-message"></div>
@@ -1058,12 +1063,17 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
               >
                 <div class="card-body">
                   <h2>Medicine (Rx) file</h2>
-                  <p class="subtitle">Medicines and advice for each diagnosis (Excel).</p>
+                  <p class="subtitle">Medicines and advice for each diagnosis (Excel). An upload adds only new rows; to change one, use Add or change one entry.</p>
                   <p data-part="in-use"></p>
                   <div class="rule-actions">
                     <button type="button" class="ghost" data-part="download">Download</button>
-                    <label class="rule-upload"
-                      >Upload new file<input type="file" accept=".xlsx" data-part="upload"
+                  </div>
+                  <div class="drop-box">
+                    <label
+                      >Drag and drop your Excel file here, or choose it<input
+                        type="file"
+                        accept=".xlsx"
+                        data-part="upload"
                     /></label>
                   </div>
                   <div aria-live="polite" class="notice" hidden id="rx-file-message"></div>
@@ -1117,8 +1127,8 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                     id="clinic-logo-form"
                     method="post"
                   >
-                    <div>
-                      <label for="ctrl_logo_base64">Choose a logo</label
+                    <div class="drop-box">
+                      <label for="ctrl_logo_base64">Drag and drop your logo here, or choose it</label
                       ><input
                         accept="image/png,image/jpeg,image/webp"
                         aria-describedby="clinic-logo-hint"
@@ -1152,27 +1162,27 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
         <div id="print-area"><div class="tf"></div></div>
       </div>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=55" defer></script>
-    <script src="/assets/auth/ui.js?v=55" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/setup/blank_area.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/setup/snap.js?v=55"></script>
-    <script src="/assets/doctor/paper/paper.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/template_blocks.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/setup/marks.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/setup/setup.js?v=55" defer></script>
-    <script src="/assets/doctor/todays_opd.js?v=55" defer></script>
-    <script src="/assets/doctor/print.js?v=55" defer></script>
-    <script src="/assets/doctor/rule_files.js?v=55" defer></script>
-    <script src="/assets/doctor/diagnosis_rank.js?v=55" defer></script>
-    <script src="/assets/doctor/history.js?v=55" defer></script>
-    <script src="/assets/doctor/diagnosis.js?v=55" defer></script>
-    <script src="/assets/doctor/paper/paper_sheet.js?v=55" defer></script>
-    <script src="/assets/doctor/intake.js?v=55" defer></script>
-    <script src="/assets/doctor/workspace.js?v=55" defer></script>
-    <script src="/assets/auth/api.js?v=55" defer></script>
-    <script src="/assets/auth/session.js?v=55" defer></script>
-    <script src="/assets/auth/menu.js?v=55" defer></script>
-    <script src="/assets/auth/portal.js?v=55" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=60" defer></script>
+    <script src="/assets/auth/ui.js?v=60" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/setup/blank_area.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/setup/snap.js?v=60"></script>
+    <script src="/assets/doctor/paper/paper.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/template_blocks.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/setup/marks.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/setup/setup.js?v=60" defer></script>
+    <script src="/assets/doctor/todays_opd.js?v=60" defer></script>
+    <script src="/assets/doctor/print.js?v=60" defer></script>
+    <script src="/assets/doctor/rule_files.js?v=60" defer></script>
+    <script src="/assets/doctor/diagnosis_rank.js?v=60" defer></script>
+    <script src="/assets/doctor/history.js?v=60" defer></script>
+    <script src="/assets/doctor/diagnosis.js?v=60" defer></script>
+    <script src="/assets/doctor/paper/paper_sheet.js?v=60" defer></script>
+    <script src="/assets/doctor/intake.js?v=60" defer></script>
+    <script src="/assets/doctor/workspace.js?v=60" defer></script>
+    <script src="/assets/auth/api.js?v=60" defer></script>
+    <script src="/assets/auth/session.js?v=60" defer></script>
+    <script src="/assets/auth/menu.js?v=60" defer></script>
+    <script src="/assets/auth/portal.js?v=60" defer></script>
   </body>
 </html>

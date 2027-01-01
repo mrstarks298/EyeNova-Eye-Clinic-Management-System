@@ -91,7 +91,7 @@ def data_rows(rows):
 
 
 def read_rx(name, rows):
-    result, errors, seen = [], [], {}
+    result, errors, seen = [], [], set()
     for number, row in data_rows(rows):
         diagnosis, rx, advice = cell(row, 0), lines_of(cell(row, 1)), lines_of(cell(row, 2))
         review = cell(row, 3)
@@ -106,18 +106,14 @@ def read_rx(name, rows):
         if not (rx or advice or review):
             continue
         if key_of(diagnosis) in seen:
-            errors.append(
-                f'{where}: "{diagnosis}" is already in row {seen[key_of(diagnosis)]}. '
-                'Keep one row for each diagnosis.'
-            )
             continue
-        seen[key_of(diagnosis)] = number
+        seen.add(key_of(diagnosis))
         result.append({'dx': diagnosis, 'rx': rx, 'adv': advice, 'review': review})
     return {'rx': result}, errors
 
 
 def read_symptoms(rows, errors):
-    complaints, result, seen = {}, [], {}
+    complaints, result, seen = {}, [], set()
     for number, row in data_rows(rows):
         symptom, when = cell(row, 0), cell(row, 1)
         names, also = split_names(cell(row, 2)), cell(row, 3)
@@ -130,12 +126,8 @@ def read_symptoms(rows, errors):
             continue
         key = (key_of(symptom), key_of(when))
         if key in seen:
-            errors.append(
-                f'{where}: "{symptom}" with "{when}" is already in row {seen[key]}. '
-                'Put all its ailments in one row.'
-            )
             continue
-        seen[key] = number
+        seen.add(key)
         result.append({'sym': symptom, 'when': when, 'dx': without_repeats(names)})
         complaint = complaints.setdefault(key_of(symptom), {'name': symptom, 'syn': []})
         if also:
@@ -144,7 +136,7 @@ def read_symptoms(rows, errors):
 
 
 def read_factors(rows, errors):
-    result, seen = [], {}
+    result, seen = [], set()
     for number, row in data_rows(rows):
         name, words = cell(row, 0), cell(row, 1)
         names, add = split_names(cell(row, 2)), cell(row, 3).upper()
@@ -161,9 +153,8 @@ def read_factors(rows, errors):
                 f'{where} ({name}): the last column must be Y, N or empty (found "{cell(row, 3)}").'
             )
         if key_of(name) in seen:
-            errors.append(f'{where}: "{name}" is already in row {seen[key_of(name)]}.')
             continue
-        seen[key_of(name)] = number
+        seen.add(key_of(name))
         result.append(
             {'name': name, 'kw': words, 'dx': without_repeats(names), 'add': int(add == 'Y')}
         )
@@ -244,3 +235,47 @@ def set_symptom_entry(data, symptom, when, diagnoses, also):
         return next(n for n in names if 'symptom' in n.lower())
 
     return change_workbook(data, symptom_sheet, [symptom, when], [symptom, when, diagnoses, also])
+
+
+# ---------- Uploading: only the rows that are new are added ----------
+# For each kind of file: a word in the sheet's name, and how many first columns name a row.
+ROW_NAMES = {'rx': [('rx|treatment|medicine', 1)], 'dx': [('symptom', 2), ('illness', 1)]}
+
+
+def sheet_named(names, words):
+    return next(name for name in names if re.search(words, name, re.I))
+
+
+# Adds the uploaded rows to the clinic's file (current; None on the first upload).
+# A row whose name is already there, ignoring capital letters, is skipped.
+# Returns the new workbook, how many rows were added and the names that were skipped.
+def add_new_rows(current, uploaded, kind):
+    source = read_sheets(uploaded)
+    book = openpyxl.load_workbook(io.BytesIO(current or uploaded))
+    added, skipped = 0, []
+    for words, columns in ROW_NAMES[kind]:
+        target = book[sheet_named(book.sheetnames, words)]
+        if current is None:
+            # The first upload keeps its own layout; its rows are written again without repeats.
+            target.delete_rows(2, target.max_row)
+        present, last = set(), 1
+        for row in target.iter_rows(min_row=2):
+            values = [text_of(c.value) for c in row]
+            if any(values):
+                last = row[0].row
+                # An Rx row with only a name has no medicines yet, so it does not count.
+                if kind != 'rx' or any(values[1:4]):
+                    present.add(tuple(key_of(cell(values, i)) for i in range(columns)))
+        for _, row in data_rows(source[sheet_named(source, words)]):
+            if kind == 'rx' and not any(row[1:4]):
+                continue
+            key = tuple(key_of(cell(row, i)) for i in range(columns))
+            if key in present:
+                skipped.append(' · '.join(value for value in row[:columns] if value))
+                continue
+            present.add(key)
+            last, added = last + 1, added + 1
+            write_row(target, last, [cell(row, i) for i in range(4)])
+    result = io.BytesIO()
+    book.save(result)
+    return result.getvalue(), added, skipped

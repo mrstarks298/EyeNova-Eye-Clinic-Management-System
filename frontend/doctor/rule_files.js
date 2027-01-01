@@ -115,7 +115,7 @@
     });
   }
 
-  // Choosing a file uploads it; a wrong file is refused with the rows to correct.
+  // Choosing a file adds its new rows; a wrong file is refused with the rows to correct.
   async function upload(kind, input) {
     const file = input.files[0];
     input.value = '';
@@ -127,15 +127,24 @@
         file_name: file.name.slice(-200),
         file_base64: await readAsBase64(file),
       };
-      const { version } = await api(PATH, { method: 'POST', body });
+      const { version, added, skipped } = await api(PATH, { method: 'POST', body });
       await changed();
-      toast(`Uploaded and in use now: version ${version}.`);
+      toast(`Added ${added} new rows. In use now: version ${version}.`);
+      // The skipped names stay on the card, so that they can be read.
+      if (skipped.length)
+        message(
+          `${kind}-file-message`,
+          `Already in your file, so not added (${skipped.length}): ${skipped.join(', ')}`,
+          'success',
+        );
     });
   }
 
   for (const kind of ['dx', 'rx']) {
     const input = part(kind, 'upload');
     input.addEventListener('change', () => upload(kind, input));
+    // A file dropped anywhere on this file's card is uploaded.
+    window.EyeNovaUI.fileDrop(input.closest('.card'), input);
   }
 
   // ---------- One entry typed on screen ----------

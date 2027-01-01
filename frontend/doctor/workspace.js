@@ -95,6 +95,9 @@
     }
   }
 
+  // The logo can be dropped on its form; Save logo then uploads it.
+  window.EyeNovaUI.fileDrop($('clinic-logo-form'), $('ctrl_logo_base64'));
+
   // Save logo: checks the file and uploads it.
   $('clinic-logo-form').addEventListener('submit', async (event) => {
     event.preventDefault();

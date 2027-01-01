@@ -12,6 +12,7 @@ from ..consultations import routes as consultations
 from ..staff import routes as staff
 from ..registration import routes as registration
 from ..core import supabase_client as db
+from ..dispensing import routes as dispensing
 from ..patients import routes as patients
 from ..prescription_paper import routes as prescription_paper
 from ..rule_files import routes as rule_files
@@ -29,6 +30,7 @@ app.include_router(doctor_routes.router)
 app.include_router(consultations.router)
 app.include_router(prescription_paper.router)
 app.include_router(rule_files.router)
+app.include_router(dispensing.router)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 AUTH_ASSETS = PROJECT_ROOT / "frontend" / "auth"

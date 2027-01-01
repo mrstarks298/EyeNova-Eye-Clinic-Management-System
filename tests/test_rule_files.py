@@ -1,17 +1,25 @@
 """Diagnosis and Rx files: reading, typed entries and the doctor-only API. No Supabase."""
 
 import base64
+import io
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
+import openpyxl
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.core.dependencies import get_current_user
 from backend.rule_files import routes
-from backend.rule_files.excel import NotExcel, read_rules, set_rx_entry, set_symptom_entry
+from backend.rule_files.excel import (
+    NotExcel,
+    add_new_rows,
+    read_rules,
+    set_rx_entry,
+    set_symptom_entry,
+)
 
 FILES = Path(__file__).resolve().parents[1] / 'frontend' / 'doctor' / 'files'
 DX, RX = (FILES / 'DDX.xlsx').read_bytes(), (FILES / 'RX.xlsx').read_bytes()
@@ -34,15 +42,44 @@ class Workbooks(unittest.TestCase):
         added = set_rx_entry(RX, 'Dry Eye Syndrome', 'Ed. One\nEd. Two', '=not a formula', '')
         _, rules, errors = read_rules(added)
         row = next(r for r in rules['rx'] if r['dx'] == 'Dry Eye Syndrome')
-        self.assertEqual((errors, row['rx'], row['adv']), ([], ['Ed. One', 'Ed. Two'], ['=not a formula']))
+        self.assertEqual(
+            (errors, row['rx'], row['adv']), ([], ['Ed. One', 'Ed. Two'], ['=not a formula'])
+        )
         _, rules, errors = read_rules(set_rx_entry(added, 'dry eye syndrome', 'Ed. Three', '', ''))
         rows = [r for r in rules['rx'] if r['dx'].lower() == 'dry eye syndrome']
         self.assertEqual((errors, len(rows), rows[0]['rx']), ([], 1, ['Ed. Three']))
 
     def test_a_typed_symptom(self):
-        _, rules, errors = read_rules(set_symptom_entry(DX, 'Glare', '', 'Cataract, Dry Eye', 'dazzle'))
+        _, rules, errors = read_rules(
+            set_symptom_entry(DX, 'Glare', '', 'Cataract, Dry Eye', 'dazzle')
+        )
         self.assertEqual(errors, [])
         self.assertIn({'sym': 'Glare', 'when': '', 'dx': ['Cataract', 'Dry Eye']}, rules['rows'])
+
+    def test_upload_adds_only_new_rows(self):
+        own = set_rx_entry(RX, 'Own Disease', 'Ed. Mine', '', '')
+        # The second file has every old diagnosis, one of them in other capitals, and one new one.
+        other = set_rx_entry(RX, 'Another Disease', 'Ed. New', '', '')
+        merged, added, skipped = add_new_rows(own, other, 'rx')
+        _, rules, errors = read_rules(merged)
+        self.assertEqual((added, len(skipped), errors, len(rules['rx'])), (1, 13, [], 15))
+        again = add_new_rows(merged, set_rx_entry(RX, 'OWN  DISEASE', 'Ed. Changed', '', ''), 'rx')
+        self.assertEqual(again[1], 0)
+        row = next(r for r in read_rules(again[0])[1]['rx'] if r['dx'] == 'Own Disease')
+        self.assertEqual(row['rx'], ['Ed. Mine'])
+
+    def test_first_upload_skips_repeats_inside_the_file(self):
+        book = openpyxl.load_workbook(io.BytesIO(RX))
+        sheet = book['Diagnosis to Rx']
+        name = sheet.cell(2, 1).value
+        sheet.append([name.upper(), 'Ed. Repeated'])
+        written = io.BytesIO()
+        book.save(written)
+        merged, added, skipped = add_new_rows(None, written.getvalue(), 'rx')
+        self.assertEqual(
+            (added, skipped, len(read_rules(merged)[1]['rx'])), (13, [name.upper()], 13)
+        )
+        self.assertEqual(add_new_rows(None, DX, 'dx')[2], [])
 
     def test_not_a_workbook(self):
         with self.assertRaises(NotExcel):

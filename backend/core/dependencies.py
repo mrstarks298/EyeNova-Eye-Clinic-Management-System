@@ -144,7 +144,7 @@ def get_current_user(
 def get_staff_context(current_user=Depends(get_current_user), credentials=Depends(bearer_scheme)):
     """A verified staff identity plus a fresh client that keeps RLS effective."""
     if current_user['role'] != 'staff':
-        raise HTTPException(403, 'Only clinic staff can manage visits and the queue.')
+        raise HTTPException(403, 'Only clinic staff can do this.')
     client = db.user_client(credentials.credentials)
     return {'client': client, 'tenant_id': current_user['clinic']['id']}
 

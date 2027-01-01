@@ -18,6 +18,7 @@
     window.EyeNovaDoctorWorkspace?.closeSession();
     window.EyeNovaStaffAccount?.closeSession();
     window.EyeNovaStaffDashboard?.closeSession();
+    window.EyeNovaDispense?.closeSession();
     logo.cancel();
     logo.show(null);
     session.end(text, kind);
@@ -28,7 +29,9 @@
     try {
       return await window.EyeNovaApi.request(path, { ...options, token: saved.token });
     } catch (error) {
-      const clinicData = path.startsWith('/api/patients') || path.startsWith('/api/visits');
+      const clinicData = ['/api/patients', '/api/visits', '/api/dispensing'].some((start) =>
+        path.startsWith(start),
+      );
       if (error.status === 401) signOut('Your session ended. Please sign in again.');
       else if (error.status === 403 && clinicData)
         signOut('Your clinic access changed. Please sign in again.', 'error');
@@ -58,6 +61,7 @@
     window.EyeNovaPatients?.openSession(api);
     window.EyeNovaVisits?.openSession(api);
     window.EyeNovaStaffDashboard?.openSession(api);
+    window.EyeNovaDispense?.openSession(api);
   }
 
   // Checks the account with the backend before anything is shown.

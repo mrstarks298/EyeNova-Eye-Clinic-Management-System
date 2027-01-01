@@ -194,9 +194,10 @@ Sign in button
 |---|---|---|---|
 | 1 | Doctor uploads an Excel file | upload | {{frontend/doctor/rule_files.js::async function upload}} |
 | 2 | Server reads the sheets and refuses wrong rows | read_rules | {{backend/rule_files/excel.py::def read_rules}} |
-| 3 | A correct file becomes a new version | save_version | {{backend/rule_files/routes.py::def save_version}} |
-| 4 | Or the doctor types one entry on screen | add_entry | {{backend/rule_files/routes.py::def add_entry}} |
-| 5 | The entry is written into the Excel file itself | change_workbook | {{backend/rule_files/excel.py::def change_workbook}} |
+| 3 | Only rows that are not in the clinic's file yet are added; the rest are listed as skipped | add_new_rows | {{backend/rule_files/excel.py::def add_new_rows}} |
+| 4 | The result is saved as a new version | save_version | {{backend/rule_files/routes.py::def save_version}} |
+| 5 | Or the doctor types one entry on screen | add_entry | {{backend/rule_files/routes.py::def add_entry}} |
+| 6 | The entry is written into the Excel file itself | change_workbook | {{backend/rule_files/excel.py::def change_workbook}} |
 
 ## 7. Workflow 4: Doctor creates a staff account
 
@@ -250,6 +251,7 @@ Staff sign in at /staff/login (same steps as Workflow 2).
 | 4 | It reads again every 30 seconds | REFRESH_EVERY | {{frontend/staff/dashboard.js::setInterval}} |
 | 5 | "Find" decides whether the text is a phone, Aadhaar digits, number or name | searchBy | {{frontend/staff/dashboard.js::function searchBy}} |
 | 6 | My account shows the staff member's details | show | {{frontend/staff/account.js::function show(account)}} |
+| 7 | A completed row has a Dispense button | dispenseButton | {{frontend/staff/dashboard.js::function dispenseButton}} |
 
 ## 9. Workflow 6: Staff registers a patient
 
@@ -390,6 +392,7 @@ Doctor presses Call / Complete / Cancel
 | 6 | Call, Complete, Cancel | change | {{frontend/doctor/todays_opd.js::async function change}} |
 | 7 | Server passes the change on | change_status | {{backend/visits/doctor_routes.py::def change_status}} |
 | 8 | Database allows only valid changes and only for the doctor | clinic_set_queue_status | {{db/migrations/015_doctor_queue_actions.sql::FUNCTION public.clinic_set_queue_status}} |
+| 9 | The list reads itself again every 30 seconds and on returning to the tab | inSight | {{frontend/doctor/todays_opd.js::const inSight}} |
 
 Status moves: Waiting -> With doctor -> Completed. Waiting or With doctor can be Cancelled, and With doctor can go back to Waiting.
 
@@ -489,7 +492,35 @@ The system only suggests. The doctor decides.
 | 4 | The browser's print window opens | print | {{frontend/doctor/print.js::async function print(}} |
 | 5 | Log out clears patient data from the screen and forgets the token | signOut | {{frontend/auth/portal.js::function signOut}} |
 
-## 17. Database
+## 17. Workflow 14: Staff dispenses medicine
+
+```text
+Dispense button on a search result
+ → GET /api/dispensing/patients/{id}
+    → call clinic_dispensing_record(...)   Rx box only, not the doctor's other notes
+    → medicine_lines()  splits the Rx text into medicines
+ → staff ticks medicines and types quantities
+ → POST /api/dispensing
+    → call clinic_dispense(...)
+       → medicine written on the prescription?
+       → insert clinic_dispensings (all ticked lines, or none)
+```
+
+*Dispense medicine*
+
+![Dispense medicine](../lld_documnet/screenshots/dispense.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Staff opens a patient's prescription | openForPatient | {{frontend/staff/dispense.js::openForPatient(id)}} |
+| 2 | Server reads the prescriptions and history | patient_record | {{backend/dispensing/routes.py::def patient_record}} |
+| 3 | The Rx text is split into medicine and dosage | medicine_lines | {{backend/dispensing/rx_lines.py::def medicine_lines}} |
+| 4 | Database returns only this clinic's records | clinic_dispensing_record | {{db/migrations/022_dispense_medicine.sql::FUNCTION public.clinic_dispensing_record}} |
+| 5 | Ticked lines and quantities are checked on screen | tickedItems | {{frontend/staff/dispense.js::function tickedItems}} |
+| 6 | Route passes them on | dispense | {{backend/dispensing/routes.py::def dispense}} |
+| 7 | Database saves them, once for each prescription line | clinic_dispense | {{db/migrations/022_dispense_medicine.sql::FUNCTION public.clinic_dispense(}} |
+
+## 18. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
@@ -503,6 +534,7 @@ The system only suggests. The doctor decides.
 | clinic_paper_formats | Versions of the prescription paper and item positions | {{db/migrations/010_prescription_paper.sql::CREATE TABLE}} |
 | clinic_consultations | The prescription notes of a visit | {{db/migrations/012_prescription_notes.sql::CREATE TABLE}} |
 | clinic_rule_files | Versions of the diagnosis and Rx files | {{db/migrations/018_rule_files.sql::CREATE TABLE}} |
+| clinic_dispensings | Medicines given from a prescription, by whom and when | {{db/migrations/022_dispense_medicine.sql::CREATE TABLE}} |
 
 ```mermaid
 erDiagram
@@ -512,6 +544,7 @@ erDiagram
   clinic_patients ||--o{ clinic_visits : makes
   clinic_visits ||--|| clinic_queue_entries : waits
   clinic_visits ||--o| clinic_consultations : notes
+  clinic_visits ||--o{ clinic_dispensings : given
   saas_tenants ||--o{ clinic_paper_formats : owns
   saas_tenants ||--o{ clinic_rule_files : owns
   saas_tenants ||--o{ clinic_daily_counters : counts
@@ -525,7 +558,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 18. Showing it in debug mode
+## 19. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -544,7 +577,7 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 19. Every file in one line
+## 20. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -576,6 +609,8 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/staff/workspace.js, dashboard.js, account.js | Staff menu, today's queue, my account |
 | frontend/patients/patient_search.js, patient_form.js | Search; register and edit |
 | frontend/visits/visits.js | Add to queue |
+| frontend/staff/dispense.js | Dispense medicine screen |
+| backend/dispensing/routes.py, rx_lines.py, schemas.py | Prescriptions for dispensing, and what was given |
 | frontend/doctor/workspace.js | Doctor menu, staff accounts, logo |
 | frontend/doctor/todays_opd.js | Doctor's list with Call, Complete, Cancel |
 | frontend/doctor/intake.js | The prescription sheet: open, type, save |
@@ -587,10 +622,10 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/print.js | A4 print and PDF |
 | frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
-| db/migrations/001 to 021 | Database changes, run in order |
+| db/migrations/001 to 022 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 20. Read the code in this order
+## 21. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -598,7 +633,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 21. A small exercise before the demonstration
+## 22. A small exercise before the demonstration
 
 Use a made-up patient.
 

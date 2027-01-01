@@ -28,6 +28,8 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Prescription paper upload (doctor) | Empty area found; versions saved |
 | Separate login and dashboard pages; refresh stays signed in for that tab | |
 | Dashboard and top bar in the source file's design | Sidebar for navigation; dashboards show today's counts and list |
+| Dispense medicine: tick, quantity, history; opened from a searched patient or a completed row of the queue | Run SQL 022 |
+| Doctor's list refreshes every 30 seconds | No SQL needed |
 | Clinic logo | Kept; asked at registration, shown on login pages (remembered on that computer) |
 
 ## 2. To build, in order
@@ -37,7 +39,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 6. Second printed page for long prescriptions
 7. Phrase list Excel files
 8. Patient history for any patient, not only one in today's queue
-9. Dispense medicine, billing, daily report
+9. Billing, daily report
 10. Rx dose bar, typing suggestions, font and size, phone layout, voice
 11. Later: forgot password, remote doctor and photo check
 

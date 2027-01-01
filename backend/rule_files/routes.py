@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..core import supabase_client as db
 from ..core.dependencies import get_current_user, require_clinic_doctor
-from .excel import NotExcel, read_rules, set_rx_entry, set_symptom_entry
+from .excel import NotExcel, add_new_rows, read_rules, set_rx_entry, set_symptom_entry
 
 router = APIRouter(prefix='/api/doctor/rule-files', tags=['Diagnosis and Rx files'])
 
@@ -119,11 +119,24 @@ def check(upload):
     return data, rules
 
 
-# POST: a correct file becomes a new version and is used at once.
+# POST: the new rows of a correct file are added to the clinic's file, as a new version.
 @router.post('', status_code=201)
 def upload_file(body: Upload, clinic: dict = Depends(doctor_clinic)):
-    data, rules = check(body)
-    return save_version(clinic, body.kind, body.file_name, data, rules)
+    data, _ = check(body)
+    own = own_file(clinic, body.kind)
+    try:
+        merged, added, skipped = add_new_rows(own and own[1], data, body.kind)
+        _, rules, errors = read_rules(merged)
+    except Exception:
+        raise HTTPException(422, 'The new rows could not be added to your file.') from None
+    if errors:
+        raise HTTPException(422, '\n'.join(errors[:SHOWN_ERRORS]))
+    if not added:
+        raise HTTPException(409, 'Nothing new: every row of this file is already in your file.')
+    if len(merged) > MOST_FILE_BYTES:
+        raise HTTPException(413, 'Your file would become larger than 2 MB.')
+    saved = save_version(clinic, body.kind, body.file_name, merged, rules)
+    return saved | {'added': added, 'skipped': skipped}
 
 
 # Stores a checked workbook as the new version in use.
@@ -143,16 +156,19 @@ def save_version(clinic, kind, file_name, data, rules):
     return {'version': version}
 
 
-# The workbook in use: the clinic's own, or else the starter file.
-def file_in_use(clinic, kind):
+# The clinic's own workbook in use as (name, bytes), or None while it uses the starter file.
+def own_file(clinic, kind):
     try:
         columns = query(clinic, 'file_name,file_base64').eq('kind', kind)
         rows = columns.eq('is_current', True).limit(1).execute().data
     except Exception as exc:
         raise storage_error(exc) from None
-    if rows:
-        return rows[0]['file_name'], base64.b64decode(rows[0]['file_base64'])
-    return FILE_NAMES[kind], (BUILT_IN / FILE_NAMES[kind]).read_bytes()
+    return (rows[0]['file_name'], base64.b64decode(rows[0]['file_base64'])) if rows else None
+
+
+# The workbook in use: the clinic's own, or else the starter file.
+def file_in_use(clinic, kind):
+    return own_file(clinic, kind) or (FILE_NAMES[kind], (BUILT_IN / FILE_NAMES[kind]).read_bytes())
 
 
 # Writes one typed entry into the workbook in use and saves it as a new version.

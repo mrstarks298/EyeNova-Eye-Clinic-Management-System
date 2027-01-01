@@ -146,17 +146,6 @@
 #auth-portal .paper-group button[data-selected]::after {
   color: #fff;
 }
-/* Where a picture of the paper can be dropped. */
-#auth-portal .paper-drop {
-  padding: 18px;
-  border: 2px dashed #9bb4bf;
-  border-radius: 12px;
-  background: #f7fbfc;
-}
-#auth-portal .paper-drop[data-over] {
-  border-color: var(--teal);
-  background: #e3f0f3;
-}
 /* Until a paper is on screen there is nothing to move, add back or explain. */
 #auth-portal #paper-form:has(#paper-preview[hidden]) :is(.paper-board, .paper-steps) {
   display: none;

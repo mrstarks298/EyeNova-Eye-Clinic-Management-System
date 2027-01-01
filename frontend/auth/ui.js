@@ -65,5 +65,22 @@
     });
   });
 
-  window.EyeNovaUI = { $, message, toast, busy, resetForm };
+  // Lets a file from the computer be dropped on `area`, the same as choosing it in `input`.
+  // Anything else that is dragged, such as a label on the paper, is left alone.
+  function fileDrop(area, input) {
+    for (const name of ['dragover', 'dragleave', 'drop']) {
+      area.addEventListener(name, (event) => {
+        if (name === 'dragleave') return area.removeAttribute('data-drop-over');
+        if (!event.dataTransfer.types.includes('Files')) return;
+        // Without this the browser would leave the page and open the file.
+        event.preventDefault();
+        area.toggleAttribute('data-drop-over', name === 'dragover');
+        if (name !== 'drop') return;
+        input.files = event.dataTransfer.files;
+        input.dispatchEvent(new Event('change'));
+      });
+    }
+  }
+
+  window.EyeNovaUI = { $, message, toast, busy, resetForm, fileDrop };
 })();

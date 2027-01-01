@@ -93,6 +93,83 @@ BEGIN
  RETURN public.clinic_visit_result(v.id,true);
 END $$;
 
+-- ===== clinic_dispense  (from migrations/022_dispense_medicine.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_dispense(p_tenant_id UUID, p_visit_id UUID, p_items JSONB)
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  prescription TEXT;
+  item JSONB;
+BEGIN
+  IF NOT public.clinic_can_manage_visits(p_tenant_id) THEN
+    RAISE EXCEPTION 'Staff access denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT c.rx INTO prescription
+    FROM public.clinic_consultations c
+    JOIN public.clinic_visits v ON v.tenant_id = c.tenant_id AND v.id = c.visit_id
+    WHERE c.tenant_id = p_tenant_id AND c.visit_id = p_visit_id AND v.status <> 'cancelled';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Prescription not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
+    RAISE EXCEPTION 'Choose the medicines' USING ERRCODE = '22023';
+  END IF;
+  FOR item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+    -- Only what the doctor wrote in the Rx box can be given.
+    IF coalesce(btrim(item->>'medicine'), '') = '' OR position(item->>'medicine' IN prescription) = 0 THEN
+      RAISE EXCEPTION 'This medicine is not on the prescription' USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.clinic_dispensings(tenant_id, visit_id, medicine, dose, quantity, dispensed_by_user_id)
+    VALUES (p_tenant_id, p_visit_id, item->>'medicine', coalesce(item->>'dose', ''),
+            (item->>'quantity')::int, auth.uid());
+  END LOOP;
+  RETURN jsonb_array_length(p_items);
+END $$;
+
+-- ===== clinic_dispensing_record  (from migrations/022_dispense_medicine.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_dispensing_record(p_tenant_id UUID, p_patient_id UUID)
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  patient JSONB;
+BEGIN
+  IF NOT public.clinic_can_manage_visits(p_tenant_id) THEN
+    RAISE EXCEPTION 'Staff access denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT jsonb_build_object(
+      'patient_number', p.patient_number,
+      'name', btrim(p.first_name || ' ' || coalesce(p.surname, '')))
+    INTO patient FROM public.clinic_patients p
+    WHERE p.tenant_id = p_tenant_id AND p.id = p_patient_id;
+  IF patient IS NULL THEN
+    RAISE EXCEPTION 'Patient not found' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN jsonb_build_object(
+    'patient', patient,
+    'prescriptions', (
+      SELECT coalesce(jsonb_agg(row.item), '[]'::jsonb) FROM (
+        SELECT jsonb_build_object('visit_id', v.id, 'visit_date', v.visit_date, 'rx', c.rx) AS item
+        FROM public.clinic_visits v
+        JOIN public.clinic_consultations c ON c.tenant_id = v.tenant_id AND c.visit_id = v.id
+        WHERE v.tenant_id = p_tenant_id AND v.patient_id = p_patient_id
+          AND v.status <> 'cancelled' AND btrim(c.rx) <> ''
+        ORDER BY v.visit_date DESC, v.created_at DESC
+        LIMIT 20
+      ) AS row),
+    'dispensed', (
+      SELECT coalesce(jsonb_agg(row.item), '[]'::jsonb) FROM (
+        SELECT jsonb_build_object(
+          'visit_id', d.visit_id, 'medicine', d.medicine, 'dose', d.dose, 'quantity', d.quantity,
+          'dispensed_at', d.dispensed_at, 'by', u.full_name) AS item
+        FROM public.clinic_dispensings d
+        JOIN public.clinic_visits v ON v.tenant_id = d.tenant_id AND v.id = d.visit_id
+        JOIN public.auth_users u ON u.id = d.dispensed_by_user_id
+        WHERE d.tenant_id = p_tenant_id AND v.patient_id = p_patient_id
+        ORDER BY d.dispensed_at DESC
+        LIMIT 200
+      ) AS row));
+END $$;
+
 -- ===== clinic_is_doctor  (from migrations/012_prescription_notes.sql) =====
 CREATE OR REPLACE FUNCTION public.clinic_is_doctor(p_tenant_id UUID)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
