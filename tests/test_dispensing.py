@@ -69,6 +69,16 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn('rx', data['prescriptions'][0])
         self.assertEqual(self.db.rpc.call_args.args[1]['p_tenant_id'], CLINIC)
 
+    def test_visit_history_of_own_clinic(self):
+        query = self.db.table.return_value
+        for name in ('select', 'eq', 'neq', 'order', 'limit'):
+            getattr(query, name).return_value = query
+        query.execute.return_value.data = [{'id': VISIT, 'visit_date': '2026-12-31'}]
+        self.answer({'patient': {}, 'prescriptions': [], 'dispensed': []})
+        data = self.client.get(f'/api/visits/patients/{PATIENT}/history').json()
+        self.assertEqual((data['visits'][0]['id'], data['prescriptions']), (VISIT, []))
+        query.eq.assert_any_call('tenant_id', CLINIC)
+
     def test_dispense_sends_own_clinic(self):
         self.answer(1)
         response = self.client.post('/api/dispensing', json={'visit_id': VISIT, 'items': [ITEM]})

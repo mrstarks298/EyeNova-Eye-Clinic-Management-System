@@ -1,5 +1,6 @@
 """Staff visit creation and today's queue. Atomic writes live in narrow SQL RPCs."""
 
+from datetime import date
 from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -125,16 +126,17 @@ def create_visit(body: VisitCreate, response: Response, context=Depends(get_staf
         raise storage_error(exc) from None
 
 
-# GET /api/visits/queue: today's queue of this clinic, 25 per page.
+# GET /api/visits/queue: one day's queue of this clinic (today if none is given), 25 per page.
 @router.get('/queue')
 def today_queue(
     response: Response,
     status: Literal['all', 'waiting', 'called', 'completed', 'cancelled'] = 'all',
     page: int = Query(default=0, ge=0, le=400),
+    day: date | None = None,
     context=Depends(get_staff_context),
 ):
     response.headers['Cache-Control'] = 'no-store'
-    day = clinic_today().isoformat()
+    day = (day or clinic_today()).isoformat()
     fields = (
         QUEUE_FIELDS
         + ',clinic_visits!inner('

@@ -126,13 +126,27 @@ with tempfile.TemporaryDirectory(prefix='eyenova-patients-db-') as directory:
         execute(MORE['012_prescription_notes.sql'])
         execute(MORE['015_doctor_queue_actions.sql'])
         execute(MORE['015_doctor_queue_actions.sql'])
-        entry = actor(DOC, f"SELECT queue_id||' '||queue_version FROM public.clinic_todays_opd('{A}');")
+        entry = actor(
+            DOC, f"SELECT queue_id||' '||queue_version FROM public.clinic_todays_opd('{A}');"
+        )
         queue_id, version = entry.split()
         change = "SELECT public.clinic_set_queue_status('{}','{}','{}',{});"
         actor(SA, change.format(A, queue_id, 'called', version), False)
         actor(DOC, change.format(A, queue_id, 'called', version))
         actor(DOC, change.format(A, queue_id, 'completed', int(version) + 1))
         assert actor(DOC, opd) == '1:Asha Sharma:new:completed'
+        # 023: the list of any day; without a day it is still today's.
+        day_wise = (
+            Path(__file__).resolve().parents[1] / 'db/migrations/023_day_wise_list.sql'
+        ).read_text()
+        execute(day_wise)
+        execute(day_wise)
+        assert actor(DOC, opd) == '1:Asha Sharma:new:completed'
+        today = "(now() AT TIME ZONE 'Asia/Kolkata')::date"
+        on = "SELECT count(*) FROM public.clinic_todays_opd('{}',{});"
+        assert actor(DOC, on.format(A, today)) == '1'
+        assert actor(DOC, on.format(A, today + ' - 1')) == '0'
+        actor(SA, on.format(A, today), False)
         execute("UPDATE public.clinic_queue_entries SET status='cancelled';")
         assert actor(DOC, opd) == ''
         print(

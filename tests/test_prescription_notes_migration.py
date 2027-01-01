@@ -154,7 +154,11 @@ with tempfile.TemporaryDirectory(prefix='eyenova-patients-db-') as directory:
         execute(MORE['014_near_vision_pd_lens.sql'])
         actor(DOC, f"SELECT public.clinic_save_consultation('{A}','{visit}','{near}',2);")
         saved = json.loads(actor(DOC, open_it))['notes']
-        assert (saved['near_od_sph'], saved['pd_near'], saved['lens_type']) == ('+2.00', '60', 'Bifocal')
+        assert (saved['near_od_sph'], saved['pd_near'], saved['lens_type']) == (
+            '+2.00',
+            '60',
+            'Bifocal',
+        )
         # 019: earlier visits of the same patient, for the doctor only.
         execute(MORE['019_previous_visits.sql'])
         execute(MORE['019_previous_visits.sql'])
@@ -176,8 +180,14 @@ with tempfile.TemporaryDirectory(prefix='eyenova-patients-db-') as directory:
         actor(SA, earlier_of, False)
         actor(DOC, f"SELECT public.clinic_previous_consultations('{B}','{visit}');", False)
         # 020: removes the unused columns, but never while one of them holds a value.
-        execute('CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean);')
-        for name in ('010_prescription_paper.sql', '013_paper_field_positions.sql', '016_paper_layout.sql'):
+        execute(
+            'CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean);'
+        )
+        for name in (
+            '010_prescription_paper.sql',
+            '013_paper_field_positions.sql',
+            '016_paper_layout.sql',
+        ):
             execute(MORE[name])
         execute(MORE['020_remove_unused_columns.sql'], False)  # near vision was saved above
         cleared = ', '.join(f"{n}=''" for n in ('near_od_sph', 'pd_near', 'lens_type'))
@@ -206,11 +216,16 @@ with tempfile.TemporaryDirectory(prefix='eyenova-patients-db-') as directory:
         execute(f"UPDATE public.clinic_visits SET status='completed' WHERE id='{visit}';")
         patient = execute(f"SELECT patient_id FROM public.clinic_visits WHERE id='{visit}';")
         later = json.loads(
-            actor(SA, f"SELECT public.clinic_create_visit('{A}','{patient}','follow_up',gen_random_uuid());")
+            actor(
+                SA,
+                f"SELECT public.clinic_create_visit('{A}','{patient}','follow_up',gen_random_uuid());",
+            )
         )
         assert later['created']
         history = json.loads(
-            actor(DOC, f"SELECT public.clinic_previous_consultations('{A}','{later['visit']['id']}');")
+            actor(
+                DOC, f"SELECT public.clinic_previous_consultations('{A}','{later['visit']['id']}');"
+            )
         )
         assert history[0]['notes']['rx'] == 'Still saves', history
         print(

@@ -4,15 +4,16 @@
     <meta charset="utf-8" />
     <title>Doctor dashboard · EyeNova</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/assets/auth/portal.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=60" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/intake.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/history.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=60" />
-    <link rel="stylesheet" href="/assets/doctor/print.css?v=60" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=65" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=65" />
+    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/intake.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/history.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=65" />
+    <link rel="stylesheet" href="/assets/doctor/print.css?v=65" />
   </head>
   <body class="en-auth" data-portal-role="doctor">
     <div id="auth-portal">
@@ -571,7 +572,9 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                 <div class="today-list card" id="doctor-opd">
                   <div class="card-body">
                     <div class="card-heading">
-                      <h2>Patient list <small id="opd-date"></small></h2>
+                      <h2>Patient list</h2>
+                      <input type="date" id="ctrl_opd_day" class="day-picker" aria-label="Day" />
+                    <button type="button" class="ghost" id="btn_opd_today" hidden>Today</button>
                       <button type="button" class="ghost" id="btn_refresh_opd">Refresh</button>
                     </div>
                     <div class="today-body">
@@ -1162,27 +1165,28 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
         <div id="print-area"><div class="tf"></div></div>
       </div>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=60" defer></script>
-    <script src="/assets/auth/ui.js?v=60" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/setup/blank_area.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/setup/snap.js?v=60"></script>
-    <script src="/assets/doctor/paper/paper.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/template_blocks.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/setup/marks.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/setup/setup.js?v=60" defer></script>
-    <script src="/assets/doctor/todays_opd.js?v=60" defer></script>
-    <script src="/assets/doctor/print.js?v=60" defer></script>
-    <script src="/assets/doctor/rule_files.js?v=60" defer></script>
-    <script src="/assets/doctor/diagnosis_rank.js?v=60" defer></script>
-    <script src="/assets/doctor/history.js?v=60" defer></script>
-    <script src="/assets/doctor/diagnosis.js?v=60" defer></script>
-    <script src="/assets/doctor/paper/paper_sheet.js?v=60" defer></script>
-    <script src="/assets/doctor/intake.js?v=60" defer></script>
-    <script src="/assets/doctor/workspace.js?v=60" defer></script>
-    <script src="/assets/auth/api.js?v=60" defer></script>
-    <script src="/assets/auth/session.js?v=60" defer></script>
-    <script src="/assets/auth/menu.js?v=60" defer></script>
-    <script src="/assets/auth/portal.js?v=60" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=65" defer></script>
+    <script src="/assets/auth/ui.js?v=65" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/setup/blank_area.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/setup/snap.js?v=65"></script>
+    <script src="/assets/doctor/paper/paper.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/template_blocks.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/setup/marks.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/setup/setup.js?v=65" defer></script>
+    <script src="/assets/doctor/todays_opd.js?v=65" defer></script>
+    <script src="/assets/doctor/print.js?v=65" defer></script>
+    <script src="/assets/doctor/rule_files.js?v=65" defer></script>
+    <script src="/assets/doctor/diagnosis_rank.js?v=65" defer></script>
+    <script src="/assets/auth/visit_tiles.js?v=65" defer></script>
+    <script src="/assets/doctor/history.js?v=65" defer></script>
+    <script src="/assets/doctor/diagnosis.js?v=65" defer></script>
+    <script src="/assets/doctor/paper/paper_sheet.js?v=65" defer></script>
+    <script src="/assets/doctor/intake.js?v=65" defer></script>
+    <script src="/assets/doctor/workspace.js?v=65" defer></script>
+    <script src="/assets/auth/api.js?v=65" defer></script>
+    <script src="/assets/auth/session.js?v=65" defer></script>
+    <script src="/assets/auth/menu.js?v=65" defer></script>
+    <script src="/assets/auth/portal.js?v=65" defer></script>
   </body>
 </html>

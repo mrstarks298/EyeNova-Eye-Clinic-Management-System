@@ -610,3 +610,14 @@
   min-height: 0;
   font-size: 12px;
 }
+/* The date above a patient list. */
+#auth-portal .day-picker {
+  width: auto;
+  min-height: 0;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid #ccdde4;
+  border-radius: 8px;
+  background: white;
+  color: var(--navy);
+}

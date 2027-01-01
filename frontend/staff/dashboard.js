@@ -2,7 +2,7 @@
 // Staff home, "Today's queue": who is waiting, in what order. It updates by itself.
 // The HTML is in staff_dashboard.html.
 (() => {
-  const { $, message } = window.EyeNovaUI;
+  const { $, message, dayPicker } = window.EyeNovaUI;
   const TYPES = { new: 'New', follow_up: 'Follow-up' };
   const STATUS = {
     waiting: 'Waiting',
@@ -21,17 +21,18 @@
     filter = 'all',
     // Queue number to point out, for a few seconds after a patient is added.
     marked = null;
+  // The day on screen: today unless another one is picked.
+  const picker = dayPicker($('ctrl_home_day'), $('btn_home_today'), () => load());
 
   async function readQueue() {
     const all = [];
-    let date = '';
+    const day = picker.chosen();
     for (let page = 0; page < MOST_PAGES; page++) {
-      const result = await api(`/api/visits/queue?status=all&page=${page}`);
+      const result = await api(`/api/visits/queue?status=all&page=${page}${day ? `&day=${day}` : ''}`);
       all.push(...result.queue);
-      date = result.queue_date;
       if (!result.has_more) break;
     }
-    return { date, all };
+    return all;
   }
 
   function cell(field, label, text, colour) {
@@ -46,12 +47,13 @@
     return td;
   }
 
-  function dispenseButton(patient) {
+  // A small button in a completed patient's row.
+  function rowButton(label, onClick) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ghost';
-    button.textContent = 'Dispense';
-    button.addEventListener('click', () => window.EyeNovaDispense.openForPatient(patient.id));
+    button.textContent = label;
+    button.addEventListener('click', onClick);
     return button;
   }
 
@@ -66,8 +68,12 @@
     number.textContent = patient.patient_number;
     name.append(number);
     const status = cell('status', 'Status', STATUS[entry.status], entry.status);
-    // The doctor has finished: the medicines can be given straight from here.
-    if (entry.status === 'completed') status.append(dispenseButton(patient));
+    // The doctor has finished: medicines and the bill can be done straight from here.
+    if (entry.status === 'completed')
+      status.append(
+        rowButton('Dispense', () => window.EyeNovaDispense.openForPatient(patient.id)),
+        rowButton('Bill', () => window.EyeNovaBilling.openForPatient(patient.id)),
+      );
     const line = document.createElement('tr');
     line.dataset.status = entry.status;
     line.toggleAttribute('data-marked', entry.queue_number === marked);
@@ -98,18 +104,21 @@
     $('home-rows').querySelector('[data-marked]')?.scrollIntoView({ block: 'nearest' });
     $('home-empty').hidden = shown.length !== 0;
     $('home-empty').textContent =
-      filter === 'all' ? 'No patients yet today.' : 'No patients here now.';
+      filter !== 'all'
+        ? 'No patients here now.'
+        : picker.chosen()
+          ? 'No patients on this day.'
+          : 'No patients yet today.';
   }
 
   async function load() {
     if (!api) return;
     const current = ++session;
     try {
-      const { date, all } = await readQueue();
+      const all = await readQueue();
       if (current !== session) return;
       message('home-message');
       patients = all;
-      $('home-date').textContent = date.split('-').reverse().join('-');
       show();
     } catch (error) {
       if (current === session) message('home-message', error.message);
@@ -120,7 +129,7 @@
     patients = [];
     filter = 'all';
     $('home-rows').replaceChildren();
-    $('home-date').textContent = '';
+    picker.reset();
     $('home-table').hidden = true;
     $('home-empty').hidden = true;
     document.querySelectorAll('[data-filter] b').forEach((count) => (count.textContent = '–'));
@@ -164,6 +173,8 @@
   // Points out one patient's row the next time the queue is shown.
   function highlight(number) {
     marked = number;
+    // A newly added patient is in today's list.
+    picker.reset();
     filter = 'all';
     setTimeout(() => {
       marked = null;

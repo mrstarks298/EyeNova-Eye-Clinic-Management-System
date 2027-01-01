@@ -1,0 +1,5 @@
+/* Earlier visits under the patient's details. The date squares are styled in auth/theme.css. */
+#patient-visits {
+  margin-top: 1.5rem;
+  border-top: 1px solid #cfd8dc;
+}

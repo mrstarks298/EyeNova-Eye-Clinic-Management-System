@@ -19,6 +19,7 @@
     window.EyeNovaStaffAccount?.closeSession();
     window.EyeNovaStaffDashboard?.closeSession();
     window.EyeNovaDispense?.closeSession();
+    window.EyeNovaBilling?.closeSession();
     logo.cancel();
     logo.show(null);
     session.end(text, kind);
@@ -29,7 +30,7 @@
     try {
       return await window.EyeNovaApi.request(path, { ...options, token: saved.token });
     } catch (error) {
-      const clinicData = ['/api/patients', '/api/visits', '/api/dispensing'].some((start) =>
+      const clinicData = ['/api/patients', '/api/visits', '/api/dispensing', '/api/billing'].some((start) =>
         path.startsWith(start),
       );
       if (error.status === 401) signOut('Your session ended. Please sign in again.');
@@ -62,6 +63,7 @@
     window.EyeNovaVisits?.openSession(api);
     window.EyeNovaStaffDashboard?.openSession(api);
     window.EyeNovaDispense?.openSession(api);
+    window.EyeNovaBilling?.openSession(api);
   }
 
   // Checks the account with the backend before anything is shown.

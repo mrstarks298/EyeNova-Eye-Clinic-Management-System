@@ -62,6 +62,7 @@
         rowButton('View / edit', () => window.EyeNovaPatientForm.edit(patient.id)),
         rowButton('Add to queue', () => window.EyeNovaVisits.openForPatient(patient.id)),
         rowButton('Dispense', () => window.EyeNovaDispense.openForPatient(patient.id)),
+        rowButton('Bill', () => window.EyeNovaBilling.openForPatient(patient.id)),
       );
       row.append(actions);
       $('patient-results').append(row);

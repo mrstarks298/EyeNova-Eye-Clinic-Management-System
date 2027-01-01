@@ -4,15 +4,6 @@
   overflow: auto;
   padding: 4px 12px 14px;
 }
-#auth-portal #history-list details {
-  border-bottom: 1px solid #cfd8dc;
-}
-#auth-portal #history-list summary {
-  padding: 10px 0;
-  font-weight: 700;
-  color: var(--navy);
-  cursor: pointer;
-}
 #auth-portal #history-list h4 {
   margin: 10px 0 2px;
   font-size: 11px;

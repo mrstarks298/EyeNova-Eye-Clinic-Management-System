@@ -251,7 +251,8 @@ Staff sign in at /staff/login (same steps as Workflow 2).
 | 4 | It reads again every 30 seconds | REFRESH_EVERY | {{frontend/staff/dashboard.js::setInterval}} |
 | 5 | "Find" decides whether the text is a phone, Aadhaar digits, number or name | searchBy | {{frontend/staff/dashboard.js::function searchBy}} |
 | 6 | My account shows the staff member's details | show | {{frontend/staff/account.js::function show(account)}} |
-| 7 | A completed row has a Dispense button | dispenseButton | {{frontend/staff/dashboard.js::function dispenseButton}} |
+| 7 | A completed row has Dispense and Bill buttons | rowButton | {{frontend/staff/dashboard.js::function rowButton}} |
+| 8 | The date box shows the list of any earlier day | dayPicker | {{frontend/auth/ui.js::function dayPicker}} |
 
 ## 9. Workflow 6: Staff registers a patient
 
@@ -393,6 +394,7 @@ Doctor presses Call / Complete / Cancel
 | 7 | Server passes the change on | change_status | {{backend/visits/doctor_routes.py::def change_status}} |
 | 8 | Database allows only valid changes and only for the doctor | clinic_set_queue_status | {{db/migrations/015_doctor_queue_actions.sql::FUNCTION public.clinic_set_queue_status}} |
 | 9 | The list reads itself again every 30 seconds and on returning to the tab | inSight | {{frontend/doctor/todays_opd.js::const inSight}} |
+| 10 | The doctor can pick an earlier day: view only (SQL 023) | clinic_todays_opd | {{db/migrations/023_day_wise_list.sql::FUNCTION public.clinic_todays_opd}} |
 
 Status moves: Waiting -> With doctor -> Completed. Waiting or With doctor can be Cancelled, and With doctor can go back to Waiting.
 
@@ -476,7 +478,10 @@ The system only suggests. The doctor decides.
 | 1 | Earlier visits are requested when a patient is opened | load | {{frontend/doctor/history.js::async function load}} |
 | 2 | Server route | previous_visits | {{backend/consultations/routes.py::def previous_visits}} |
 | 3 | Database returns up to 20 earlier visits | clinic_previous_consultations | {{db/migrations/021_more_than_one_visit_a_day.sql::FUNCTION public.clinic_previous_consultations}} |
-| 4 | Old values are copied only into empty boxes | copy | {{frontend/doctor/history.js::function copy(}} |
+| 4 | A date square for each visit; a click shows it | show | {{frontend/auth/visit_tiles.js::function show}} |
+| 5 | Staff see the same squares under View / edit, with medicines only | show | {{frontend/staff/visit_history.js::async function show}} |
+| 6 | Old values are copied only into empty boxes | copy | {{frontend/doctor/history.js::function copy(}} |
+| 7 | Their own address for the staff list | visit_history | {{backend/visits/history.py::def visit_history}} |
 
 ## 16. Workflow 13: Print and log out
 
@@ -520,7 +525,35 @@ Dispense button on a search result
 | 6 | Route passes them on | dispense | {{backend/dispensing/routes.py::def dispense}} |
 | 7 | Database saves them, once for each prescription line | clinic_dispense | {{db/migrations/022_dispense_medicine.sql::FUNCTION public.clinic_dispense(}} |
 
-## 18. Database
+## 18. Workflow 15: Staff bills a patient
+
+```text
+Bill button (search result or completed row)
+ → GET /api/billing/patients/{id}
+    → call clinic_patient_bills(...)   patient, clinic details, earlier bills
+ → staff types consulting, procedure and medicine charges
+ → POST /api/billing
+    → call clinic_create_bill(...)
+       → same request sent twice? return the first bill
+       → next number from clinic_daily_counters
+       → insert clinic_bills
+ → receipt on screen → Print receipt
+```
+
+*Bill patient*
+
+![Bill patient](../lld_documnet/screenshots/bill.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Staff opens a patient's bill | openForPatient | {{frontend/staff/billing.js::openForPatient(id)}} |
+| 2 | Server reads the patient, clinic and earlier bills | patient_bills | {{backend/billing/routes.py::def patient_bills}} |
+| 3 | Amounts are checked on screen and on the server | NewBill | {{backend/billing/schemas.py::class NewBill}} |
+| 4 | Route passes the bill on | create_bill | {{backend/billing/routes.py::def create_bill}} |
+| 5 | Database gives the number of the day and saves | clinic_create_bill | {{db/migrations/024_bill_patient.sql::FUNCTION public.clinic_create_bill}} |
+| 6 | Receipt is drawn and printed | showReceipt | {{frontend/staff/billing.js::function showReceipt}} |
+
+## 19. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
@@ -534,6 +567,7 @@ Dispense button on a search result
 | clinic_paper_formats | Versions of the prescription paper and item positions | {{db/migrations/010_prescription_paper.sql::CREATE TABLE}} |
 | clinic_consultations | The prescription notes of a visit | {{db/migrations/012_prescription_notes.sql::CREATE TABLE}} |
 | clinic_rule_files | Versions of the diagnosis and Rx files | {{db/migrations/018_rule_files.sql::CREATE TABLE}} |
+| clinic_bills | Bills with their three charges | {{db/migrations/024_bill_patient.sql::CREATE TABLE}} |
 | clinic_dispensings | Medicines given from a prescription, by whom and when | {{db/migrations/022_dispense_medicine.sql::CREATE TABLE}} |
 
 ```mermaid
@@ -545,6 +579,7 @@ erDiagram
   clinic_visits ||--|| clinic_queue_entries : waits
   clinic_visits ||--o| clinic_consultations : notes
   clinic_visits ||--o{ clinic_dispensings : given
+  clinic_patients ||--o{ clinic_bills : pays
   saas_tenants ||--o{ clinic_paper_formats : owns
   saas_tenants ||--o{ clinic_rule_files : owns
   saas_tenants ||--o{ clinic_daily_counters : counts
@@ -558,7 +593,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 19. Showing it in debug mode
+## 20. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -577,7 +612,7 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 20. Every file in one line
+## 21. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -610,6 +645,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/patients/patient_search.js, patient_form.js | Search; register and edit |
 | frontend/visits/visits.js | Add to queue |
 | frontend/staff/dispense.js | Dispense medicine screen |
+| frontend/staff/billing.js, backend/billing/ | Bill patient and receipt |
 | backend/dispensing/routes.py, rx_lines.py, schemas.py | Prescriptions for dispensing, and what was given |
 | frontend/doctor/workspace.js | Doctor menu, staff accounts, logo |
 | frontend/doctor/todays_opd.js | Doctor's list with Call, Complete, Cancel |
@@ -619,13 +655,15 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
+| frontend/auth/visit_tiles.js, visit_tiles.css | Date squares for earlier visits (doctor and staff) |
+| frontend/staff/visit_history.js, backend/visits/history.py | Earlier visits for staff |
 | frontend/doctor/print.js | A4 print and PDF |
 | frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
-| db/migrations/001 to 022 | Database changes, run in order |
+| db/migrations/001 to 024 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 21. Read the code in this order
+## 22. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -633,7 +671,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 22. A small exercise before the demonstration
+## 23. A small exercise before the demonstration
 
 Use a made-up patient.
 

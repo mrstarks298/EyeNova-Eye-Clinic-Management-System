@@ -1,0 +1,75 @@
+/* Bill Patient: charges, receipt and earlier bills. */
+#billing-workspace [hidden] {
+  display: none !important;
+}
+#billing-workspace .card {
+  margin-bottom: 1rem;
+}
+.bill-charges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.bill-charges label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+#auth-portal .bill-charges input {
+  width: 12rem;
+  padding: 0.6rem;
+  border: 1px solid #ccdde4;
+  border-radius: 0.4rem;
+}
+#bill-total {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+#auth-portal #bill-receipt {
+  max-width: 32rem;
+  text-align: center;
+}
+#auth-portal #bill-receipt table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  border-top: 2px solid #000;
+}
+#auth-portal #bill-receipt :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px dashed #bbb;
+  background: none;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+#auth-portal #bill-receipt td {
+  text-align: right;
+}
+#auth-portal #bill-receipt table:last-of-type tr:last-child :is(th, td) {
+  font-weight: 700;
+}
+/* Printing a receipt: portal.css hides the app on paper, so only the way to the receipt is shown. */
+@media print {
+  /* The boxes around the receipt, without their own spacing and borders. */
+  body.printing-receipt :has(#bill-receipt) {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  /* Everything else is left out. */
+  body.printing-receipt
+    #auth-portal
+    *:not(:has(#bill-receipt), #bill-receipt, #bill-receipt *) {
+    display: none !important;
+  }
+  body.printing-receipt #auth-portal #bill-receipt {
+    margin: 10mm auto;
+    color: #000;
+  }
+}

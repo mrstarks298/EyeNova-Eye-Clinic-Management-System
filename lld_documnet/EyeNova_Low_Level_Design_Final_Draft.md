@@ -589,6 +589,8 @@ Queue response exact structure: {queue:[{queue_entry:{id,queue_date,queue_number
 
 Frontend modules: staff_dashboard.html contains static forms/panels. frontend/staff/workspace.js handles sidebar navigation; frontend/patients/patient_search.js / patient_form.js supplies patient-selection entry points; frontend/visits/visits.js handles requests/session state and safe text rendering; visits.css provides responsive table scrolling. API access tokens remain in memory; logout/expiry/denial resets visit identity, retry key and queue rows. Earlier/session responses are discarded.
 
+A date box above the list (staff and doctor) shows the patients and counts of any earlier day; Today returns. Earlier days are view only for the doctor (SQL 023).
+
 ![Figure 9: Staff: Today's queue with filters and counts (test data)](screenshots/staff_queue.png)
 
 ### 5.10 Staff Patient Search, Registration and Correction
@@ -746,6 +748,8 @@ When a patient comes back, the doctor reads what was written before. A "Last vis
 | btn_history, panel of earlier visits | Doctor only; same clinic and patient; visits before today's; cancelled left out | GET /api/doctor/visits/{visit_id}/history | Function clinic_previous_consultations (SQL 019), read only |
 | Copy Rx and Advice / Copy everything | Fills empty boxes only; saved only with Save to patient record | Click | None until saved |
 
+Each earlier visit is a small date square (month and day); nothing is shown until a square is clicked, and the latest five are listed with an Older button. Staff see the same squares under a patient’s View / edit, with the visit type, status and medicines only (needs SQL 022).
+
 ![Figure 17: Earlier visits of a returning patient (test data)](screenshots/earlier_visits.png)
 
 ### 5.14 Possible Diagnosis and Rx Suggestion (Built with the starter list)
@@ -897,31 +901,25 @@ API: GET /api/dispensing/patients/{patient_id}; POST /api/dispensing {visit_id, 
 
 ![Figure 22: Staff: Dispense medicine (test data)](screenshots/dispense.png)
 
-### 5.20 Billing and Receipt (Planned)
+### 5.20 Billing and Receipt (Built)
 
 | Use case | Value |
 | --- | --- |
-| ID | UC-BIL-001 |
+| ID | UC-BILL-001 |
 | Actor | Staff |
-| Preconditions | Patient selected. |
-| Postconditions | Numbered bill saved and receipt printable. |
+| Preconditions | Registered patient; SQL 024 applied. |
+| Postconditions | A numbered bill is saved and its receipt can be printed. |
 
 ```text
-Select patient -> consulting, procedure and medicine charge -> total shown
-  -> Generate bill -> receipt -> print; earlier bills can be reopened
+Bill (search result or completed queue row) -> enter consulting, procedure, medicine charges
+  -> total shown -> Generate Bill -> receipt -> Print receipt -> listed under Earlier bills
 ```
 
-Rules and error paths: amounts are zero or more with up to 2 decimals; total must be above zero; bill number BILL-yyyymmdd-nnnn, unique per clinic; a saved bill is not edited. The clinic application records full payment only.
+Rules: amounts in rupees with at most two decimals, none negative, total above zero. Bill number BILL-yyyymmdd-0001, counted for each clinic and day. The same request sent twice makes one bill. Bills cannot be changed or deleted. The receipt shows the clinic's name, address and phone from registration.
 
-| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
-| --- | --- | --- | --- |
-| ctrl_consulting, ctrl_procedure, ctrl_medicine | Decimal amounts | Typing updates total | None until save |
-| ctrl_payment_method | Cash or UPI  | Select | clinic_bills.payment_method |
-| btn_generate_bill | Server calculates total | POST bill | clinic_bills |
+API: GET /api/billing/patients/{patient_id}; POST /api/billing {patient_id, request_id, consultation, procedure, medicine}.
 
-Planned API: POST /api/bills; GET /api/bills?patient_id=...
-
-Data: clinic_bills as planned in section 7.2; link to the visit.
+![Figure 23: Staff: bill and receipt (test data)](screenshots/bill.png)
 
 ### 5.21 Daily Report, Patient History and Export (Planned)
 
@@ -1277,6 +1275,22 @@ Medicines given from a saved prescription (SQL 022).
 | dispensed_by_user_id | UUID NOT NULL | FK auth_users.id |
 | Once per line | UNIQUE(tenant_id,visit_id,medicine,dose) | Cannot be recorded twice |
 
+#### clinic_bills
+
+Bills of a patient (SQL 024).
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| tenant_id | UUID NOT NULL | FK saas_tenants.id; owning clinic |
+| patient_id | UUID NOT NULL | FK (tenant_id,patient_id) -> clinic_patients |
+| bill_number | VARCHAR(30) | BILL-yyyymmdd-0001, unique per clinic |
+| consultation_charge, procedure_charge, medicine_charge | NUMERIC(12,2) | Rupees, not negative |
+| total_amount | NUMERIC(12,2) | Calculated by the database; above zero |
+| creation_request_id | UUID NOT NULL | Unique per clinic; a repeat makes no second bill |
+| billed_by_user_id | UUID NOT NULL | FK auth_users.id |
+| created_at | TIMESTAMPTZ | Time of the bill |
+
 #### Database functions
 
 | Function | Used for | Who may run it |
@@ -1289,6 +1303,7 @@ Medicines given from a saved prescription (SQL 022).
 | clinic_previous_consultations | Earlier visits of a patient (SQL 019) | Doctor |
 | clinic_add_paper_format, clinic_use_paper_format | Paper versions | Backend only |
 | clinic_dispensing_record, clinic_dispense | Prescriptions to dispense; record what was given (SQL 022) | Staff |
+| clinic_patient_bills, clinic_create_bill | Earlier bills; make a bill (SQL 024) | Staff |
 | clinic_add_rule_file, clinic_use_rule_file | Diagnosis and Rx file versions | Backend only |
 
 ### 7.2 Planned Clinical Catalogue, Prescription, Dispensing and Billing Tables
@@ -1437,30 +1452,6 @@ Individual prescribed medicines.
 Example: PI001 / PR001 / M001 / quantity 2.
 
 Connection: prescription_id -> clinic_prescriptions.id; medicine_id -> clinic_medicines.id.
-
-#### clinic_bills
-
-Visit bill and simple full payment.
-
-| Column | Data type | Purpose / constraint |
-| --- | --- | --- |
-| id | UUID | PK |
-| tenant_id | UUID | Required FK -> saas_tenants.id; owning clinic |
-| visit_id | UUID | FK -> clinic_visits.id |
-| bill_number | VARCHAR(30) | Readable unique generated number |
-| consultation_charge | DECIMAL(12,2) | Default 0; nonnegative |
-| procedure_charge | DECIMAL(12,2) | Default 0; nonnegative |
-| medicine_charge | DECIMAL(12,2) | Default 0; nonnegative |
-| total_amount | DECIMAL(12,2) | Calculated sum |
-| payment_status | VARCHAR(20) | unpaid or paid; default unpaid |
-| payment_method | VARCHAR(20) | cash or upi; null until paid |
-| paid_at | TIMESTAMPTZ | Null until full payment confirmed |
-| created_at | TIMESTAMPTZ | Automatic |
-| billed_by | VARCHAR(100) | Planned staff name snapshot |
-
-Example: Consultation 300 + procedure 100 + medicine 150 = INR 550.
-
-Connection: visit_id -> clinic_visits.id -> patient; one bill per visit.
 
 ### 7.3 Additional Planned Tables
 
@@ -1677,4 +1668,4 @@ Only important changes are listed.
 | 4 | 1.3 | 30-Dec-26 | Saurabh Agrahari | Built: Patient Intake, prescription paper templates, A4 print |
 | 5 | 1.4 | 31-Dec-26 | Saurabh Agrahari | Built: diagnosis with Rx and Advice, clinic diagnosis and Rx files, earlier visits |
 | 6 | 1.5 | 31-Dec-26 | Saurabh Agrahari | Workflows put in order with screenshots; database section matched to the real database; a patient can come again the same day |
-| 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) |
+| 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) and billing with receipt (SQL 024) |

@@ -11,9 +11,10 @@
     visit: 'Add to today’s queue',
     account: 'My account',
     dispense: 'Dispense medicine',
+    billing: 'Bill patient',
   };
   // These screens are opened for one patient, so a refresh cannot return to them.
-  const needsPatient = (section) => ['visit', 'dispense'].includes(section);
+  const needsPatient = (section) => ['visit', 'dispense', 'billing'].includes(section);
   // Shows the selected panel and updates the title.
   function render() {
     const shown = {
@@ -21,6 +22,7 @@
       account: 'account',
       visit: 'visits',
       dispense: 'dispense',
+      billing: 'billing',
     }[selected];
     document.querySelectorAll('[data-staff-section]').forEach((panel) => {
       panel.hidden = panel.dataset.staffSection !== (shown || 'patients');
@@ -69,7 +71,7 @@
     // Called by patient_form.js when it shows search, register or edit.
     setPatientView(view) {
       patientView = ['create', 'edit'].includes(view) ? view : 'search';
-      if (!['dashboard', 'account', 'visit', 'dispense'].includes(selected))
+      if (!['dashboard', 'account', 'visit', 'dispense', 'billing'].includes(selected))
         selected = patientView === 'create' ? 'register' : 'patients';
       render();
     },

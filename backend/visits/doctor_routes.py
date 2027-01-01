@@ -1,5 +1,6 @@
 """Doctor's view of today's queue (OPD): the list, and each patient's status."""
 
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -13,14 +14,20 @@ from .schemas import QueueStatusChange
 router = APIRouter(prefix='/api/doctor', tags=['Doctor'])
 
 
-# GET /api/doctor/todays-opd: today's patients of the doctor's clinic, with counts.
+# GET /api/doctor/todays-opd: the patients of one day (today if none is given), with counts.
 @router.get('/todays-opd')
-def todays_opd(response: Response, context=Depends(get_doctor_context)):
+def todays_opd(response: Response, day: date | None = None, context=Depends(get_doctor_context)):
     response.headers['Cache-Control'] = 'no-store'
     client, clinic_id = context['client'], context['tenant_id']
+    params = {'p_tenant_id': clinic_id}
+    # Only another day sends p_date, so that today's list works before SQL 023.
+    if day:
+        params['p_date'] = day.isoformat()
     try:
-        patients = client.rpc('clinic_todays_opd', {'p_tenant_id': clinic_id}).execute().data
+        patients = client.rpc('clinic_todays_opd', params).execute().data
     except APIError as exc:
+        if exc.code in ('42883', 'PGRST202') and day:
+            raise HTTPException(503, 'Apply SQL migration 023 to see other days.') from None
         if exc.code in ('42883', 'PGRST202'):
             raise HTTPException(503, 'OPD list is not ready. Apply SQL migration 011.') from None
         raise HTTPException(503, 'OPD list is unavailable. Please try again.') from None
@@ -28,7 +35,7 @@ def todays_opd(response: Response, context=Depends(get_doctor_context)):
         raise HTTPException(503, 'OPD list is unavailable. Please try again.') from None
     follow_up = sum(1 for patient in patients if patient['visit_type'] == 'follow_up')
     return {
-        'date': clinic_today().isoformat(),
+        'date': (day or clinic_today()).isoformat(),
         'total': len(patients),
         'new': len(patients) - follow_up,
         'follow_up': follow_up,

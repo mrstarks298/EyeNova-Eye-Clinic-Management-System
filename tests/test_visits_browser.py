@@ -37,6 +37,7 @@ try:
         errors = []
         posts = []
         given = []
+        bills = []
         visits = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         account = {
@@ -72,11 +73,36 @@ try:
             assert req.headers['authorization'] == 'Bearer mock-token'
             if path == '/api/patients':
                 return route.fulfill(json={'patients': [person], 'page': 0, 'has_more': False})
+            if path.startswith('/api/billing'):
+                if req.method == 'POST':
+                    bills.append(body)
+                bill = {
+                    'bill_number': 'BILL-20261231-0001',
+                    'consultation': 500,
+                    'procedure': 0,
+                    'medicine': 250.5,
+                    'total': 750.5,
+                    'created_at': '2026-12-31T10:00:00+05:30',
+                    'by': 'Test Staff',
+                }
+                if req.method == 'POST':
+                    return route.fulfill(status=201, json=bill)
+                return route.fulfill(
+                    json={
+                        'patient': {'name': 'Priya Sharma', 'patient_number': 'P-EXISTING'},
+                        'clinic': {'name': 'Test Clinic', 'address': 'Sample Road', 'phone': None},
+                        'bills': [bill] if bills else [],
+                    }
+                )
             if path.startswith('/api/dispensing'):
                 if req.method == 'POST':
                     given.append(body)
                     return route.fulfill(status=201, json={'dispensed': len(body['items'])})
-                done = {'quantity': 2, 'dispensed_at': '2026-12-31T10:00:00+05:30', 'by': 'Test Staff'}
+                done = {
+                    'quantity': 2,
+                    'dispensed_at': '2026-12-31T10:00:00+05:30',
+                    'by': 'Test Staff',
+                }
                 lines = [
                     {'medicine': 'Ed. Alpha', 'dose': 'BD', 'given': done if given else None},
                     {'medicine': 'Ed. Beta', 'dose': '', 'given': None},
@@ -85,10 +111,25 @@ try:
                 return route.fulfill(
                     json={
                         'patient': {'name': 'Priya Sharma', 'patient_number': 'P-EXISTING'},
-                        'prescriptions': [{'visit_id': 'visit1', 'visit_date': day, 'lines': lines}],
+                        'prescriptions': [
+                            {'visit_id': 'visit1', 'visit_date': day, 'lines': lines}
+                        ],
                         'history': history,
                     }
                 )
+            if path.endswith('/history'):
+                visits_seen = [
+                    {
+                        'id': f'visit{n}',
+                        'visit_date': f'2026-12-{28 - n}',
+                        'visit_type': 'follow_up',
+                        'status': 'completed',
+                    }
+                    for n in range(1, 8)
+                ]
+                lines = [{'medicine': 'Ed. Alpha', 'dose': 'BD', 'given': None}]
+                prescriptions = [{'visit_id': 'visit1', 'visit_date': day, 'lines': lines}]
+                return route.fulfill(json={'visits': visits_seen, 'prescriptions': prescriptions})
             assert path.startswith('/api/visits'), path
             if mode['forbidden']:
                 return route.fulfill(status=403, json={'detail': 'Access changed'})
@@ -223,6 +264,12 @@ try:
         page.locator('[data-filter=completed]').click()
         page.get_by_text('No patients here now.').wait_for()
         page.locator('[data-filter=all]').click()
+        # Another day is asked for by its date; Today goes back.
+        assert not page.locator('#btn_home_today').is_visible()
+        with page.expect_request(lambda r: 'day=2026-12-20' in r.url):
+            page.locator('#ctrl_home_day').fill('2026-12-20')
+        page.locator('#btn_home_today').click()
+        page.locator('#btn_home_today').wait_for(state='hidden')
         search()
         page.get_by_role('button', name='Add to queue', exact=True).click()
         page.get_by_role('status').filter(has_text='already in today').wait_for()
@@ -255,6 +302,25 @@ try:
         page.locator('#visit-form').wait_for()
         page.locator('#btn_create_visit').click()
         rows.get_by_text('Waiting', exact=True).wait_for()
+        # Earlier visits under the patient's details: three lines, closed; older ones on request.
+        search()
+        page.route('**/api/patients/' + person['id'], lambda r: r.fulfill(json={'patient': person}))
+        page.get_by_role('button', name='View / edit').click()
+        tiles = page.locator('#patient-visit-list .date-tile')
+        tiles.first.wait_for()
+        # Five date squares, nothing open until one is clicked.
+        assert page.locator('#patient-visit-list .date-tile:visible').count() == 5
+        assert page.locator('#patient-visit-list h4').count() == 0
+        page.get_by_role('button', name='Older (2)').click()
+        assert page.locator('#patient-visit-list .date-tile:visible').count() == 7
+        tiles.nth(1).click()
+        page.locator('#patient-visit-list').get_by_text('No medicines were prescribed.').wait_for()
+        tiles.first.click()
+        page.locator('#patient-visit-list').get_by_text('Ed. Alpha · BD · not given').wait_for()
+        page.screenshot(
+            path=os.environ.get('VISITS_SHOT', '/tmp/eyenova-visits/history.png'), full_page=True
+        )
+        page.locator('#btn_patient_back_search').click()
         # Dispense medicine: from a search result, tick a line and give a quantity.
         search()
         page.get_by_role('button', name='Dispense', exact=True).click()
@@ -268,14 +334,49 @@ try:
         page.locator('#btn_dispense').click()
         page.get_by_text('Dispensed 1 medicine.').wait_for()
         assert given == [
-            {'visit_id': 'visit1', 'items': [{'medicine': 'Ed. Alpha', 'dose': 'BD', 'quantity': 2}]}
+            {
+                'visit_id': 'visit1',
+                'items': [{'medicine': 'Ed. Alpha', 'dose': 'BD', 'quantity': 2}],
+            }
         ]
-        page.get_by_text('Dispensed 31-12-2026 by Test Staff').wait_for()
+        page.get_by_text('Dispensed 31-12-2026').wait_for()
         assert page.locator('#dispense-history tr').count() == 1
         assert page.get_by_role('checkbox', name='Give Ed. Alpha').is_disabled()
-        page.screenshot(path=os.environ.get('DISPENSE_SHOT', '/tmp/eyenova-visits/dispense.png'), full_page=True)
+        page.screenshot(
+            path=os.environ.get('DISPENSE_SHOT', '/tmp/eyenova-visits/dispense.png'), full_page=True
+        )
         page.locator('#btn_dispense_back').click()
         assert page.locator('#dispense-rows tr').count() == 0
+        # Bill a patient from a search result: total, receipt and earlier bills.
+        search()
+        page.get_by_role('button', name='Bill', exact=True).click()
+        page.get_by_text('No bills yet.').wait_for()
+        page.locator('#btn_bill_generate').click()
+        page.get_by_text('Enter at least one charge.').wait_for()
+        page.locator('#ctrl_bill_consultation').fill('abc')
+        page.locator('#btn_bill_generate').click()
+        page.get_by_text('Enter amounts in rupees').wait_for()
+        page.locator('#ctrl_bill_consultation').fill('500')
+        page.locator('#ctrl_bill_medicine').fill('250.50')
+        assert page.locator('#bill-total').inner_text() == '₹750.50'
+        page.locator('#btn_bill_generate').click()
+        page.locator('#bill-receipt').get_by_text('BILL-20261231-0001').wait_for()
+        assert [b['consultation'] for b in bills] == ['500']
+        assert 'Test Clinic' in page.locator('#bill-receipt').inner_text()
+        assert page.locator('#bill-history tr').count() == 1
+        page.screenshot(
+            path=os.environ.get('BILL_SHOT', '/tmp/eyenova-visits/bill.png'), full_page=True
+        )
+        page.emulate_media(media='print')
+        page.evaluate("document.body.classList.add('printing-receipt')")
+        assert (
+            page.locator('#bill-receipt').is_visible()
+            and not page.locator('#btn_bill_back').is_visible()
+        )
+        page.evaluate("document.body.classList.remove('printing-receipt')")
+        page.emulate_media(media='screen')
+        page.locator('#btn_bill_back').click()
+        assert page.locator('#bill-receipt h2').count() == 0
         # After the doctor completes, the queue row offers Dispense, and Back returns to the queue.
         visits[0]['queue_entry']['status'] = visits[0]['visit']['status'] = 'completed'
         page.locator('#btn_staff_dashboard').click()

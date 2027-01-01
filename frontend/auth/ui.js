@@ -82,5 +82,47 @@
     }
   }
 
-  window.EyeNovaUI = { $, message, toast, busy, resetForm, fileDrop };
+  // The date box above a patient list, with a Today button. chosen() is '' for today, else the
+  // earlier day picked. changed is called when the user picks another day.
+  function dayPicker(input, todayButton, changed) {
+    const today = () =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    let picked = '';
+    // Shows the picked day. Today is worked out each time, so it moves on after midnight.
+    function draw() {
+      input.max = today();
+      input.value = picked || today();
+      todayButton.hidden = !picked;
+    }
+    function pick(value) {
+      picked = value && value < today() ? value : '';
+      draw();
+    }
+    input.addEventListener('change', () => {
+      pick(input.value);
+      changed();
+    });
+    todayButton.addEventListener('click', () => {
+      pick('');
+      changed();
+    });
+    draw();
+    return {
+      chosen() {
+        draw();
+        return picked;
+      },
+      reset: () => pick(''),
+    };
+  }
+
+  // A saved time as dd-mm-yyyy and hours:minutes.
+  function dateTime(value) {
+    const moment = new Date(value);
+    const day = moment.toLocaleDateString('en-GB').replaceAll('/', '-');
+    const time = moment.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    return `${day} ${time}`;
+  }
+
+  window.EyeNovaUI = { $, message, toast, busy, resetForm, fileDrop, dayPicker, dateTime };
 })();

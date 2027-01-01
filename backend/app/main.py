@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from ..auth import routes as auth
+from ..billing import routes as billing
 from ..clinic import routes as clinic
 from ..consultations import routes as consultations
 from ..staff import routes as staff
@@ -18,6 +19,7 @@ from ..prescription_paper import routes as prescription_paper
 from ..rule_files import routes as rule_files
 from ..visits import routes as visits
 from ..visits import doctor_routes
+from ..visits import history as visit_history
 
 app = FastAPI(title="EyeNova Login API")
 app.include_router(auth.router)
@@ -31,6 +33,8 @@ app.include_router(consultations.router)
 app.include_router(prescription_paper.router)
 app.include_router(rule_files.router)
 app.include_router(dispensing.router)
+app.include_router(billing.router)
+app.include_router(visit_history.router)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 AUTH_ASSETS = PROJECT_ROOT / "frontend" / "auth"

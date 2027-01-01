@@ -40,6 +40,14 @@ class OpdTests(unittest.TestCase):
         self.db.rpc.assert_called_once_with('clinic_todays_opd', {'p_tenant_id': CLINIC})
         self.db.postgrest.auth.assert_called_once_with('doctor-token')
 
+    def test_another_day(self):
+        data = self.client.get(PATH + '?day=2026-12-20').json()
+        self.assertEqual(data['date'], '2026-12-20')
+        self.db.rpc.assert_called_with(
+            'clinic_todays_opd', {'p_tenant_id': CLINIC, 'p_date': '2026-12-20'}
+        )
+        self.assertEqual(self.client.get(PATH + '?day=yesterday').status_code, 422)
+
     def test_staff_refused(self):
         app.dependency_overrides[get_current_user] = lambda: DOCTOR | {'role': 'staff'}
         self.assertEqual(self.client.get(PATH).status_code, 403)

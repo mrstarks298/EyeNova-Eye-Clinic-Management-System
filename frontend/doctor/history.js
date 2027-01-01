@@ -71,11 +71,10 @@
     return node;
   }
 
-  // One earlier visit; the latest starts open.
-  function visitSection({ visit_date: day, visit_type: type, notes }, index) {
-    const section = document.createElement('details');
-    section.open = index === 0;
-    section.append(element('summary', `${date(day)} · ${TYPES[type]}`));
+  // One earlier visit, shown when the doctor clicks its date.
+  function visitSection({ visit_date: day, visit_type: type, notes }) {
+    const section = element('section', '');
+    section.append(element('h4', `${date(day)} · ${TYPES[type]}`));
     const actions = element('div', '', 'history-actions');
     const every = SECTIONS.flatMap(([, fields]) => fields.map(([, name]) => name));
     actions.append(
@@ -91,7 +90,7 @@
         section.append(element('h4', title), element('p', written.join(', ')));
       }
     }
-    return section;
+    return { date: day, body: section };
   }
 
   function show(on) {
@@ -116,7 +115,7 @@
     try {
       const { visits } = await api(`/api/doctor/visits/${encodeURIComponent(visitId)}/history`);
       if (current !== session || !visits.length) return;
-      $('history-list').replaceChildren(...visits.map(visitSection));
+      window.EyeNovaVisitTiles.show($('history-list'), visits.map(visitSection));
       button.textContent = `Last visit: ${date(visits[0].visit_date)}`;
       button.hidden = false;
     } catch (error) {

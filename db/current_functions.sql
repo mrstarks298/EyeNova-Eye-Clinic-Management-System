@@ -44,6 +44,20 @@ BEGIN
   RETURN next_version;
 END $$;
 
+-- ===== clinic_bill_json  (from migrations/024_bill_patient.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_bill_json(bill public.clinic_bills)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+  SELECT jsonb_build_object(
+    'bill_number', bill.bill_number,
+    'consultation', bill.consultation_charge,
+    'procedure', bill.procedure_charge,
+    'medicine', bill.medicine_charge,
+    'total', bill.total_amount,
+    'created_at', bill.created_at,
+    'by', (SELECT u.full_name FROM public.auth_users u WHERE u.id = bill.billed_by_user_id));
+$$;
+
 -- ===== clinic_can_manage_patients  (from migrations/004_clinic_patients.sql) =====
 CREATE OR REPLACE FUNCTION public.clinic_can_manage_patients(p_tenant_id UUID)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
@@ -62,6 +76,45 @@ $$;
 CREATE OR REPLACE FUNCTION public.clinic_can_manage_visits(p_tenant_id UUID)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$ SELECT public.clinic_can_manage_patients(p_tenant_id); $$;
+
+-- ===== clinic_create_bill  (from migrations/024_bill_patient.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_create_bill(
+  p_tenant_id UUID, p_patient_id UUID, p_request_id UUID,
+  p_consultation NUMERIC, p_procedure NUMERIC, p_medicine NUMERIC
+) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  bill public.clinic_bills;
+  today DATE := (now() AT TIME ZONE 'Asia/Kolkata')::date;
+  sequence_number INTEGER;
+BEGIN
+  IF NOT public.clinic_can_manage_visits(p_tenant_id) THEN
+    RAISE EXCEPTION 'Staff access denied' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('bill:' || p_tenant_id::text || p_request_id::text, 0));
+  SELECT * INTO bill FROM public.clinic_bills
+    WHERE tenant_id = p_tenant_id AND creation_request_id = p_request_id;
+  IF FOUND THEN
+    RETURN public.clinic_bill_json(bill);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.clinic_patients WHERE tenant_id = p_tenant_id AND id = p_patient_id) THEN
+    RAISE EXCEPTION 'Patient not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  INSERT INTO public.clinic_daily_counters AS counter (tenant_id, counter_kind, counter_date, last_number)
+  VALUES (p_tenant_id, 'bill', today, 1)
+  ON CONFLICT (tenant_id, counter_kind, counter_date)
+  DO UPDATE SET last_number = counter.last_number + 1
+  RETURNING counter.last_number INTO sequence_number;
+
+  INSERT INTO public.clinic_bills(tenant_id, patient_id, bill_number, consultation_charge,
+    procedure_charge, medicine_charge, creation_request_id, billed_by_user_id)
+  VALUES (p_tenant_id, p_patient_id,
+    'BILL-' || to_char(today, 'YYYYMMDD') || '-' || lpad(sequence_number::text, 4, '0'),
+    p_consultation, p_procedure, p_medicine, p_request_id, auth.uid())
+  RETURNING * INTO bill;
+  RETURN public.clinic_bill_json(bill);
+END $$;
 
 -- ===== clinic_create_visit  (from migrations/021_more_than_one_visit_a_day.sql) =====
 CREATE OR REPLACE FUNCTION public.clinic_create_visit(p_tenant_id UUID,p_patient_id UUID,p_visit_type TEXT,p_creation_request_id UUID)
@@ -232,6 +285,39 @@ AS $$ BEGIN
    NEW.updated_by_user_id:=auth.uid(); NEW.updated_at:=statement_timestamp(); NEW.version:=OLD.version+1;
  END IF;
  RETURN NEW;
+END $$;
+
+-- ===== clinic_patient_bills  (from migrations/024_bill_patient.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_patient_bills(p_tenant_id UUID, p_patient_id UUID)
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  patient JSONB;
+BEGIN
+  IF NOT public.clinic_can_manage_visits(p_tenant_id) THEN
+    RAISE EXCEPTION 'Staff access denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT jsonb_build_object(
+      'patient_number', p.patient_number,
+      'name', btrim(p.first_name || ' ' || coalesce(p.surname, '')))
+    INTO patient FROM public.clinic_patients p
+    WHERE p.tenant_id = p_tenant_id AND p.id = p_patient_id;
+  IF patient IS NULL THEN
+    RAISE EXCEPTION 'Patient not found' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN jsonb_build_object(
+    'patient', patient,
+    'clinic', (
+      SELECT jsonb_build_object('name', t.tenant_name, 'address', t.address, 'phone', t.phone_number)
+      FROM public.saas_tenants t WHERE t.id = p_tenant_id),
+    'bills', (
+      SELECT coalesce(jsonb_agg(public.clinic_bill_json(b) ORDER BY b.created_at DESC), '[]'::jsonb)
+      FROM (
+        SELECT * FROM public.clinic_bills
+        WHERE tenant_id = p_tenant_id AND patient_id = p_patient_id
+        ORDER BY created_at DESC
+        LIMIT 50
+      ) AS b));
 END $$;
 
 -- ===== clinic_previous_consultations  (from migrations/021_more_than_one_visit_a_day.sql) =====
@@ -454,8 +540,8 @@ AS $$ DECLARE q public.clinic_queue_entries; next_visit_status TEXT; BEGIN
  RETURN public.clinic_visit_result(q.visit_id,false);
 END $$;
 
--- ===== clinic_todays_opd  (from migrations/015_doctor_queue_actions.sql) =====
-CREATE FUNCTION public.clinic_todays_opd(p_tenant_id UUID)
+-- ===== clinic_todays_opd  (from migrations/023_day_wise_list.sql) =====
+CREATE OR REPLACE FUNCTION public.clinic_todays_opd(p_tenant_id UUID, p_date DATE DEFAULT NULL)
 RETURNS TABLE (
   visit_id UUID, queue_number INTEGER, patient_number VARCHAR, patient_name TEXT,
   visit_type VARCHAR, status VARCHAR, added_at TIMESTAMPTZ,
@@ -475,7 +561,7 @@ BEGIN
     JOIN public.clinic_visits v ON v.tenant_id = q.tenant_id AND v.id = q.visit_id
     JOIN public.clinic_patients p ON p.tenant_id = v.tenant_id AND p.id = v.patient_id
     WHERE q.tenant_id = p_tenant_id
-      AND q.queue_date = (now() AT TIME ZONE 'Asia/Kolkata')::date
+      AND q.queue_date = coalesce(p_date, (now() AT TIME ZONE 'Asia/Kolkata')::date)
       AND q.status <> 'cancelled'
     ORDER BY q.queue_number
     LIMIT 500;

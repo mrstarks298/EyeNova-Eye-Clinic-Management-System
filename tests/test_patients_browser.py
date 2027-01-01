@@ -72,7 +72,12 @@ try:
                 return route.fulfill(json={'logo_base64': None})
             # The staff dashboard reads today's queue.
             if path == '/api/visits/queue':
-                return route.fulfill(json={'queue': [], 'queue_date': '2026-12-31', 'has_more': False})
+                return route.fulfill(
+                    json={'queue': [], 'queue_date': '2026-12-31', 'has_more': False}
+                )
+            # Earlier visits under the patient's details.
+            if path.endswith('/history'):
+                return route.fulfill(json={'visits': [], 'prescriptions': []})
             assert path.startswith('/api/patients'), path
             assert request.headers['authorization'] == 'Bearer mock-test-token'
             if mode['forbidden']:

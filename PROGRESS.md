@@ -9,7 +9,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Doctor and clinic registration; doctor and staff login | |
 | Doctor creates and views staff | |
 | Patient registration, search, edit | Sex, village, mobile, surname, Aadhaar last 4, date-based patient number |
-| Today's queue | New patients are added automatically; follow-up through Create visit. Staff see the list; the doctor calls, completes and cancels (run SQL 015) |
+| Today's queue | New patients are added automatically; follow-up through Add to queue. Staff see the list; the doctor calls, completes and cancels (run SQL 015) |
 | Today's OPD (doctor): total, new, follow-up | Run SQL 011. Counts and patient list shown on the doctor dashboard; patient cards on phones |
 | Patient Intake, part 1: open a patient, phrase buttons, sheet, save | Run SQL 012 |
 | Diagnosis suggestions in Patient Intake (starter list of the source file) | No SQL needed |
@@ -30,6 +30,9 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Dashboard and top bar in the source file's design | Sidebar for navigation; dashboards show today's counts and list |
 | Dispense medicine: tick, quantity, history; opened from a searched patient or a completed row of the queue | Run SQL 022 |
 | Doctor's list refreshes every 30 seconds | No SQL needed |
+| Earlier visits as date squares for doctor (Last visit) and staff (View / edit) | Staff view needs SQL 022 |
+| Day-wise patient list and count for staff and doctor (date box; earlier days are view only) | Doctor needs SQL 023 |
+| Bill patient: three charges, numbered receipt, earlier bills | Run SQL 024 |
 | Clinic logo | Kept; asked at registration, shown on login pages (remembered on that computer) |
 
 ## 2. To build, in order
@@ -39,7 +42,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 6. Second printed page for long prescriptions
 7. Phrase list Excel files
 8. Patient history for any patient, not only one in today's queue
-9. Billing, daily report
+9. Daily report
 10. Rx dose bar, typing suggestions, font and size, phone layout, voice
 11. Later: forgot password, remote doctor and photo check
 

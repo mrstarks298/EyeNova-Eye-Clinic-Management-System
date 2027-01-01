@@ -72,6 +72,7 @@
     $('patient-editor').hidden = true;
     $('scr_clinic_patients_list').hidden = false;
     window.EyeNovaStaffWorkspace.setPatientView('search');
+    window.EyeNovaVisitHistory.clear();
     $('patient-number-display').textContent = '';
     $('btn_patient_create_visit').hidden = true;
     message();
@@ -127,6 +128,7 @@
       $('btn_patient_create_visit').hidden = false;
       showForm('edit');
       $('ctrl_first_name').focus();
+      window.EyeNovaVisitHistory.show(api, editing.id);
     } catch (error) {
       if (epoch === generation && load === editorVersion) search.message(error.message);
     }

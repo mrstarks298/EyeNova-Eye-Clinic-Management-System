@@ -38,4 +38,4 @@ Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
 
 ## Not built yet
 
-Billing, the daily report and password recovery.
+The daily report and password recovery.

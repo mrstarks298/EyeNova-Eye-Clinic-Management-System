@@ -141,9 +141,22 @@ try:
             elif mode['expired']:
                 route.fulfill(status=401, json={'detail': 'Invalid or expired access token.'})
             elif path.endswith('/history'):
-                route.fulfill(json={'visits': [{'visit_date': '2026-12-01', 'visit_type': 'new',
-                    'notes': {'rx': 'Ed. Last Time Drop', 'advice': 'Old advice.',
-                              'ocular_history': 'Cataract surgery RE', 'impressions': 'Dry eye'}}]})
+                route.fulfill(
+                    json={
+                        'visits': [
+                            {
+                                'visit_date': '2026-12-01',
+                                'visit_type': 'new',
+                                'notes': {
+                                    'rx': 'Ed. Last Time Drop',
+                                    'advice': 'Old advice.',
+                                    'ocular_history': 'Cataract surgery RE',
+                                    'impressions': 'Dry eye',
+                                },
+                            }
+                        ]
+                    }
+                )
             elif path.startswith('/api/doctor/visits/'):
                 if request.method == 'PUT':
                     saved_notes.append(body)
@@ -157,7 +170,7 @@ try:
             elif path == '/api/doctor/queue/entry-1/status':
                 queue['status'], queue['version'] = body['status'], queue['version'] + 1
                 route.fulfill(json={})
-            elif path == '/api/doctor/todays-opd':
+            elif path.startswith('/api/doctor/todays-opd'):
                 one = {
                     'queue_number': 1,
                     'patient_number': '3012202601',
@@ -181,10 +194,25 @@ try:
                     }
                 )
             elif path == '/api/doctor/rule-files/rx-entry':
-                rule_rows['rx'] = {'rx': [{'dx': body['diagnosis'], 'rx': body['medicines'].split('\n'),
-                                           'adv': [], 'review': ''}]}
-                rule_files.append({'id': 'file-2', 'kind': 'rx', 'version': 2, 'file_name': 'RX.xlsx',
-                                   'is_current': True})
+                rule_rows['rx'] = {
+                    'rx': [
+                        {
+                            'dx': body['diagnosis'],
+                            'rx': body['medicines'].split('\n'),
+                            'adv': [],
+                            'review': '',
+                        }
+                    ]
+                }
+                rule_files.append(
+                    {
+                        'id': 'file-2',
+                        'kind': 'rx',
+                        'version': 2,
+                        'file_name': 'RX.xlsx',
+                        'is_current': True,
+                    }
+                )
                 route.fulfill(status=201, json={'version': 2, 'added': 1, 'skipped': ['Dry Eye']})
             elif path == '/api/doctor/rule-files':
                 route.fulfill(json={'files': rule_files, 'current': rule_rows})
@@ -281,6 +309,13 @@ try:
         page.get_by_role('cell', name='Ram Singh').wait_for()
         assert page.locator('#doctor-opd [data-opd=total]').inner_text() == '1'
         assert page.locator('#doctor-opd [data-opd=follow_up]').inner_text() == '1'
+        # An earlier day is only for reading: no Call button and no name to open.
+        with page.expect_request(lambda r: 'day=2026-12-20' in r.url):
+            page.locator('#ctrl_opd_day').fill('2026-12-20')
+        page.locator('#opd-rows tr').first.wait_for()
+        page.wait_for_function("!document.querySelector('#opd-rows button')")
+        page.locator('#btn_opd_today').click()
+        page.locator('#opd-rows button').first.wait_for()
         # The list reads itself again on returning to the tab, without any click.
         with page.expect_request('**/api/doctor/todays-opd'):
             page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -312,13 +347,19 @@ try:
         assert page.locator('.intake-bar #intake-name').text_content() == 'Ram Singh'
         assert not page.locator('#doctor-section-title').is_visible()
         page.screenshot(path=os.environ.get('BAR_SHOT', '/tmp/eyenova-bar.png'))
+
         # The page itself does not scroll; only the sheet does, and nothing else moves.
         def top_of(selector):
             return round(page.locator(selector).bounding_box()['y'])
 
         fits = 'document.documentElement.scrollHeight <= innerHeight + 1'
         assert page.evaluate(fits)
-        parts = ('#doctor-workspace .topbar', '.intake-bar', '.phrases:not(.phrases-right)', '.phrases-right')
+        parts = (
+            '#doctor-workspace .topbar',
+            '.intake-bar',
+            '.phrases:not(.phrases-right)',
+            '.phrases-right',
+        )
         before = [top_of(part) for part in parts]
         page.locator('.sheet-scroll').evaluate('box => (box.scrollTop = box.scrollHeight)')
         page.mouse.wheel(0, 3000)
@@ -353,9 +394,12 @@ try:
         assert page.locator('.intake-bar').is_visible()
         page.locator('#btn_intake_back').click()
         page.get_by_role('button', name='Ram Singh ✎').click()
+
         # Opening the patient again reads neither the paper nor its picture from the server.
         def paper_reads():
-            return sum(1 for method, path, _, _ in calls if method == 'GET' and 'paper-formats' in path)
+            return sum(
+                1 for method, path, _, _ in calls if method == 'GET' and 'paper-formats' in path
+            )
 
         before_reads = paper_reads()
         page.locator('#btn_intake_back').click()
@@ -368,10 +412,15 @@ try:
         assert page.locator('#intake-form [name=advice]').input_value() == 'Use dark glasses.'
         # Last visit: shown on request; copying fills only the boxes that are still empty.
         page.get_by_role('button', name='Last visit: 01-12-2026').click()
+        assert page.locator('#history-list h4').count() == 0
+        page.locator('#history-list .date-tile').first.click()
         assert 'Ed. Last Time Drop' in page.locator('#history-panel').text_content()
         rx_before = page.locator('#intake-form [name=rx]').input_value()
         page.get_by_role('button', name='Copy everything').click()
-        assert page.locator('#intake-form [name=ocular_history]').input_value() == 'Cataract surgery RE'
+        assert (
+            page.locator('#intake-form [name=ocular_history]').input_value()
+            == 'Cataract surgery RE'
+        )
         assert page.locator('#intake-form [name=rx]').input_value() == rx_before
         page.screenshot(path=os.environ.get('HISTORY_SHOT', '/tmp/eyenova-history.png'))
         page.locator('#intake-form [name=ocular_history]').fill('')
@@ -423,7 +472,9 @@ try:
         page.locator('#btn_final_diagnosis').click()
         sections = page.locator('#diagnosis-lines details')
         assert sections.count() == 2
-        assert 'Acute Conjunctivitis' in page.locator('#intake-form [name=impressions]').input_value()
+        assert (
+            'Acute Conjunctivitis' in page.locator('#intake-form [name=impressions]').input_value()
+        )
         rx = page.locator('#intake-form [name=rx]')
         before = rx.input_value()
         with_lines = sections.filter(has_text='Acute Conjunctivitis')
@@ -450,7 +501,9 @@ try:
         assert page.locator('#toast').is_visible()
         page.locator('#toast').wait_for(state='hidden', timeout=4500)
         # Print: the notes go inside the paper's area; empty lines are left out.
-        page.evaluate('() => { window.printed = false; window.print = () => (window.printed = true); }')
+        page.evaluate(
+            '() => { window.printed = false; window.print = () => (window.printed = true); }'
+        )
         page.locator('#ctrl_print_paper').check()
         page.locator('#btn_print_rx').click()
         page.wait_for_function('window.printed === true')
@@ -546,6 +599,7 @@ try:
             const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 850, 1100);
             x.fillStyle = '#123'; x.fillRect(0, 0, 850, 220); x.fillRect(0, 1000, 850, 100);
             return c.toDataURL('image/png').split(',')[1]; }""")
+
         def drag(x1, y1, x2, y2):
             page.mouse.move(x1, y1)
             page.mouse.down()

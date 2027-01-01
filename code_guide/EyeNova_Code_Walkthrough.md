@@ -34,11 +34,11 @@ Page (HTML) -> script (JavaScript) -> /api request -> route (Python) -> Supabase
 |---|---|---|---|
 | 1 | F5 in VS Code runs uvicorn with backend.main:app | "EyeNova backend" | [.vscode/launch.json:5](../.vscode/launch.json#L5) |
 | 2 | Entry file only takes the app from app/main.py | app | [backend/main.py:3](../backend/main.py#L3) |
-| 3 | The application is created and every feature's routes are added | include_router | [backend/app/main.py:22](../backend/app/main.py#L22) |
-| 4 | Style and script folders are published under /assets | app.mount | [backend/app/main.py:38](../backend/app/main.py#L38) |
+| 3 | The application is created and every feature's routes are added | include_router | [backend/app/main.py:24](../backend/app/main.py#L24) |
+| 4 | Style and script folders are published under /assets | app.mount | [backend/app/main.py:42](../backend/app/main.py#L42) |
 | 5 | Keys are read from backend/login/.env | setting | [backend/core/supabase_client.py:21](../backend/core/supabase_client.py#L21) |
 | 6 | A Supabase client is made for each request | new_client | [backend/core/supabase_client.py:48](../backend/core/supabase_client.py#L48) |
-| 7 | The address / or /login sends the doctor login page | doctor_login_page | [backend/app/main.py:122](../backend/app/main.py#L122) |
+| 7 | The address / or /login sends the doctor login page | doctor_login_page | [backend/app/main.py:126](../backend/app/main.py#L126) |
 
 ## 3. How every request is checked
 
@@ -147,9 +147,9 @@ Sign in button
 | 5 | Clinic and role are added to the answer | resolve_account_clinic | [backend/auth/routes.py:77](../backend/auth/routes.py#L77) |
 | 6 | Script asks for the account and refuses a staff account on the doctor page, and the reverse | get_my_account | [backend/auth/routes.py:93](../backend/auth/routes.py#L93) |
 | 7 | The token is kept for this browser tab only | save | [frontend/auth/session.js:14](../frontend/auth/session.js#L14) |
-| 8 | Dashboard page opens and checks the account again before showing anything | start | [frontend/auth/portal.js:68](../frontend/auth/portal.js#L68) |
-| 9 | The scripts of that role are started | openWorkspace | [frontend/auth/portal.js:54](../frontend/auth/portal.js#L54) |
-| 10 | Every later call carries the token; an ended session signs out | api | [frontend/auth/portal.js:28](../frontend/auth/portal.js#L28) |
+| 8 | Dashboard page opens and checks the account again before showing anything | start | [frontend/auth/portal.js:70](../frontend/auth/portal.js#L70) |
+| 9 | The scripts of that role are started | openWorkspace | [frontend/auth/portal.js:55](../frontend/auth/portal.js#L55) |
+| 10 | Every later call carries the token; an ended session signs out | api | [frontend/auth/portal.js:29](../frontend/auth/portal.js#L29) |
 
 ## 6. Workflow 3: Doctor sets up the clinic (Clinic settings)
 
@@ -245,13 +245,14 @@ Staff sign in at /staff/login (same steps as Workflow 2).
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | The sidebar switches between screens | select | [frontend/staff/workspace.js:38](../frontend/staff/workspace.js#L38) |
-| 2 | Home screen is Today's queue | load | [frontend/staff/dashboard.js:104](../frontend/staff/dashboard.js#L104) |
-| 3 | The list is drawn with its counts | show | [frontend/staff/dashboard.js:87](../frontend/staff/dashboard.js#L87) |
-| 4 | It reads again every 30 seconds | REFRESH_EVERY | [frontend/staff/dashboard.js:160](../frontend/staff/dashboard.js#L160) |
-| 5 | "Find" decides whether the text is a phone, Aadhaar digits, number or name | searchBy | [frontend/staff/dashboard.js:131](../frontend/staff/dashboard.js#L131) |
+| 1 | The sidebar switches between screens | select | [frontend/staff/workspace.js:40](../frontend/staff/workspace.js#L40) |
+| 2 | Home screen is Today's queue | load | [frontend/staff/dashboard.js:114](../frontend/staff/dashboard.js#L114) |
+| 3 | The list is drawn with its counts | show | [frontend/staff/dashboard.js:93](../frontend/staff/dashboard.js#L93) |
+| 4 | It reads again every 30 seconds | REFRESH_EVERY | [frontend/staff/dashboard.js:169](../frontend/staff/dashboard.js#L169) |
+| 5 | "Find" decides whether the text is a phone, Aadhaar digits, number or name | searchBy | [frontend/staff/dashboard.js:140](../frontend/staff/dashboard.js#L140) |
 | 6 | My account shows the staff member's details | show | [frontend/staff/account.js:18](../frontend/staff/account.js#L18) |
-| 7 | A completed row has a Dispense button | dispenseButton | [frontend/staff/dashboard.js:49](../frontend/staff/dashboard.js#L49) |
+| 7 | A completed row has Dispense and Bill buttons | rowButton | [frontend/staff/dashboard.js:51](../frontend/staff/dashboard.js#L51) |
+| 8 | The date box shows the list of any earlier day | dayPicker | [frontend/auth/ui.js:87](../frontend/auth/ui.js#L87) |
 
 ## 9. Workflow 6: Staff registers a patient
 
@@ -287,16 +288,16 @@ This is the best workflow to show in debug mode.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | A blank form opens with a retry ID, so a repeated Save makes only one patient | create | [frontend/patients/patient_form.js:87](../frontend/patients/patient_form.js#L87) |
-| 2 | Staff presses Save patient | on submit | [frontend/patients/patient_form.js:193](../frontend/patients/patient_form.js#L193) |
-| 3 | The form is turned into data | formDetails | [frontend/patients/patient_form.js:170](../frontend/patients/patient_form.js#L170) |
+| 1 | A blank form opens with a retry ID, so a repeated Save makes only one patient | create | [frontend/patients/patient_form.js:88](../frontend/patients/patient_form.js#L88) |
+| 2 | Staff presses Save patient | on submit | [frontend/patients/patient_form.js:195](../frontend/patients/patient_form.js#L195) |
+| 3 | The form is turned into data | formDetails | [frontend/patients/patient_form.js:172](../frontend/patients/patient_form.js#L172) |
 | 4 | Server checks every field: names, mobile number, birth details, Aadhaar last 4 | PatientCreate | [backend/patients/schemas.py:13](../backend/patients/schemas.py#L13) |
 | 5 | Only staff may continue; the staff member's own token is used | patient_context | [backend/patients/routes.py:27](../backend/patients/routes.py#L27) |
 | 6 | Route calls the database function | create_patient | [backend/patients/routes.py:135](../backend/patients/routes.py#L135) |
 | 7 | Database: checks access, repeat request and duplicate, makes the patient number, saves | clinic_register_patient | [db/migrations/020_remove_unused_columns.sql:28](../db/migrations/020_remove_unused_columns.sql#L28) |
 | 8 | A trigger adds the new patient to today's queue in the same transaction | clinic_queue_new_patient | [db/migrations/009_new_patient_joins_queue.sql:7](../db/migrations/009_new_patient_joins_queue.sql#L7) |
 | 9 | The queue number is read and returned | todays_queue_number | [backend/patients/routes.py:75](../backend/patients/routes.py#L75) |
-| 10 | A pop-up shows patient number and queue number | savedText | [frontend/patients/patient_form.js:185](../frontend/patients/patient_form.js#L185) |
+| 10 | A pop-up shows patient number and queue number | savedText | [frontend/patients/patient_form.js:187](../frontend/patients/patient_form.js#L187) |
 
 Patient number = date as ddmmyyyy followed by the day's count, for example 3112202601.
 
@@ -324,10 +325,10 @@ The patient number is what people read. The other tables point to the patient's 
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Staff searches by name, surname, phone, number or Aadhaar last 4 | search | [frontend/patients/patient_search.js:74](../frontend/patients/patient_search.js#L74) |
+| 1 | Staff searches by name, surname, phone, number or Aadhaar last 4 | search | [frontend/patients/patient_search.js:75](../frontend/patients/patient_search.js#L75) |
 | 2 | Server searches only this clinic, 25 at a time | search_patients | [backend/patients/routes.py:94](../backend/patients/routes.py#L94) |
 | 3 | Results table is drawn | render | [frontend/patients/patient_search.js:43](../frontend/patients/patient_search.js#L43) |
-| 4 | View / edit loads one patient | edit | [frontend/patients/patient_form.js:114](../frontend/patients/patient_form.js#L114) |
+| 4 | View / edit loads one patient | edit | [frontend/patients/patient_form.js:115](../frontend/patients/patient_form.js#L115) |
 | 5 | Saving is refused if another person changed the record meanwhile (version number) | update_patient | [backend/patients/routes.py:166](../backend/patients/routes.py#L166) |
 
 ## 11. Workflow 8: Staff adds a returning patient to the queue
@@ -356,11 +357,11 @@ Add to queue button
 | Step | What happens | Function | File and line |
 |---|---|---|---|
 | 1 | Add to queue on a search result | openForPatient | [frontend/visits/visits.js:41](../frontend/visits/visits.js#L41) |
-| 2 | Server reads the patient, the last visit and any open visit today | visit_context | [backend/visits/routes.py:50](../backend/visits/routes.py#L50) |
+| 2 | Server reads the patient, the last visit and any open visit today | visit_context | [backend/visits/routes.py:51](../backend/visits/routes.py#L51) |
 | 3 | Staff confirms Follow-up or New consultation | on submit | [frontend/visits/visits.js:82](../frontend/visits/visits.js#L82) |
-| 4 | Route calls the database function | create_visit | [backend/visits/routes.py:114](../backend/visits/routes.py#L114) |
+| 4 | Route calls the database function | create_visit | [backend/visits/routes.py:115](../backend/visits/routes.py#L115) |
 | 5 | Database saves the visit and the next queue number together | clinic_create_visit | [db/migrations/021_more_than_one_visit_a_day.sql:11](../db/migrations/021_more_than_one_visit_a_day.sql#L11) |
-| 6 | The queue opens and marks the row | highlight | [frontend/staff/dashboard.js:165](../frontend/staff/dashboard.js#L165) |
+| 6 | The queue opens and marks the row | highlight | [frontend/staff/dashboard.js:174](../frontend/staff/dashboard.js#L174) |
 
 A patient who is still Waiting or With doctor is not added twice. After Completed they can be added again with a new number.
 
@@ -385,14 +386,15 @@ Doctor presses Call / Complete / Cancel
 | Step | What happens | Function | File and line |
 |---|---|---|---|
 | 1 | Doctor screens are started after login | openSession | [frontend/doctor/workspace.js:198](../frontend/doctor/workspace.js#L198) |
-| 2 | Today's list is requested | load | [frontend/doctor/todays_opd.js:119](../frontend/doctor/todays_opd.js#L119) |
-| 3 | Server checks the doctor and counts new and follow-up | todays_opd | [backend/visits/doctor_routes.py:18](../backend/visits/doctor_routes.py#L18) |
+| 2 | Today's list is requested | load | [frontend/doctor/todays_opd.js:124](../frontend/doctor/todays_opd.js#L124) |
+| 3 | Server checks the doctor and counts new and follow-up | todays_opd | [backend/visits/doctor_routes.py:19](../backend/visits/doctor_routes.py#L19) |
 | 4 | Database returns today's patients of this clinic | clinic_todays_opd | [db/migrations/015_doctor_queue_actions.sql:28](../db/migrations/015_doctor_queue_actions.sql#L28) |
-| 5 | One row is drawn for each patient | row | [frontend/doctor/todays_opd.js:59](../frontend/doctor/todays_opd.js#L59) |
+| 5 | One row is drawn for each patient | row | [frontend/doctor/todays_opd.js:60](../frontend/doctor/todays_opd.js#L60) |
 | 6 | Call, Complete, Cancel | change | [frontend/doctor/todays_opd.js:25](../frontend/doctor/todays_opd.js#L25) |
-| 7 | Server passes the change on | change_status | [backend/visits/doctor_routes.py:41](../backend/visits/doctor_routes.py#L41) |
+| 7 | Server passes the change on | change_status | [backend/visits/doctor_routes.py:48](../backend/visits/doctor_routes.py#L48) |
 | 8 | Database allows only valid changes and only for the doctor | clinic_set_queue_status | [db/migrations/015_doctor_queue_actions.sql:5](../db/migrations/015_doctor_queue_actions.sql#L5) |
-| 9 | The list reads itself again every 30 seconds and on returning to the tab | inSight | [frontend/doctor/todays_opd.js:138](../frontend/doctor/todays_opd.js#L138) |
+| 9 | The list reads itself again every 30 seconds and on returning to the tab | inSight | [frontend/doctor/todays_opd.js:146](../frontend/doctor/todays_opd.js#L146) |
+| 10 | The doctor can pick an earlier day: view only (SQL 023) | clinic_todays_opd | [db/migrations/023_day_wise_list.sql:7](../db/migrations/023_day_wise_list.sql#L7) |
 
 Status moves: Waiting -> With doctor -> Completed. Waiting or With doctor can be Cancelled, and With doctor can go back to Waiting.
 
@@ -473,10 +475,13 @@ The system only suggests. The doctor decides.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Earlier visits are requested when a patient is opened | load | [frontend/doctor/history.js:113](../frontend/doctor/history.js#L113) |
+| 1 | Earlier visits are requested when a patient is opened | load | [frontend/doctor/history.js:112](../frontend/doctor/history.js#L112) |
 | 2 | Server route | previous_visits | [backend/consultations/routes.py:58](../backend/consultations/routes.py#L58) |
 | 3 | Database returns up to 20 earlier visits | clinic_previous_consultations | [db/migrations/021_more_than_one_visit_a_day.sql:41](../db/migrations/021_more_than_one_visit_a_day.sql#L41) |
-| 4 | Old values are copied only into empty boxes | copy | [frontend/doctor/history.js:50](../frontend/doctor/history.js#L50) |
+| 4 | A date square for each visit; a click shows it | show | [frontend/auth/visit_tiles.js:43](../frontend/auth/visit_tiles.js#L43) |
+| 5 | Staff see the same squares under View / edit, with medicines only | show | [frontend/staff/visit_history.js:52](../frontend/staff/visit_history.js#L52) |
+| 6 | Old values are copied only into empty boxes | copy | [frontend/doctor/history.js:50](../frontend/doctor/history.js#L50) |
+| 7 | Their own address for the staff list | visit_history | [backend/visits/history.py:26](../backend/visits/history.py#L26) |
 
 ## 16. Workflow 13: Print and log out
 
@@ -512,15 +517,43 @@ Dispense button on a search result
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Staff opens a patient's prescription | openForPatient | [frontend/staff/dispense.js:166](../frontend/staff/dispense.js#L166) |
+| 1 | Staff opens a patient's prescription | openForPatient | [frontend/staff/dispense.js:164](../frontend/staff/dispense.js#L164) |
 | 2 | Server reads the prescriptions and history | patient_record | [backend/dispensing/routes.py:59](../backend/dispensing/routes.py#L59) |
 | 3 | The Rx text is split into medicine and dosage | medicine_lines | [backend/dispensing/rx_lines.py:12](../backend/dispensing/rx_lines.py#L12) |
 | 4 | Database returns only this clinic's records | clinic_dispensing_record | [db/migrations/022_dispense_medicine.sql:22](../db/migrations/022_dispense_medicine.sql#L22) |
-| 5 | Ticked lines and quantities are checked on screen | tickedItems | [frontend/staff/dispense.js:119](../frontend/staff/dispense.js#L119) |
+| 5 | Ticked lines and quantities are checked on screen | tickedItems | [frontend/staff/dispense.js:117](../frontend/staff/dispense.js#L117) |
 | 6 | Route passes them on | dispense | [backend/dispensing/routes.py:72](../backend/dispensing/routes.py#L72) |
 | 7 | Database saves them, once for each prescription line | clinic_dispense | [db/migrations/022_dispense_medicine.sql:66](../db/migrations/022_dispense_medicine.sql#L66) |
 
-## 18. Database
+## 18. Workflow 15: Staff bills a patient
+
+```text
+Bill button (search result or completed row)
+ → GET /api/billing/patients/{id}
+    → call clinic_patient_bills(...)   patient, clinic details, earlier bills
+ → staff types consulting, procedure and medicine charges
+ → POST /api/billing
+    → call clinic_create_bill(...)
+       → same request sent twice? return the first bill
+       → next number from clinic_daily_counters
+       → insert clinic_bills
+ → receipt on screen → Print receipt
+```
+
+*Bill patient*
+
+![Bill patient](../lld_documnet/screenshots/bill.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Staff opens a patient's bill | openForPatient | [frontend/staff/billing.js:181](../frontend/staff/billing.js#L181) |
+| 2 | Server reads the patient, clinic and earlier bills | patient_bills | [backend/billing/routes.py:39](../backend/billing/routes.py#L39) |
+| 3 | Amounts are checked on screen and on the server | NewBill | [backend/billing/schemas.py:14](../backend/billing/schemas.py#L14) |
+| 4 | Route passes the bill on | create_bill | [backend/billing/routes.py:46](../backend/billing/routes.py#L46) |
+| 5 | Database gives the number of the day and saves | clinic_create_bill | [db/migrations/024_bill_patient.sql:75](../db/migrations/024_bill_patient.sql#L75) |
+| 6 | Receipt is drawn and printed | showReceipt | [frontend/staff/billing.js:57](../frontend/staff/billing.js#L57) |
+
+## 19. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
@@ -534,6 +567,7 @@ Dispense button on a search result
 | clinic_paper_formats | Versions of the prescription paper and item positions | [db/migrations/010_prescription_paper.sql:10](../db/migrations/010_prescription_paper.sql#L10) |
 | clinic_consultations | The prescription notes of a visit | [db/migrations/012_prescription_notes.sql:4](../db/migrations/012_prescription_notes.sql#L4) |
 | clinic_rule_files | Versions of the diagnosis and Rx files | [db/migrations/018_rule_files.sql:5](../db/migrations/018_rule_files.sql#L5) |
+| clinic_bills | Bills with their three charges | [db/migrations/024_bill_patient.sql:4](../db/migrations/024_bill_patient.sql#L4) |
 | clinic_dispensings | Medicines given from a prescription, by whom and when | [db/migrations/022_dispense_medicine.sql:4](../db/migrations/022_dispense_medicine.sql#L4) |
 
 ```mermaid
@@ -545,6 +579,7 @@ erDiagram
   clinic_visits ||--|| clinic_queue_entries : waits
   clinic_visits ||--o| clinic_consultations : notes
   clinic_visits ||--o{ clinic_dispensings : given
+  clinic_patients ||--o{ clinic_bills : pays
   saas_tenants ||--o{ clinic_paper_formats : owns
   saas_tenants ||--o{ clinic_rule_files : owns
   saas_tenants ||--o{ clinic_daily_counters : counts
@@ -711,6 +746,20 @@ erDiagram
 | dispensed_by_user_id | UUID NOT NULL | FK auth_users.id |
 | Once per line | UNIQUE(tenant_id,visit_id,medicine,dose) | Cannot be recorded twice |
 
+#### clinic_bills
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| id | UUID | PK |
+| tenant_id | UUID NOT NULL | FK saas_tenants.id; owning clinic |
+| patient_id | UUID NOT NULL | FK (tenant_id,patient_id) -> clinic_patients |
+| bill_number | VARCHAR(30) | BILL-yyyymmdd-0001, unique per clinic |
+| consultation_charge, procedure_charge, medicine_charge | NUMERIC(12,2) | Rupees, not negative |
+| total_amount | NUMERIC(12,2) | Calculated by the database; above zero |
+| creation_request_id | UUID NOT NULL | Unique per clinic; a repeat makes no second bill |
+| billed_by_user_id | UUID NOT NULL | FK auth_users.id |
+| created_at | TIMESTAMPTZ | Time of the bill |
+
 #### Database functions
 
 | Function | Used for | Who may run it |
@@ -723,6 +772,7 @@ erDiagram
 | clinic_previous_consultations | Earlier visits of a patient (SQL 019) | Doctor |
 | clinic_add_paper_format, clinic_use_paper_format | Paper versions | Backend only |
 | clinic_dispensing_record, clinic_dispense | Prescriptions to dispense; record what was given (SQL 022) | Staff |
+| clinic_patient_bills, clinic_create_bill | Earlier bills; make a bill (SQL 024) | Staff |
 | clinic_add_rule_file, clinic_use_rule_file | Diagnosis and Rx file versions | Backend only |
 
 
@@ -730,7 +780,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 19. Showing it in debug mode
+## 20. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -743,13 +793,13 @@ The SQL files are run once each, in number order. A later file can replace a fun
 | Login | login | [backend/auth/routes.py:71](../backend/auth/routes.py#L71) |
 | Create staff | create_staff | [backend/staff/routes.py:160](../backend/staff/routes.py#L160) |
 | Save patient | create_patient | [backend/patients/routes.py:137](../backend/patients/routes.py#L137) |
-| Add to queue | create_visit | [backend/visits/routes.py:117](../backend/visits/routes.py#L117) |
-| Call or Complete | change_status | [backend/visits/doctor_routes.py:49](../backend/visits/doctor_routes.py#L49) |
+| Add to queue | create_visit | [backend/visits/routes.py:118](../backend/visits/routes.py#L118) |
+| Call or Complete | change_status | [backend/visits/doctor_routes.py:22](../backend/visits/doctor_routes.py#L22) |
 | Save prescription | save_consultation | [backend/consultations/routes.py:50](../backend/consultations/routes.py#L50) |
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 20. Every file in one line
+## 21. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -782,6 +832,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/patients/patient_search.js, patient_form.js | Search; register and edit |
 | frontend/visits/visits.js | Add to queue |
 | frontend/staff/dispense.js | Dispense medicine screen |
+| frontend/staff/billing.js, backend/billing/ | Bill patient and receipt |
 | backend/dispensing/routes.py, rx_lines.py, schemas.py | Prescriptions for dispensing, and what was given |
 | frontend/doctor/workspace.js | Doctor menu, staff accounts, logo |
 | frontend/doctor/todays_opd.js | Doctor's list with Call, Complete, Cancel |
@@ -791,13 +842,15 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
+| frontend/auth/visit_tiles.js, visit_tiles.css | Date squares for earlier visits (doctor and staff) |
+| frontend/staff/visit_history.js, backend/visits/history.py | Earlier visits for staff |
 | frontend/doctor/print.js | A4 print and PDF |
 | frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
-| db/migrations/001 to 022 | Database changes, run in order |
+| db/migrations/001 to 024 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 21. Read the code in this order
+## 22. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -805,7 +858,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 22. A small exercise before the demonstration
+## 23. A small exercise before the demonstration
 
 Use a made-up patient.
 

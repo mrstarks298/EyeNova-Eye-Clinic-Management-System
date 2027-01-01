@@ -5,12 +5,15 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
     <title>Staff dashboard · EyeNova</title>
-    <link href="/assets/auth/portal.css?v=60" rel="stylesheet" />
-    <link href="/assets/patients/patients.css?v=60" rel="stylesheet" />
-    <link href="/assets/staff/workspace.css?v=60" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/visits/visits.css?v=60" />
-    <link rel="stylesheet" href="/assets/staff/dispense.css?v=60" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=60" />
+    <link href="/assets/auth/portal.css?v=65" rel="stylesheet" />
+    <link href="/assets/patients/patients.css?v=65" rel="stylesheet" />
+    <link href="/assets/staff/workspace.css?v=65" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/visits/visits.css?v=65" />
+    <link rel="stylesheet" href="/assets/staff/billing.css?v=65" />
+    <link rel="stylesheet" href="/assets/staff/dispense.css?v=65" />
+    <link rel="stylesheet" href="/assets/staff/visit_history.css?v=65" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=65" />
+    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=65" />
   </head>
   <body class="en-auth" data-portal-role="staff">
     <div id="auth-portal">
@@ -120,7 +123,8 @@
                         Cancelled <b>–</b>
                       </button>
                     </div>
-                    <span class="queue-date" id="home-date"></span>
+                    <input type="date" id="ctrl_home_day" class="day-picker" aria-label="Day" />
+                    <button type="button" class="ghost" id="btn_home_today" hidden>Today</button>
                     <button type="button" class="ghost" id="btn_refresh_home">Refresh</button>
                   </div>
                   <div aria-live="polite" class="notice" hidden id="home-message"></div>
@@ -230,7 +234,7 @@
                   </div>
                   <p class="subtitle" id="patient-number-display"></p>
                   <button id="btn_patient_create_visit" class="ghost" type="button" hidden>
-                    Create visit
+                    Add to queue
                   </button>
                   <div aria-live="polite" class="notice" hidden="" id="patient-form-message"></div>
                   <form autocomplete="off" id="patient-form">
@@ -337,6 +341,11 @@
                       ><button class="ghost" id="btn_cancel_patient" type="button">Cancel</button>
                     </div>
                   </form>
+                  <div id="patient-visits" hidden>
+                    <h3>Earlier visits</h3>
+                    <div id="patient-visits-message" class="notice" role="alert" hidden></div>
+                    <div id="patient-visit-list"></div>
+                  </div>
                 </div>
               </section>
             </section>
@@ -410,8 +419,7 @@
                     <table>
                       <thead>
                         <tr>
-                          <th scope="col">Date</th>
-                          <th scope="col">Time</th>
+                          <th scope="col">Date and time</th>
                           <th scope="col">Medicine</th>
                           <th scope="col">Dosage</th>
                           <th scope="col">Qty</th>
@@ -424,6 +432,71 @@
                 </div>
               </div>
               <button id="btn_dispense_back" class="ghost" type="button">Back</button>
+            </section>
+            <section
+              id="billing-workspace"
+              data-staff-section="billing"
+              hidden
+              aria-labelledby="staff-section-title"
+            >
+              <div class="card">
+                <div class="card-body">
+                  <h2 id="bill-patient"></h2>
+                  <div id="bill-message" class="notice" role="alert" hidden></div>
+                  <form id="bill-form" autocomplete="off" hidden>
+                    <div class="bill-charges">
+                      <label
+                        >Consulting charge (₹)<input
+                          id="ctrl_bill_consultation"
+                          inputmode="decimal"
+                          placeholder="0.00"
+                      /></label>
+                      <label
+                        >Procedure charge (₹)<input
+                          id="ctrl_bill_procedure"
+                          inputmode="decimal"
+                          placeholder="0.00"
+                      /></label>
+                      <label
+                        >Medicine charge (₹)<input
+                          id="ctrl_bill_medicine"
+                          inputmode="decimal"
+                          placeholder="0.00"
+                      /></label>
+                    </div>
+                    <p>Total payable: <span id="bill-total">₹0.00</span></p>
+                    <button id="btn_bill_generate" class="primary" type="submit">
+                      Generate Bill
+                    </button>
+                  </form>
+                </div>
+              </div>
+              <div class="card" id="bill-receipt-card" hidden>
+                <div class="card-body">
+                  <div id="bill-receipt"></div>
+                  <button id="btn_bill_print" class="primary" type="button">Print receipt</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body">
+                  <h3>Earlier bills</h3>
+                  <p id="bill-history-none" class="hint" hidden>No bills yet.</p>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Bill No.</th>
+                          <th scope="col">Date</th>
+                          <th scope="col">Total</th>
+                          <th scope="col">Receipt</th>
+                        </tr>
+                      </thead>
+                      <tbody id="bill-history"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <button id="btn_bill_back" class="ghost" type="button">Back</button>
             </section>
             <section
               aria-labelledby="staff-section-title"
@@ -470,19 +543,22 @@
         </div>
       </section>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=60" defer></script>
-    <script src="/assets/auth/ui.js?v=60" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=60" defer></script>
-    <script src="/assets/staff/workspace.js?v=60" defer></script>
-    <script src="/assets/patients/patient_search.js?v=60" defer></script>
-    <script src="/assets/patients/patient_form.js?v=60" defer></script>
-    <script src="/assets/visits/visits.js?v=60" defer></script>
-    <script src="/assets/staff/dashboard.js?v=60" defer></script>
-    <script src="/assets/staff/account.js?v=60" defer></script>
-    <script src="/assets/staff/dispense.js?v=60" defer></script>
-    <script src="/assets/auth/api.js?v=60" defer></script>
-    <script src="/assets/auth/session.js?v=60" defer></script>
-    <script src="/assets/auth/menu.js?v=60" defer></script>
-    <script src="/assets/auth/portal.js?v=60" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=65" defer></script>
+    <script src="/assets/auth/ui.js?v=65" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=65" defer></script>
+    <script src="/assets/staff/workspace.js?v=65" defer></script>
+    <script src="/assets/patients/patient_search.js?v=65" defer></script>
+    <script src="/assets/auth/visit_tiles.js?v=65" defer></script>
+    <script src="/assets/staff/visit_history.js?v=65" defer></script>
+    <script src="/assets/patients/patient_form.js?v=65" defer></script>
+    <script src="/assets/visits/visits.js?v=65" defer></script>
+    <script src="/assets/staff/dashboard.js?v=65" defer></script>
+    <script src="/assets/staff/account.js?v=65" defer></script>
+    <script src="/assets/staff/billing.js?v=65" defer></script>
+    <script src="/assets/staff/dispense.js?v=65" defer></script>
+    <script src="/assets/auth/api.js?v=65" defer></script>
+    <script src="/assets/auth/session.js?v=65" defer></script>
+    <script src="/assets/auth/menu.js?v=65" defer></script>
+    <script src="/assets/auth/portal.js?v=65" defer></script>
   </body>
 </html>

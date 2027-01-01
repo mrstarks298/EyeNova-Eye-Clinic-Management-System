@@ -2,7 +2,7 @@
 // Dispense medicine: the medicine lines of a saved prescription; staff tick what they give.
 // Opened from a patient in Search patients, or a completed row of Today's queue. The HTML is in staff_dashboard.html.
 (() => {
-  const { $, message, busy, toast } = window.EyeNovaUI;
+  const { $, message, busy, toast, dateTime } = window.EyeNovaUI;
   // api is set at login. session changes when another patient is opened, so late answers are ignored.
   let api = null,
     session = 0,
@@ -12,9 +12,8 @@
     prescriptions = [];
 
   // ---------- Screen helpers ----------
-  const date = (value) => new Date(value).toLocaleDateString('en-GB').replaceAll('/', '-');
-  const time = (value) =>
-    new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  // A visit day, yyyy-mm-dd, as dd-mm-yyyy.
+  const date = (value) => value.split('-').reverse().join('-');
 
   // A table row from texts or elements.
   function row(...values) {
@@ -40,7 +39,7 @@
     const tick = input('checkbox', `Give ${line.medicine}`);
     if (line.given) {
       tick.checked = tick.disabled = true;
-      const done = `Dispensed ${date(line.given.dispensed_at)} by ${line.given.by}`;
+      const done = `Dispensed ${dateTime(line.given.dispensed_at)} by ${line.given.by}`;
       return row(tick, line.medicine, line.dose, String(line.given.quantity), done);
     }
     const quantity = input('number', `Quantity of ${line.medicine}`);
@@ -79,8 +78,7 @@
     $('dispense-history').replaceChildren(
       ...record.history.map((item) =>
         row(
-          date(item.dispensed_at),
-          time(item.dispensed_at),
+          dateTime(item.dispensed_at),
           item.medicine,
           item.dose,
           String(item.quantity),

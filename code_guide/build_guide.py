@@ -37,7 +37,7 @@ def column_tables():
     tables = re.findall(r'(?:^\|.*\n)+', section, re.M)
     names = ['saas_tenants', 'auth_users', 'auth_memberships', 'clinic_patients', 'clinic_visits',
              'clinic_queue_entries', 'clinic_consultations', 'clinic_paper_formats',
-             'clinic_rule_files', 'clinic_daily_counters', 'clinic_dispensings', 'Database functions']
+             'clinic_rule_files', 'clinic_daily_counters', 'clinic_dispensings', 'clinic_bills', 'Database functions']
     if len(tables) != len(names):
         raise SystemExit('The database tables of the design document have changed')
     return '\n'.join(f'#### {name}\n\n{table}' for name, table in zip(names, tables))

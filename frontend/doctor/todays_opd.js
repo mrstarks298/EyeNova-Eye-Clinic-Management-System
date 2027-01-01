@@ -2,7 +2,7 @@
 // Doctor's dashboard: today's OPD counts and patient list, with Call, Complete and Cancel.
 // The HTML is in doctor_dashboard.html.
 (() => {
-  const { $, message } = window.EyeNovaUI;
+  const { $, message, dayPicker } = window.EyeNovaUI;
   const TYPES = { new: 'New', follow_up: 'Follow-up' };
   const STATUS = { waiting: 'Waiting', called: 'Called', completed: 'Completed' };
   // What the doctor can do next with a patient: [button text, new status].
@@ -56,7 +56,8 @@
   }
 
   // Makes one table row from the row template in the page.
-  function row(patient) {
+  // past: a list of an earlier day is only for reading.
+  function row(patient, past) {
     const line = $('opd-row-template').content.cloneNode(true);
     const time = new Date(patient.added_at).toLocaleTimeString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -77,7 +78,7 @@
       text.dataset.value = patient[cell.dataset.field];
       cell.replaceChildren(text);
       // The patient's name is a button that opens the prescription sheet.
-      if (cell.dataset.field === 'patient_name') {
+      if (cell.dataset.field === 'patient_name' && !past) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'ghost';
@@ -89,10 +90,10 @@
     // A click anywhere on the row opens the patient, except on the Call and Cancel buttons.
     const opdRow = line.querySelector('tr');
     opdRow.addEventListener('click', (event) => {
-      if (!event.target.closest('button')) window.EyeNovaIntake.open(patient.visit_id);
+      if (!past && !event.target.closest('button')) window.EyeNovaIntake.open(patient.visit_id);
     });
     // Without a queue ID (SQL 015 not run yet) there is nothing to change.
-    const actions = patient.queue_id ? ACTIONS[patient.status] || [] : [];
+    const actions = patient.queue_id && !past ? ACTIONS[patient.status] || [] : [];
     line
       .querySelector('.opd-actions')
       .append(...actions.map((item) => actionButton(patient, item)));
@@ -110,23 +111,30 @@
   function clear() {
     $('opd-rows').replaceChildren();
     showCounts(null);
-    $('opd-date').textContent = '';
     $('opd-table').hidden = true;
     $('opd-empty').hidden = true;
   }
 
-  // Loads today's list and shows it.
+  // The day on screen: today unless another one is picked.
+  const picker = dayPicker($('ctrl_opd_day'), $('btn_opd_today'), () => load());
+  // Counts the requests, so that only the latest answer is shown.
+  let latest = 0;
+
+  // Loads the chosen day's list and shows it.
   async function load() {
     if (!api) return;
-    const version = session;
+    const version = session,
+      request = ++latest,
+      day = picker.chosen();
     // The list on screen stays until the new one has arrived, so that it does not flicker.
     try {
-      const data = await api('/api/doctor/todays-opd');
-      if (version !== session) return;
+      const data = await api(`/api/doctor/todays-opd${day ? `?day=${day}` : ''}`);
+      // An answer for another day or login is ignored.
+      if (version !== session || request !== latest) return;
       message('opd-message');
       showCounts(data);
-      $('opd-date').textContent = data.date;
-      $('opd-rows').replaceChildren(...data.patients.map(row));
+      $('opd-rows').replaceChildren(...data.patients.map((patient) => row(patient, Boolean(day))));
+      $('opd-empty').textContent = day ? 'No patients on this day.' : 'No patients yet today.';
       $('opd-table').hidden = data.total === 0;
       $('opd-empty').hidden = data.total !== 0;
     } catch (error) {
@@ -153,6 +161,7 @@
     closeSession() {
       api = null;
       session++;
+      picker.reset();
       clear();
       message('opd-message');
     },
