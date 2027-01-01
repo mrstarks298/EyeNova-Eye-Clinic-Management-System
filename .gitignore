@@ -22,3 +22,4 @@ lld_documnet/*KRA_ERP*
 
 # The speech model is downloaded with scripts/get_voice_model.py
 frontend/vendor/vosk/model-*.tar.gz
+frontend/vendor/vosk/words-*.txt

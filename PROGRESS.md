@@ -33,7 +33,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Earlier visits as date squares for doctor (Last visit) and staff (View / edit) | Staff view needs SQL 022 |
 | Day-wise patient list and count for staff and doctor (date box; earlier days are view only) | Doctor needs SQL 023 |
 | Bill patient: three charges, numbered receipt, earlier bills | Run SQL 024 |
-| Speak: chief complaints and advice by voice, inside the browser, tap to confirm | Run scripts/get_voice_model.py once |
+| Speak: six boxes by voice, inside the browser, tap to confirm (most medicine names cannot be heard) | Run scripts/get_voice_model.py once |
 | Clinic logo | Kept; asked at registration, shown on login pages (remembered on that computer) |
 
 ## 2. To build, in order

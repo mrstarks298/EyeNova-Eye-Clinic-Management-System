@@ -4,9 +4,6 @@
   const NUMBERS = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven',
     8: 'eight', 9: 'nine', 10: 'ten', 12: 'twelve', 15: 'fifteen', 20: 'twenty' };
   const UNITS = ['day', 'week', 'month', 'year'];
-  // Words of the diagnosis file that the Indian English model does not know.
-  const UNKNOWN = /\b(aana|aankh|crusting|dard|dhundhla|jalan|kachra|khujli|laal|lagophthalmos|madarosis|metamorphopsia|nyctalopia|oscillopsia|pani|photopsia|tirchi)\b/;
-
   // Lower-case words only, as the model writes them: "Floaters (new)" -> "floaters".
   const clean = (text) =>
     text
@@ -26,12 +23,25 @@
     );
   }
 
-  // The list to listen for, each once: [{ text: what is written, say: what is spoken }].
-  function phrases(texts) {
+  // What is said for a written phrase: "Tab. Aspirin 75 mg" -> "aspirin", "... RE" -> "... right eye".
+  const spoken = (text) =>
+    clean(
+      text
+        .trim()
+        .replace(/^(tab|ed|cap|inj|oc|syr)\.\s*/i, '')
+        .replace(/\s+[\d.]+\s*(%|mg|gm|g)\b.*$/i, '')
+        .replace(/\bRE\b/g, 'right eye')
+        .replace(/\bLE\b/g, 'left eye'),
+    );
+
+  // The list to listen for: [{ text: what is written, say: what is spoken }]. knows(word) tells
+  // whether the speech model has the word. A phrase whose first word it lacks cannot be heard.
+  function phrases(texts, knows) {
     const list = new Map();
     for (const text of texts) {
-      const say = clean(text);
-      if (say && !UNKNOWN.test(say) && !list.has(say)) list.set(say, { text: text.trim(), say });
+      const words = spoken(text).split(' ');
+      if (words[0].length < 2 || !knows(words[0])) continue;
+      list.set(text.trim(), { text: text.trim(), say: words.filter(knows).join(' ') });
     }
     return [...list.values()];
   }
@@ -50,11 +60,12 @@
         continue;
       }
       if (phrase.duration && found.length) found.push(`${found.pop()} ${phrase.text}`);
-      else found.push(phrase.text);
+      // Two strengths of one medicine sound the same: both are offered.
+      else found.push(...list.filter((item) => item.say === phrase.say).map((item) => item.text));
       at += phrase.say.split(' ').length;
     }
     return [...new Set(found)];
   }
 
-  window.EyeNovaVoiceMatch = { clean, durations, phrases, find };
+  window.EyeNovaVoiceMatch = { clean, spoken, durations, phrases, find };
 })();

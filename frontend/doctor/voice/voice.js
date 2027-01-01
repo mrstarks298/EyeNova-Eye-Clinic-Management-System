@@ -12,7 +12,9 @@
     stop = null,
     session = 0,
     heard = '',
-    list = [];
+    list = [],
+    // The words the speech model knows, read once.
+    words = null;
 
   // ---------- The limited list ----------
   // The starter diagnosis and Rx rows, with the clinic's own files where uploaded.
@@ -27,15 +29,43 @@
     return data;
   }
 
-  // Everything that can be said for one box.
-  async function vocabulary(target) {
+  async function modelWords() {
+    if (words) return words;
+    const answer = await fetch('/assets/vendor/vosk/words-en-in.txt');
+    if (!answer.ok) throw new Error('The speech model is not on the server yet.');
+    words = new Set((await answer.text()).split('\n'));
+    return words;
+  }
+
+  // Every phrase that belongs to one box: its buttons, and the rows of the files.
+  async function boxPhrases(target) {
     const data = await rules();
-    const buttons = [...document.querySelectorAll(`[data-phrase="${target}"]`)].map(
-      (item) => item.textContent,
+    const buttons = [...document.querySelectorAll(`[data-phrase="${target}"]`)].map((item) =>
+      item.textContent.trim().replace(/\s+/g, ' '),
     );
-    if (target === 'advice') return match.phrases(data.rx.flatMap((row) => row.adv));
-    const symptoms = data.c.flatMap((item) => [item.name, ...(item.syn || '').split(',')]);
-    return [...match.phrases([...buttons, ...symptoms]), ...match.durations()];
+    const extra = {
+      chief_complaints: data.c.flatMap((item) => [item.name, ...(item.syn || '').split(',')]),
+      advice: data.rx.flatMap((row) => row.adv),
+      // Medicines of the Rx file; headings such as "Topically:" are not medicines.
+      rx: data.rx.flatMap((row) => row.rx).filter((line) => !/:$|ly$/.test(line.trim())),
+    };
+    // "Watering" on a button and "watering" in a file are one phrase; the button's writing is kept.
+    const once = new Map();
+    for (const text of [...buttons, ...(extra[target] || [])]) {
+      const key = text.trim().toLowerCase();
+      if (key && !once.has(key)) once.set(key, text.trim());
+    }
+    return [...once.values()];
+  }
+
+  // For one box: all its phrases, those that can be heard, and how many cannot.
+  async function vocabulary(target) {
+    const texts = await boxPhrases(target);
+    const known = await modelWords();
+    const can = match.phrases(texts, (word) => known.has(word));
+    const missing = texts.length - can.length;
+    if (target === 'chief_complaints') can.push(...match.durations());
+    return { texts, can, missing };
   }
 
   // ---------- Learned words ----------
@@ -73,9 +103,9 @@
     status(found.length ? 'Tap a phrase to write it.' : 'Nothing matched. Choose below.');
   }
 
-  // The full list, for when the right phrase was not offered.
-  function fillChoices() {
-    const choices = list.filter((item) => !item.duration).map((item) => new Option(item.text));
+  // Every phrase of the box, for when the right one was not offered.
+  function fillChoices(texts) {
+    const choices = texts.map((text) => new Option(text));
     $('ctrl_voice_other').replaceChildren(new Option('Choose the right phrase…', ''), ...choices);
   }
 
@@ -100,17 +130,21 @@
     clearResults();
     status('Getting ready… the first time takes a little while.');
     try {
-      list = await vocabulary($('ctrl_voice_target').value);
-      fillChoices();
+      const { texts, can, missing } = await vocabulary($('ctrl_voice_target').value);
+      list = can;
+      fillChoices(texts);
       const end = await window.EyeNovaVoiceEngine.listen(
-        list.map((item) => item.say),
+        [...new Set(list.map((item) => item.say))],
         (text) => version === session && showHeard(text),
       );
       // The panel may have been closed while the model was loading.
       if (version !== session) return end();
       stop = end;
       record.textContent = '■ Stop';
-      status('Listening. Speak, then pause.');
+      const cannot = missing
+        ? ` ${missing} phrases of this box cannot be heard by the speech model: click those.`
+        : '';
+      status(`Listening. Speak, then pause.${cannot}`);
     } catch (error) {
       if (version === session) {
         status('');

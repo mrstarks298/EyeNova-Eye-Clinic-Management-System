@@ -557,7 +557,7 @@ Bill button (search result or completed row)
 
 ```text
 Speak → Start
- → vocabulary()  phrase buttons + symptoms of the diagnosis file + durations
+ → vocabulary()  the phrases of the chosen box, without words the model does not have
  → Vosk listens only for these, inside the browser
  → find()  turns the words heard into phrases
  → doctor taps a phrase → written on the sheet

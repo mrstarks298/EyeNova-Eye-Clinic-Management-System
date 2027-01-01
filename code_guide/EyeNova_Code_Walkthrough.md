@@ -557,7 +557,7 @@ Bill button (search result or completed row)
 
 ```text
 Speak → Start
- → vocabulary()  phrase buttons + symptoms of the diagnosis file + durations
+ → vocabulary()  the phrases of the chosen box, without words the model does not have
  → Vosk listens only for these, inside the browser
  → find()  turns the words heard into phrases
  → doctor taps a phrase → written on the sheet
@@ -570,12 +570,12 @@ Speak → Start
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | The limited list is built | vocabulary | [frontend/doctor/voice/voice.js:31](../frontend/doctor/voice/voice.js#L31) |
+| 1 | The limited list is built | vocabulary | [frontend/doctor/voice/voice.js:62](../frontend/doctor/voice/voice.js#L62) |
 | 2 | The library and model are loaded once | load | [frontend/doctor/voice/engine.js:32](../frontend/doctor/voice/engine.js#L32) |
 | 3 | The microphone is listened to | listen | [frontend/doctor/voice/engine.js:57](../frontend/doctor/voice/engine.js#L57) |
-| 4 | Words heard become phrases; a duration joins its complaint | find | [frontend/doctor/voice/match.js:41](../frontend/doctor/voice/match.js#L41) |
-| 5 | Suggestions are shown; nothing is written without a tap | showHeard | [frontend/doctor/voice/voice.js:66](../frontend/doctor/voice/voice.js#L66) |
-| 6 | A corrected choice is remembered | learn | [frontend/doctor/voice/voice.js:45](../frontend/doctor/voice/voice.js#L45) |
+| 4 | Words heard become phrases; a duration joins its complaint | find | [frontend/doctor/voice/match.js:51](../frontend/doctor/voice/match.js#L51) |
+| 5 | Suggestions are shown; nothing is written without a tap | showHeard | [frontend/doctor/voice/voice.js:96](../frontend/doctor/voice/voice.js#L96) |
+| 6 | A corrected choice is remembered | learn | [frontend/doctor/voice/voice.js:75](../frontend/doctor/voice/voice.js#L75) |
 
 ## 20. Database
 

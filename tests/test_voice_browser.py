@@ -15,32 +15,83 @@ work = tempfile.mkdtemp(prefix='eyenova-voice-')
 wav = f'{work}/say.wav'
 # A computer voice says the sentence, then stays quiet so that the sentence is finished.
 subprocess.run(
-    ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
-     "flite=text='right eye watering':voice=slt", '-af', 'adelay=1000,apad=pad_dur=3',
-     '-ar', '48000', '-ac', '1', wav],
+    [
+        'ffmpeg',
+        '-loglevel',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        "flite=text='right eye watering':voice=slt",
+        '-f',
+        'lavfi',
+        '-i',
+        "flite=text='laser treatment':voice=slt",
+        '-filter_complex',
+        '[0]adelay=1000,apad=pad_dur=3[a];[1]apad=pad_dur=3[b];[a][b]concat=n=2:v=0:a=1',
+        '-ar',
+        '48000',
+        '-ac',
+        '1',
+        wav,
+    ],
     check=True,
 )
-env = dict(os.environ, SUPABASE_URL='https://example.supabase.co',
-           SUPABASE_PUBLISHABLE_KEY='placeholder', SUPABASE_SECRET_KEY='placeholder')
+env = dict(
+    os.environ,
+    SUPABASE_URL='https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY='placeholder',
+    SUPABASE_SECRET_KEY='placeholder',
+)
 server = subprocess.Popen(
     [sys.executable, '-B', '-m', 'uvicorn', 'backend.main:app', '--port', '8029'],
-    cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cwd=ROOT,
+    env=env,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
 
 ANSWERS = {
-    '/api/auth/me': {'user': {'id': 'doctor-1', 'full_name': 'Test Doctor', 'login_id': 'doc'},
-                     'role': 'doctor', 'clinic': {'id': 'c', 'tenant_name': 'Test Clinic'}},
+    '/api/auth/me': {
+        'user': {'id': 'doctor-1', 'full_name': 'Test Doctor', 'login_id': 'doc'},
+        'role': 'doctor',
+        'clinic': {'id': 'c', 'tenant_name': 'Test Clinic'},
+    },
     '/api/clinic/logo': {'logo_base64': None},
     '/api/staff': {'staff': []},
     '/api/clinic/paper-formats': {'papers': []},
     '/api/doctor/rule-files': {'files': [], 'current': {'dx': None, 'rx': None}},
     '/api/doctor/todays-opd': {
-        'date': '2026-12-31', 'total': 1, 'new': 1, 'follow_up': 0,
-        'patients': [{'visit_id': 'v1', 'queue_number': 1, 'patient_number': '1', 'patient_name': 'Test Patient',
-                      'visit_type': 'new', 'status': 'waiting', 'added_at': '2026-12-31T04:00:00Z',
-                      'queue_id': 'q1', 'queue_version': 1}]},
+        'date': '2026-12-31',
+        'total': 1,
+        'new': 1,
+        'follow_up': 0,
+        'patients': [
+            {
+                'visit_id': 'v1',
+                'queue_number': 1,
+                'patient_number': '1',
+                'patient_name': 'Test Patient',
+                'visit_type': 'new',
+                'status': 'waiting',
+                'added_at': '2026-12-31T04:00:00Z',
+                'queue_id': 'q1',
+                'queue_version': 1,
+            }
+        ],
+    },
     '/api/doctor/visits/v1/consultation': {
-        'patient': {'patient_number': '1', 'name': 'Test Patient', 'age': 40, 'gender': 'male', 'village': 'V'},
-        'visit_date': '2026-12-31', 'notes': None},
+        'patient': {
+            'patient_number': '1',
+            'name': 'Test Patient',
+            'age': 40,
+            'gender': 'male',
+            'village': 'V',
+        },
+        'visit_date': '2026-12-31',
+        'notes': None,
+    },
     '/api/doctor/visits/v1/history': {'visits': []},
 }
 
@@ -57,13 +108,19 @@ try:
             f'{work}/profile',
             executable_path='/usr/bin/google-chrome',
             viewport={'width': 1440, 'height': 900},
-            args=['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
-                  f'--use-file-for-fake-audio-capture={wav}'])
+            args=[
+                '--no-sandbox',
+                '--use-fake-ui-for-media-stream',
+                '--use-fake-device-for-media-stream',
+                f'--use-file-for-fake-audio-capture={wav}',
+            ],
+        )
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script(
-            "sessionStorage.setItem('eyenova.session.doctor', JSON.stringify({token: 't', endsAt: Date.now() + 3600000}))")
+            "sessionStorage.setItem('eyenova.session.doctor', JSON.stringify({token: 't', endsAt: Date.now() + 3600000}))"
+        )
         page.route('**/api/**', lambda r: r.fulfill(json=ANSWERS[urlparse(r.request.url).path]))
         page.goto(BASE + '/doctor')
         page.locator('#opd-rows button').first.click()
@@ -79,6 +136,8 @@ try:
         box = page.locator('#intake-form [name=chief_complaints]')
         assert box.input_value() == '', 'nothing may be written without a tap'
         page.screenshot(path=os.environ.get('VOICE_SHOT', f'{work}/voice.png'))
+        offered = [t.lower() for t in page.locator('#voice-matches button').all_inner_texts()]
+        assert len(offered) == len(set(offered)), offered
         choice.first.click()
         assert 'Watering' in box.input_value()
         # Not what was said: choose from the list; it is offered first next time.
@@ -86,6 +145,25 @@ try:
         assert 'Itching' in box.input_value()
         stored = page.evaluate("JSON.parse(localStorage.getItem('eyenova.voice.doctor-1'))")
         assert list(stored.values()) == ['Itching'], stored
+        # Another box: its own list; a phrase of that box is heard and written there.
+        page.locator('#ctrl_voice_target').select_option('ocular_history')
+        page.locator('#btn_voice_record').click()
+        laser = page.locator('#voice-matches button').filter(has_text='Laser treatment')
+        laser.first.wait_for(timeout=60000)
+        laser.first.click()
+        assert page.locator('#intake-form [name=ocular_history]').input_value() == 'Laser treatment'
+        # The model does not know most medicine names: the panel says so, and they can be chosen.
+        page.locator('#ctrl_voice_target').select_option('rx')
+        page.locator('#btn_voice_record').click()
+        page.get_by_text('cannot be heard by the speech model').wait_for(timeout=60000)
+        assert page.locator('#ctrl_voice_other option').count() > 50
+        words = page.evaluate("""() => {
+            const match = window.EyeNovaVoiceMatch;
+            const known = new Set(['aspirin', 'diabetes', 'cataract', 'surgery', 'right', 'eye']);
+            return match.phrases(['Tab. Aspirin 75 mg', 'Tab. Baclofen', 'Diabetes mellitus', 'Cataract surgery RE'],
+                                 (word) => known.has(word)).map((item) => item.say);
+        }""")
+        assert words == ['aspirin', 'diabetes', 'cataract surgery right eye'], words
         page.locator('#btn_voice_close').click()
         assert page.locator('#voice-panel').is_hidden()
         assert not errors, errors
