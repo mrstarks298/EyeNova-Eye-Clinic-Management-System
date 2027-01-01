@@ -32,6 +32,7 @@
     form.reset();
     window.EyeNovaDiagnosis.close();
     window.EyeNovaHistory.close();
+    window.EyeNovaVoice.close();
     window.EyeNovaPaperSheet.clear();
     visit = null;
     details = null;
@@ -131,7 +132,8 @@
     return items.includes(phrase);
   }
 
-  // Adds a phrase to its box: a new line for medicines, a colon after "Right Eye", else a comma.
+  // Adds a phrase to its box: a new line for medicines and advice, a colon after "Right Eye",
+  // else a comma.
   function addPhrase(name, phrase) {
     const box = form.elements[name];
     // The item was removed from this paper in Prescription paper: nothing would be seen.
@@ -149,7 +151,7 @@
     message('intake-message');
     // "Right Eye: Redness", but "Right Eye: Redness, Left Eye".
     const afterEye = EYE_WORDS.test(text) && !EYE_WORDS.test(phrase);
-    const joiner = name === 'rx' ? '\n' : afterEye ? ': ' : ', ';
+    const joiner = name === 'rx' || name === 'advice' ? '\n' : afterEye ? ': ' : ', ';
     box.value = text ? text + joiner + phrase : phrase;
     // Marks the sheet as changed and lets the diagnosis list follow.
     box.dispatchEvent(new Event('input', { bubbles: true }));
@@ -229,6 +231,10 @@
   $('btn_resume').addEventListener('click', resume);
 
   window.EyeNovaIntake = {
+    // Used by voice.js when a suggestion is tapped.
+    add(name, phrase) {
+      if (visit) addPhrase(name, phrase);
+    },
     open,
     resume,
     // True when there is typing that is not saved.

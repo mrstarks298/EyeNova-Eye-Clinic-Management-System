@@ -207,6 +207,7 @@
       window.EyeNovaTodaysOpd.openSession(callApi);
       window.EyeNovaIntake.openSession(callApi);
       window.EyeNovaRuleFiles.openSession(callApi);
+      window.EyeNovaVoice.openSession(account);
     },
     // Called at logout: clears all doctor data.
     closeSession() {

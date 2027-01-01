@@ -1,0 +1,24 @@
+/* "Speak", in the same side panel place as "Possible diagnosis". */
+#auth-portal .voice-body {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 12px 14px;
+}
+#auth-portal .voice-body select {
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid #ccdde4;
+  border-radius: 8px;
+  background: white;
+}
+#auth-portal #btn_voice_record {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#auth-portal #voice-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}

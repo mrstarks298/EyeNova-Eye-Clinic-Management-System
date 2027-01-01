@@ -58,6 +58,12 @@ app.mount(
     name="patient-assets",
 )
 app.mount("/assets/auth", StaticFiles(directory=AUTH_ASSETS), name="auth-assets")
+# The speech library and model, used by the doctor's "Speak".
+app.mount(
+    "/assets/vendor",
+    StaticFiles(directory=PROJECT_ROOT / "frontend" / "vendor"),
+    name="vendor-assets",
+)
 
 
 # Makes the browser ask whether a style or script file has changed before using its saved copy.

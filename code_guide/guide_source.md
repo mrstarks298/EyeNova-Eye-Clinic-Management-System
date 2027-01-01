@@ -553,7 +553,31 @@ Bill button (search result or completed row)
 | 5 | Database gives the number of the day and saves | clinic_create_bill | {{db/migrations/024_bill_patient.sql::FUNCTION public.clinic_create_bill}} |
 | 6 | Receipt is drawn and printed | showReceipt | {{frontend/staff/billing.js::function showReceipt}} |
 
-## 19. Database
+## 19. Workflow 16: Doctor speaks instead of clicking
+
+```text
+Speak → Start
+ → vocabulary()  phrase buttons + symptoms of the diagnosis file + durations
+ → Vosk listens only for these, inside the browser
+ → find()  turns the words heard into phrases
+ → doctor taps a phrase → written on the sheet
+ → wrong? choose from the list → remembered for this doctor on this computer
+```
+
+*Speak*
+
+![Speak](../lld_documnet/screenshots/voice.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | The limited list is built | vocabulary | {{frontend/doctor/voice/voice.js::async function vocabulary}} |
+| 2 | The library and model are loaded once | load | {{frontend/doctor/voice/engine.js::function load}} |
+| 3 | The microphone is listened to | listen | {{frontend/doctor/voice/engine.js::async function listen}} |
+| 4 | Words heard become phrases; a duration joins its complaint | find | {{frontend/doctor/voice/match.js::function find}} |
+| 5 | Suggestions are shown; nothing is written without a tap | showHeard | {{frontend/doctor/voice/voice.js::function showHeard}} |
+| 6 | A corrected choice is remembered | learn | {{frontend/doctor/voice/voice.js::function learn}} |
+
+## 20. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
@@ -593,7 +617,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 20. Showing it in debug mode
+## 21. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -612,7 +636,7 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 21. Every file in one line
+## 22. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -655,6 +679,8 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
+| frontend/doctor/voice/ | Speak: panel, word matching and speech engine |
+| frontend/vendor/vosk/, scripts/get_voice_model.py | Speech library and model |
 | frontend/auth/visit_tiles.js, visit_tiles.css | Date squares for earlier visits (doctor and staff) |
 | frontend/staff/visit_history.js, backend/visits/history.py | Earlier visits for staff |
 | frontend/doctor/print.js | A4 print and PDF |
@@ -663,7 +689,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | db/migrations/001 to 024 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 22. Read the code in this order
+## 23. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -671,7 +697,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 23. A small exercise before the demonstration
+## 24. A small exercise before the demonstration
 
 Use a made-up patient.
 

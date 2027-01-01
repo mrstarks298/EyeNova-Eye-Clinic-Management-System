@@ -72,7 +72,10 @@
 
   // Shows or hides the panel; the phrase panels make room for it.
   function show(on) {
-    if (on) window.EyeNovaHistory.hide();
+    if (on) {
+      window.EyeNovaHistory.hide();
+      window.EyeNovaVoice.hide();
+    }
     showView(false);
     panel.hidden = !on;
     $('doctor-intake').toggleAttribute('data-diagnosis', on);

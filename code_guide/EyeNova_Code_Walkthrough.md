@@ -38,7 +38,7 @@ Page (HTML) -> script (JavaScript) -> /api request -> route (Python) -> Supabase
 | 4 | Style and script folders are published under /assets | app.mount | [backend/app/main.py:42](../backend/app/main.py#L42) |
 | 5 | Keys are read from backend/login/.env | setting | [backend/core/supabase_client.py:21](../backend/core/supabase_client.py#L21) |
 | 6 | A Supabase client is made for each request | new_client | [backend/core/supabase_client.py:48](../backend/core/supabase_client.py#L48) |
-| 7 | The address / or /login sends the doctor login page | doctor_login_page | [backend/app/main.py:126](../backend/app/main.py#L126) |
+| 7 | The address / or /login sends the doctor login page | doctor_login_page | [backend/app/main.py:132](../backend/app/main.py#L132) |
 
 ## 3. How every request is checked
 
@@ -419,14 +419,14 @@ Doctor presses Save
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Doctor clicks a patient; unsaved notes are asked about first | open | [frontend/doctor/intake.js:88](../frontend/doctor/intake.js#L88) |
+| 1 | Doctor clicks a patient; unsaved notes are asked about first | open | [frontend/doctor/intake.js:89](../frontend/doctor/intake.js#L89) |
 | 2 | Server returns the patient and the saved notes | open_consultation | [backend/consultations/routes.py:37](../backend/consultations/routes.py#L37) |
 | 3 | Database reads them | clinic_open_consultation | [db/migrations/012_prescription_notes.sql:58](../db/migrations/012_prescription_notes.sql#L58) |
-| 4 | Notes are put on the sheet | fill | [frontend/doctor/intake.js:47](../frontend/doctor/intake.js#L47) |
+| 4 | Notes are put on the sheet | fill | [frontend/doctor/intake.js:48](../frontend/doctor/intake.js#L48) |
 | 5 | The clinic's paper is placed behind the sheet | show | [frontend/doctor/paper/paper_sheet.js:84](../frontend/doctor/paper/paper_sheet.js#L84) |
 | 6 | Each box and patient detail goes to its saved position | arrange | [frontend/doctor/paper/paper_sheet.js:42](../frontend/doctor/paper/paper_sheet.js#L42) |
-| 7 | A phrase button writes into its box, never twice | addPhrase | [frontend/doctor/intake.js:135](../frontend/doctor/intake.js#L135) |
-| 8 | Save | save | [frontend/doctor/intake.js:179](../frontend/doctor/intake.js#L179) |
+| 7 | A phrase button writes into its box, never twice | addPhrase | [frontend/doctor/intake.js:137](../frontend/doctor/intake.js#L137) |
+| 8 | Save | save | [frontend/doctor/intake.js:181](../frontend/doctor/intake.js#L181) |
 | 9 | Server checks the 24 fields | save_consultation | [backend/consultations/routes.py:44](../backend/consultations/routes.py#L44) |
 | 10 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | [db/migrations/020_remove_unused_columns.sql:99](../db/migrations/020_remove_unused_columns.sql#L99) |
 
@@ -460,12 +460,12 @@ The system only suggests. The doctor decides.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Diagnosis button opens the panel | open | [frontend/doctor/diagnosis.js:83](../frontend/doctor/diagnosis.js#L83) |
+| 1 | Diagnosis button opens the panel | open | [frontend/doctor/diagnosis.js:86](../frontend/doctor/diagnosis.js#L86) |
 | 2 | Starter list is read, replaced by the clinic's own files where uploaded | load | [frontend/doctor/diagnosis.js:19](../frontend/doctor/diagnosis.js#L19) |
 | 3 | Complaints and history are scored; the ten most likely are listed | rank | [frontend/doctor/diagnosis_rank.js:157](../frontend/doctor/diagnosis_rank.js#L157) |
 | 4 | "No pain" is not counted as a complaint | written | [frontend/doctor/diagnosis_rank.js:85](../frontend/doctor/diagnosis_rank.js#L85) |
-| 5 | Final diagnosis writes Impressions and shows Rx and Advice lines | finalDiagnosis | [frontend/doctor/diagnosis.js:184](../frontend/doctor/diagnosis.js#L184) |
-| 6 | A click adds a line; a second click removes it | toggleLine | [frontend/doctor/diagnosis.js:116](../frontend/doctor/diagnosis.js#L116) |
+| 5 | Final diagnosis writes Impressions and shows Rx and Advice lines | finalDiagnosis | [frontend/doctor/diagnosis.js:187](../frontend/doctor/diagnosis.js#L187) |
+| 6 | A click adds a line; a second click removes it | toggleLine | [frontend/doctor/diagnosis.js:119](../frontend/doctor/diagnosis.js#L119) |
 
 ## 15. Workflow 12: Returning patient's last visit
 
@@ -475,7 +475,7 @@ The system only suggests. The doctor decides.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Earlier visits are requested when a patient is opened | load | [frontend/doctor/history.js:112](../frontend/doctor/history.js#L112) |
+| 1 | Earlier visits are requested when a patient is opened | load | [frontend/doctor/history.js:115](../frontend/doctor/history.js#L115) |
 | 2 | Server route | previous_visits | [backend/consultations/routes.py:58](../backend/consultations/routes.py#L58) |
 | 3 | Database returns up to 20 earlier visits | clinic_previous_consultations | [db/migrations/021_more_than_one_visit_a_day.sql:41](../db/migrations/021_more_than_one_visit_a_day.sql#L41) |
 | 4 | A date square for each visit; a click shows it | show | [frontend/auth/visit_tiles.js:43](../frontend/auth/visit_tiles.js#L43) |
@@ -491,7 +491,7 @@ The system only suggests. The doctor decides.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Print saves first, so the record matches the paper | on click | [frontend/doctor/intake.js:208](../frontend/doctor/intake.js#L208) |
+| 1 | Print saves first, so the record matches the paper | on click | [frontend/doctor/intake.js:210](../frontend/doctor/intake.js#L210) |
 | 2 | Notes are placed on the A4 page | placeOnPaper | [frontend/doctor/print.js:43](../frontend/doctor/print.js#L43) |
 | 3 | Long text is made smaller until it fits | fit | [frontend/doctor/print.js:58](../frontend/doctor/print.js#L58) |
 | 4 | The browser's print window opens | print | [frontend/doctor/print.js:69](../frontend/doctor/print.js#L69) |
@@ -553,7 +553,31 @@ Bill button (search result or completed row)
 | 5 | Database gives the number of the day and saves | clinic_create_bill | [db/migrations/024_bill_patient.sql:75](../db/migrations/024_bill_patient.sql#L75) |
 | 6 | Receipt is drawn and printed | showReceipt | [frontend/staff/billing.js:57](../frontend/staff/billing.js#L57) |
 
-## 19. Database
+## 19. Workflow 16: Doctor speaks instead of clicking
+
+```text
+Speak → Start
+ → vocabulary()  phrase buttons + symptoms of the diagnosis file + durations
+ → Vosk listens only for these, inside the browser
+ → find()  turns the words heard into phrases
+ → doctor taps a phrase → written on the sheet
+ → wrong? choose from the list → remembered for this doctor on this computer
+```
+
+*Speak*
+
+![Speak](../lld_documnet/screenshots/voice.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | The limited list is built | vocabulary | [frontend/doctor/voice/voice.js:31](../frontend/doctor/voice/voice.js#L31) |
+| 2 | The library and model are loaded once | load | [frontend/doctor/voice/engine.js:32](../frontend/doctor/voice/engine.js#L32) |
+| 3 | The microphone is listened to | listen | [frontend/doctor/voice/engine.js:57](../frontend/doctor/voice/engine.js#L57) |
+| 4 | Words heard become phrases; a duration joins its complaint | find | [frontend/doctor/voice/match.js:41](../frontend/doctor/voice/match.js#L41) |
+| 5 | Suggestions are shown; nothing is written without a tap | showHeard | [frontend/doctor/voice/voice.js:66](../frontend/doctor/voice/voice.js#L66) |
+| 6 | A corrected choice is remembered | learn | [frontend/doctor/voice/voice.js:45](../frontend/doctor/voice/voice.js#L45) |
+
+## 20. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
@@ -780,7 +804,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 20. Showing it in debug mode
+## 21. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -799,7 +823,7 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 21. Every file in one line
+## 22. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -842,6 +866,8 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/doctor/diagnosis.js, diagnosis_rank.js, diagnosis_rules.json | Diagnosis panel, scoring, starter list |
 | frontend/doctor/rule_files.js | Clinic's diagnosis and Rx files |
 | frontend/doctor/history.js | Last visit panel |
+| frontend/doctor/voice/ | Speak: panel, word matching and speech engine |
+| frontend/vendor/vosk/, scripts/get_voice_model.py | Speech library and model |
 | frontend/auth/visit_tiles.js, visit_tiles.css | Date squares for earlier visits (doctor and staff) |
 | frontend/staff/visit_history.js, backend/visits/history.py | Earlier visits for staff |
 | frontend/doctor/print.js | A4 print and PDF |
@@ -850,7 +876,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | db/migrations/001 to 024 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 22. Read the code in this order
+## 23. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -858,7 +884,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 23. A small exercise before the demonstration
+## 24. A small exercise before the demonstration
 
 Use a made-up patient.
 

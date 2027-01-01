@@ -981,9 +981,11 @@ Data: Photos are sensitive health data: private storage, short-lived access link
 
 The source file is the single-page EyeNova application. These features are in it and are added to the plan. It keeps records in one browser; EyeNova keeps them per clinic in the database.
 
-#### 5.23.1 Voice Setup and Speak
+#### 5.23.1 Speak (Built)
 
-The doctor teaches the app their voice once: ten phrases, then a test of five sentences, of which four must be right. After that a Speak button writes chief complaints and advice. Speech is processed inside the browser and no sound is stored; only the learned words are saved for that doctor. The doctor can turn Speak off or repeat the setup, and can choose and test the microphone.
+On Patient Intake the doctor presses Speak, chooses Chief complaints or Advice and speaks. The Vosk library (Indian English small model, about 36 MB) runs inside the browser, so no sound leaves the computer. It listens only for a limited list: the phrase buttons, the symptoms of the diagnosis file and durations, or the advice lines of the Rx file. Matching phrases are offered and a tap writes one; nothing is written without a tap. When the right phrase was not offered the doctor chooses it from the list, and it is offered first the next time the same words are heard (kept in that browser, for each doctor). There is no separate voice training screen. The model is fetched once on the server with scripts/get_voice_model.py. Microphones work only on this computer or over https.
+
+![Figure 24: Doctor: Speak suggestions (test speech)](screenshots/voice.png)
 
 #### 5.23.2 Rx Dose Bar
 
@@ -1668,4 +1670,4 @@ Only important changes are listed.
 | 4 | 1.3 | 30-Dec-26 | Saurabh Agrahari | Built: Patient Intake, prescription paper templates, A4 print |
 | 5 | 1.4 | 31-Dec-26 | Saurabh Agrahari | Built: diagnosis with Rx and Advice, clinic diagnosis and Rx files, earlier visits |
 | 6 | 1.5 | 31-Dec-26 | Saurabh Agrahari | Workflows put in order with screenshots; database section matched to the real database; a patient can come again the same day |
-| 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) and billing with receipt (SQL 024) |
+| 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) billing with receipt (SQL 024) and voice input |

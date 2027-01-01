@@ -19,3 +19,6 @@ code_guide/EyeNova_Code_Walkthrough.pdf
 # Kept on this computer only: a real doctor's details, and another company's document
 resources/
 lld_documnet/*KRA_ERP*
+
+# The speech model is downloaded with scripts/get_voice_model.py
+frontend/vendor/vosk/model-*.tar.gz

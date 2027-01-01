@@ -33,6 +33,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Earlier visits as date squares for doctor (Last visit) and staff (View / edit) | Staff view needs SQL 022 |
 | Day-wise patient list and count for staff and doctor (date box; earlier days are view only) | Doctor needs SQL 023 |
 | Bill patient: three charges, numbered receipt, earlier bills | Run SQL 024 |
+| Speak: chief complaints and advice by voice, inside the browser, tap to confirm | Run scripts/get_voice_model.py once |
 | Clinic logo | Kept; asked at registration, shown on login pages (remembered on that computer) |
 
 ## 2. To build, in order
@@ -43,7 +44,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 7. Phrase list Excel files
 8. Patient history for any patient, not only one in today's queue
 9. Daily report
-10. Rx dose bar, typing suggestions, font and size, phone layout, voice
+10. Rx dose bar, typing suggestions, font and size, phone layout
 11. Later: forgot password, remote doctor and photo check
 
 ## 3. UI: where we differ from the source file

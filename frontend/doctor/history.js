@@ -94,7 +94,10 @@
   }
 
   function show(on) {
-    if (on) window.EyeNovaDiagnosis.hide();
+    if (on) {
+      window.EyeNovaDiagnosis.hide();
+      window.EyeNovaVoice.hide();
+    }
     panel.hidden = !on;
     button.setAttribute('aria-pressed', on);
     $('doctor-intake').toggleAttribute('data-history', on);

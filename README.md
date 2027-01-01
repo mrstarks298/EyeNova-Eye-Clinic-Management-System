@@ -23,7 +23,11 @@ Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
    The three base tables (`saas_tenants`, `auth_users`, `auth_memberships`) must exist first;
    their columns are in section 7.1 of the design document.
 
-4. Start the server and open http://127.0.0.1:8000/register
+4. For voice input, fetch the speech model once (about 36 MB):
+
+       .venv/bin/python scripts/get_voice_model.py
+
+5. Start the server and open http://127.0.0.1:8000/register
 
        .venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
 

@@ -101,23 +101,23 @@
   color: #fff;
 }
 /* While the panel is open, the phrase buttons stay: the doctor still writes the complaints. */
-#auth-portal #doctor-intake:is([data-diagnosis], [data-history]) {
+#auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) {
   padding-right: 348px;
 }
-#auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+#auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) .intake {
   grid-template-columns: 170px minmax(0, 1fr) 170px;
 }
 /* On a smaller screen only the complaint buttons stay, so that the sheet is not too small. */
 @media (max-width: 1500px) {
-  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) .intake {
     grid-template-columns: 170px minmax(0, 1fr);
   }
-  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .phrases-right {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) .phrases-right {
     display: none;
   }
 }
 @media (max-width: 1100px) {
-  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) .intake {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) .intake {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -129,7 +129,7 @@
     width: 100%;
     border-radius: 0;
   }
-  #auth-portal #doctor-intake:is([data-diagnosis], [data-history]) {
+  #auth-portal #doctor-intake:is([data-diagnosis], [data-history], [data-voice]) {
     padding-right: 0;
   }
 }
