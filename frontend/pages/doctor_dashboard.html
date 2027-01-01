@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <title>Doctor dashboard · EyeNova</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/assets/auth/portal.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=67" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=67" />
-    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/intake.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/history.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/voice/voice.css?v=67" />
-    <link rel="stylesheet" href="/assets/doctor/print.css?v=67" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=70" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=70" />
+    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/intake.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/history.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/voice/voice.css?v=70" />
+    <link rel="stylesheet" href="/assets/doctor/print.css?v=70" />
   </head>
   <body class="en-auth" data-portal-role="doctor">
     <div id="auth-portal">
@@ -94,6 +94,7 @@
                   <div class="intake-patient">
                     <strong id="intake-name"></strong>
                     <span id="intake-details"></span>
+                    <small id="intake-status" class="hint" role="status"></small>
                   </div>
                   <label class="print-choice" title="For plain paper: prints the whole paper design"
                     ><input type="checkbox" id="ctrl_print_paper" /> Print paper design</label
@@ -148,7 +149,9 @@
                     <div class="notice" id="voice-message" role="alert" hidden></div>
                     <p class="hint" id="voice-status" role="status"></p>
                     <p id="voice-heard"></p>
+                    <div id="voice-check" class="voice-check" role="status"></div>
                     <div id="voice-matches"></div>
+                    <p class="hint">The microphone can miss “no”. Read a phrase before you tap it.</p>
                     <label id="voice-correct" hidden
                       >Not what you said?<select id="ctrl_voice_other"></select
                     ></label>
@@ -596,7 +599,7 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
               </section>
               <section data-doctor-section="dashboard" id="doctor-dashboard" aria-label="Dashboard">
                 <div class="resume-strip" id="intake-resume" hidden>
-                  <span>You were writing for <strong id="resume-name"></strong> · not saved</span>
+                  <span>You were writing for <strong id="resume-name"></strong></span>
                   <button type="button" class="primary" id="btn_resume">Continue</button>
                 </div>
                 <div class="today-list card" id="doctor-opd">
@@ -1195,31 +1198,31 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
         <div id="print-area"><div class="tf"></div></div>
       </div>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=67" defer></script>
-    <script src="/assets/auth/ui.js?v=67" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/setup/blank_area.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/setup/snap.js?v=67"></script>
-    <script src="/assets/doctor/paper/paper.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/template_blocks.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/setup/marks.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/setup/setup.js?v=67" defer></script>
-    <script src="/assets/doctor/todays_opd.js?v=67" defer></script>
-    <script src="/assets/doctor/print.js?v=67" defer></script>
-    <script src="/assets/doctor/rule_files.js?v=67" defer></script>
-    <script src="/assets/doctor/diagnosis_rank.js?v=67" defer></script>
-    <script src="/assets/auth/visit_tiles.js?v=67" defer></script>
-    <script src="/assets/doctor/history.js?v=67" defer></script>
-    <script src="/assets/doctor/diagnosis.js?v=67" defer></script>
-    <script src="/assets/doctor/paper/paper_sheet.js?v=67" defer></script>
-    <script src="/assets/doctor/voice/match.js?v=67" defer></script>
-    <script src="/assets/doctor/voice/engine.js?v=67" defer></script>
-    <script src="/assets/doctor/voice/voice.js?v=67" defer></script>
-    <script src="/assets/doctor/intake.js?v=67" defer></script>
-    <script src="/assets/doctor/workspace.js?v=67" defer></script>
-    <script src="/assets/auth/api.js?v=67" defer></script>
-    <script src="/assets/auth/session.js?v=67" defer></script>
-    <script src="/assets/auth/menu.js?v=67" defer></script>
-    <script src="/assets/auth/portal.js?v=67" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=70" defer></script>
+    <script src="/assets/auth/ui.js?v=70" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/setup/blank_area.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/setup/snap.js?v=70"></script>
+    <script src="/assets/doctor/paper/paper.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/template_blocks.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/setup/marks.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/setup/setup.js?v=70" defer></script>
+    <script src="/assets/doctor/todays_opd.js?v=70" defer></script>
+    <script src="/assets/doctor/print.js?v=70" defer></script>
+    <script src="/assets/doctor/rule_files.js?v=70" defer></script>
+    <script src="/assets/doctor/diagnosis_rank.js?v=70" defer></script>
+    <script src="/assets/auth/visit_tiles.js?v=70" defer></script>
+    <script src="/assets/doctor/history.js?v=70" defer></script>
+    <script src="/assets/doctor/diagnosis.js?v=70" defer></script>
+    <script src="/assets/doctor/paper/paper_sheet.js?v=70" defer></script>
+    <script src="/assets/doctor/voice/match.js?v=70" defer></script>
+    <script src="/assets/doctor/voice/engine.js?v=70" defer></script>
+    <script src="/assets/doctor/voice/voice.js?v=70" defer></script>
+    <script src="/assets/doctor/intake.js?v=70" defer></script>
+    <script src="/assets/doctor/workspace.js?v=70" defer></script>
+    <script src="/assets/auth/api.js?v=70" defer></script>
+    <script src="/assets/auth/session.js?v=70" defer></script>
+    <script src="/assets/auth/menu.js?v=70" defer></script>
+    <script src="/assets/auth/portal.js?v=70" defer></script>
   </body>
 </html>

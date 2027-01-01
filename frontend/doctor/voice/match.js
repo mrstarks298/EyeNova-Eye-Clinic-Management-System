@@ -4,6 +4,13 @@
   const NUMBERS = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven',
     8: 'eight', 9: 'nine', 10: 'ten', 12: 'twelve', 15: 'fifteen', 20: 'twenty' };
   const UNITS = ['day', 'week', 'month', 'year'];
+  // Words that turn the meaning round, and everyday words between them and a complaint. Both are
+  // listened for, so that "there is no watering" is not heard as just "watering".
+  const DENIALS = ['no', 'not', 'without'];
+  const FILLERS = ['there', 'is', 'are', 'has', 'have', 'the', 'a', 'and', 'with', 'patient', 'complains', 'of'];
+  // The model's score below which a word is shown as "check".
+  const SURE = 0.8;
+
   // Lower-case words only, as the model writes them: "Floaters (new)" -> "floaters".
   const clean = (text) =>
     text
@@ -46,12 +53,22 @@
     return [...list.values()];
   }
 
+  // True when "no", "not" or "without" stands before the word at this place.
+  function denied(words, at) {
+    let before = at - 1;
+    while (before >= 0 && FILLERS.includes(words[before])) before--;
+    return DENIALS.includes(words[before]);
+  }
+
   // The phrases found in what was heard, in the order spoken; the longest phrase wins.
-  // A duration is joined to the complaint before it.
-  function find(heard, list) {
+  // A duration is joined to the complaint before it. doubtful: words the model was not sure of.
+  // Returns { found: [{ text, check }], refused: [the phrases that were denied] }.
+  function find(heard, list, doubtful = []) {
     const words = clean(heard).split(' ');
     const longest = [...list].sort((a, b) => b.say.length - a.say.length);
-    const found = [];
+    const found = [],
+      refused = [];
+    let lastRefused = false;
     for (let at = 0; at < words.length; ) {
       const rest = `${words.slice(at).join(' ')} `;
       const phrase = longest.find((item) => rest.startsWith(`${item.say} `));
@@ -59,13 +76,34 @@
         at++;
         continue;
       }
-      if (phrase.duration && found.length) found.push(`${found.pop()} ${phrase.text}`);
-      // Two strengths of one medicine sound the same: both are offered.
-      else found.push(...list.filter((item) => item.say === phrase.say).map((item) => item.text));
-      at += phrase.say.split(' ').length;
+      const length = phrase.say.split(' ').length;
+      const check = words.slice(at, at + length).some((word) => doubtful.includes(word));
+      if (phrase.duration) {
+        // A duration of a denied complaint belongs to nothing.
+        if (found.length && !lastRefused) {
+          const last = found.pop();
+          found.push({ text: `${last.text} ${phrase.text}`, check: check || last.check });
+        } else if (!found.length && !lastRefused) found.push({ text: phrase.text, check });
+      } else if ((lastRefused = denied(words, at))) {
+        refused.push(phrase.text);
+      } else {
+        // Two strengths of one medicine sound the same: both are offered.
+        const same = list.filter((item) => item.say === phrase.say);
+        found.push(...same.map((item) => ({ text: item.text, check })));
+      }
+      at += length;
     }
-    return [...new Set(found)];
+    const once = new Map(found.map((item) => [item.text, item]));
+    return { found: [...once.values()], refused };
   }
 
-  window.EyeNovaVoiceMatch = { clean, spoken, durations, phrases, find };
+  window.EyeNovaVoiceMatch = {
+    alsoListenFor: [...DENIALS, ...FILLERS],
+    SURE,
+    clean,
+    spoken,
+    durations,
+    phrases,
+    find,
+  };
 })();

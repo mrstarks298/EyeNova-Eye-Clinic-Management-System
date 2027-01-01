@@ -13,12 +13,21 @@
     version = 0,
     changed = false,
     details = null;
+  // The notes are saved this long after the typing stops (milliseconds).
+  const SAVE_AFTER = 2000;
+  // edits counts the typing; timer waits for a pause; saving is the save that is running.
+  let edits = 0,
+    timer = null,
+    saving = Promise.resolve();
 
-  // Remembers whether there is unsaved typing, and offers it on the dashboard.
+  // Remembers whether there is unsaved typing. The dashboard offers to go back to the patient
+  // that was last written for.
   function setChanged(value) {
     changed = value;
-    $('intake-resume').hidden = !value;
-    $('resume-name').textContent = value ? details.name : '';
+    if (value) {
+      $('intake-resume').hidden = false;
+      $('resume-name').textContent = details.name;
+    }
   }
 
   // Save and Print work only while a patient's sheet is open.
@@ -36,7 +45,10 @@
     window.EyeNovaPaperSheet.clear();
     visit = null;
     details = null;
+    clearTimeout(timer);
     setChanged(false);
+    $('intake-resume').hidden = true;
+    saveStatus('');
     $('intake-name').textContent = '';
     $('intake-details').textContent = '';
     enableButtons(false);
@@ -94,8 +106,7 @@
       window.EyeNovaDoctorWorkspace.show('intake');
       return window.EyeNovaPaperSheet.show(api, details);
     }
-    if (changed && !window.confirm('The notes on screen are not saved. Open another patient?'))
-      return;
+    if (!(await savedFirst('open the next patient'))) return;
     clear();
     remember();
     window.EyeNovaDoctorWorkspace.show('intake');
@@ -169,7 +180,9 @@
   $('btn_intake_back').addEventListener('click', () => $('btn_doctor_dashboard').click());
 
   form.addEventListener('input', () => {
+    edits++;
     setChanged(true);
+    saveSoon();
   });
 
   // What is written on the sheet now.
@@ -177,12 +190,15 @@
     return Object.fromEntries(new FormData(form));
   }
 
-  // Saves the notes to the patient record. Returns false when they could not be saved.
-  async function save() {
+  // Shows "Saving…" or when the notes were last saved, beside the patient's name.
+  const saveStatus = (text) => ($('intake-status').textContent = text);
+
+  // Sends the notes on screen. Returns false when they could not be saved.
+  async function send() {
     if (!api || !visit) return false;
-    const current = session;
-    enableButtons(false);
-    message('intake-message');
+    const current = session,
+      sent = edits;
+    saveStatus('Saving…');
     try {
       const result = await api(`/api/doctor/visits/${encodeURIComponent(visit)}/consultation`, {
         method: 'PUT',
@@ -190,21 +206,51 @@
       });
       if (current !== session) return false;
       version = result.version;
-      setChanged(false);
-      toast('Saved to the patient record.');
+      message('intake-message');
+      // Anything typed while this was being sent is still to be saved.
+      if (edits === sent) setChanged(false);
+      const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      saveStatus(`Saved ${time}`);
       return true;
     } catch (error) {
-      if (current === session) message('intake-message', error.message);
+      if (current === session) {
+        saveStatus('Not saved');
+        message('intake-message', error.message);
+      }
       return false;
-    } finally {
-      if (current === session) enableButtons(true);
     }
   }
 
-  form.addEventListener('submit', (event) => {
+  // One save at a time, so that a later one always has the version of the earlier one.
+  function save() {
+    saving = saving.then(send, send);
+    return saving;
+  }
+
+  // Saves a little after the typing stops.
+  function saveSoon() {
+    clearTimeout(timer);
+    timer = setTimeout(() => changed && save(), SAVE_AFTER);
+  }
+
+  // The Save button: the same save, with a pop-up to say it is done.
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    save();
+    clearTimeout(timer);
+    if (await save()) toast('Saved to the patient record.');
   });
+  // Leaving the tab saves at once.
+  document.addEventListener('visibilitychange', () => document.hidden && changed && save());
+
+  // The rule of the hospital: notes are saved before the doctor moves on. Resolves to true when
+  // it is fine to go on. They can be left unsaved only when saving fails, such as with no network.
+  async function savedFirst(next) {
+    clearTimeout(timer);
+    if (!changed || (await save())) return true;
+    return window.confirm(
+      `The notes of ${details.name} could not be saved. Lose them and ${next}?`,
+    );
+  }
 
   // Print saves first, so that the record always matches the paper given to the patient.
   $('btn_print_rx').addEventListener('click', async () => {
@@ -237,8 +283,8 @@
     },
     open,
     resume,
-    // True when there is typing that is not saved.
-    unsaved: () => changed,
+    // Used by portal.js before signing out.
+    savedFirst,
     // Called at login.
     openSession(callApi) {
       api = callApi;

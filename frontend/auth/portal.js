@@ -90,9 +90,9 @@
     }
   }
 
-  $('btn_logout').addEventListener('click', () => {
-    const question = 'The notes on screen are not saved. Log out and lose them?';
-    if (window.EyeNovaIntake?.unsaved() && !window.confirm(question)) return;
+  $('btn_logout').addEventListener('click', async () => {
+    // The doctor's unsaved notes are saved first; staff have none.
+    if (window.EyeNovaIntake && !(await window.EyeNovaIntake.savedFirst('log out'))) return;
     signOut('You have signed out.');
   });
   // The Back button can show an old copy of this page: check the login again.

@@ -426,9 +426,10 @@ Doctor presses Save
 | 5 | The clinic's paper is placed behind the sheet | show | {{frontend/doctor/paper/paper_sheet.js::async function show}} |
 | 6 | Each box and patient detail goes to its saved position | arrange | {{frontend/doctor/paper/paper_sheet.js::function arrange}} |
 | 7 | A phrase button writes into its box, never twice | addPhrase | {{frontend/doctor/intake.js::function addPhrase}} |
-| 8 | Save | save | {{frontend/doctor/intake.js::async function save}} |
-| 9 | Server checks the 24 fields | save_consultation | {{backend/consultations/routes.py::def save_consultation}} |
-| 10 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | {{db/migrations/020_remove_unused_columns.sql::FUNCTION public.clinic_save_consultation}} |
+| 8 | Notes save themselves two seconds after typing stops; Save does it at once | saveSoon | {{frontend/doctor/intake.js::function saveSoon}} |
+| 9 | Before another patient or log out, anything unsaved is saved | savedFirst | {{frontend/doctor/intake.js::async function savedFirst}} |
+| 10 | Server checks the 24 fields | save_consultation | {{backend/consultations/routes.py::def save_consultation}} |
+| 11 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | {{db/migrations/020_remove_unused_columns.sql::FUNCTION public.clinic_save_consultation}} |
 
 ```text
 clinic_consultations: visit_id = VISIT_A, chief_complaints = "...", rx = "...", version = 1
@@ -573,7 +574,7 @@ Speak → Start
 | 1 | The limited list is built | vocabulary | {{frontend/doctor/voice/voice.js::async function vocabulary}} |
 | 2 | The library and model are loaded once | load | {{frontend/doctor/voice/engine.js::function load}} |
 | 3 | The microphone is listened to | listen | {{frontend/doctor/voice/engine.js::async function listen}} |
-| 4 | Words heard become phrases; a duration joins its complaint | find | {{frontend/doctor/voice/match.js::function find}} |
+| 4 | Words heard become phrases; a denied one is not offered; unclear ones are marked | find | {{frontend/doctor/voice/match.js::function find}} |
 | 5 | Suggestions are shown; nothing is written without a tap | showHeard | {{frontend/doctor/voice/voice.js::function showHeard}} |
 | 6 | A corrected choice is remembered | learn | {{frontend/doctor/voice/voice.js::function learn}} |
 

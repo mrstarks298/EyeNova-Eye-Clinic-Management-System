@@ -80,27 +80,41 @@
   // ---------- Screen ----------
   const status = (text) => ($('voice-status').textContent = text);
 
-  // One suggestion: a tap writes it into the chosen box.
-  function suggestion(phrase) {
+  // One suggestion: a tap writes it into the chosen box. check marks a doubtful one.
+  function suggestion({ text, check }) {
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.className = 'ghost';
-    choice.textContent = phrase;
+    choice.textContent = check ? `${text} (check)` : text;
+    choice.toggleAttribute('data-check', check);
     choice.addEventListener('click', () => {
-      window.EyeNovaIntake.add($('ctrl_voice_target').value, phrase);
+      window.EyeNovaIntake.add($('ctrl_voice_target').value, text);
       choice.disabled = true;
     });
     return choice;
   }
 
-  function showHeard(text) {
+  // What the doctor should look at before tapping.
+  function pleaseCheck(found, refused) {
+    const notes = refused.map((text) => `you said NO ${text.toLowerCase()}, so it is not offered`);
+    if (found.some((item) => item.check)) notes.push('the phrases marked (check) were not clear');
+    return notes.length ? `Please check: ${notes.join('; ')}.` : '';
+  }
+
+  function showHeard(text, words) {
     heard = match.clean(text);
     $('voice-heard').textContent = `Heard: ${text}`;
+    const doubtful = words.filter((item) => item.conf < match.SURE).map((item) => item.word);
+    const { found, refused } = match.find(text, list, doubtful);
     // What the doctor chose last time for the same words comes first.
-    const found = [...new Set([learned()[heard], ...match.find(text, list)].filter(Boolean))];
-    $('voice-matches').replaceChildren(...found.map(suggestion));
+    const before = learned()[heard];
+    const offered = before
+      ? [{ text: before, check: false }, ...found.filter((item) => item.text !== before)]
+      : found;
+    $('voice-matches').replaceChildren(...offered.map(suggestion));
+    $('voice-check').textContent = pleaseCheck(offered, refused);
     $('voice-correct').hidden = false;
-    status(found.length ? 'Tap a phrase to write it.' : 'Nothing matched. Choose below.');
+    status(offered.length ? 'Tap a phrase to write it.' : 'Nothing to write. Choose below.');
   }
 
   // Every phrase of the box, for when the right one was not offered.
@@ -118,6 +132,7 @@
   function clearResults() {
     heard = '';
     $('voice-heard').textContent = '';
+    $('voice-check').textContent = '';
     $('voice-matches').replaceChildren();
     $('voice-correct').hidden = true;
   }
@@ -134,8 +149,8 @@
       list = can;
       fillChoices(texts);
       const end = await window.EyeNovaVoiceEngine.listen(
-        [...new Set(list.map((item) => item.say))],
-        (text) => version === session && showHeard(text),
+        [...new Set([...list.map((item) => item.say), ...match.alsoListenFor])],
+        (text, words) => version === session && showHeard(text, words),
       );
       // The panel may have been closed while the model was loading.
       if (version !== session) return end();

@@ -164,6 +164,25 @@ try:
                                  (word) => known.has(word)).map((item) => item.say);
         }""")
         assert words == ['aspirin', 'diabetes', 'cataract surgery right eye'], words
+        # "No" turns the meaning round: the complaint is not offered. Unclear words are marked.
+        result = page.evaluate("""() => {
+            const match = window.EyeNovaVoiceMatch;
+            const list = [...match.phrases(['Watering', 'Itching', 'No prior eye surgery'], () => true),
+                          ...match.durations()];
+            const names = (r) => [r.found.map((f) => f.text + (f.check ? '?' : '')), r.refused];
+            return [
+              names(match.find('there is no watering since two days', list)),
+              names(match.find('no itching and watering', list, ['watering'])),
+              names(match.find('no prior eye surgery', list)),
+              names(match.find('watering since two days', list)),
+            ];
+        }""")
+        assert result == [
+            [[], ['Watering']],
+            [['Watering?'], ['Itching']],
+            [['No prior eye surgery'], []],
+            [['Watering since 2 days'], []],
+        ], result
         page.locator('#btn_voice_close').click()
         assert page.locator('#voice-panel').is_hidden()
         assert not errors, errors

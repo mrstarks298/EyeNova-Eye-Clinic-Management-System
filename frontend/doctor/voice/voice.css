@@ -22,3 +22,10 @@
   gap: 6px;
   margin: 10px 0;
 }
+#auth-portal .voice-check {
+  color: #9a4d00;
+  font-weight: 600;
+}
+#auth-portal #voice-matches button[data-check] {
+  border: 2px dashed #c77700;
+}

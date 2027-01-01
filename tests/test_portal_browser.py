@@ -388,10 +388,17 @@ try:
         page.go_forward()
         page.locator('#btn_resume').click()
         page.locator('.intake-bar').wait_for()
-        # Logging out would lose the notes, so it asks first.
-        page.once('dialog', lambda dialog: dialog.dismiss())
-        page.locator('#btn_logout').click()
-        assert page.locator('.intake-bar').is_visible()
+        # Notes save themselves a little after typing stops, with no button and no question.
+        saves = lambda: sum(1 for method, path, _, _ in calls if method == 'PUT' and path.endswith('/consultation'))
+        before = saves()
+        page.evaluate("""() => { const box = document.querySelector('#intake-form [name=referred_by]');
+            box.value = 'Dr. Test'; box.dispatchEvent(new Event('input', { bubbles: true })); }""")
+        page.locator('#intake-status').filter(has_text='Saved').wait_for(timeout=6000)
+        assert saves() == before + 1 and saved_notes[-1]['notes']['referred_by'] == 'Dr. Test'
+        page.evaluate("""() => { const box = document.querySelector('#intake-form [name=referred_by]');
+            box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); }""")
+        assert page.evaluate("window.EyeNovaIntake.savedFirst('go on')")
+        assert saved_notes[-1]['notes']['referred_by'] == ''
         page.locator('#btn_intake_back').click()
         page.get_by_role('button', name='Ram Singh ✎').click()
 
@@ -540,7 +547,7 @@ try:
         page.locator('#intake-form [name=advice]').fill('Use dark glasses.')
         page.locator('#btn_save_intake').click()
         page.get_by_text('Saved to the patient record.').wait_for()
-        notes = saved_notes[0]['notes']
+        notes = saved_notes[-1]['notes']
         assert notes['chief_complaints'] == 'Right Eye: Redness of eye, Watering'
         assert notes['rx'] == 'Ed. Dew Eye\nTab. Baclofen'
         assert notes['pva_od'] == '6/9' and notes['fundus_od'].startswith('CDR 0.3')

@@ -53,7 +53,8 @@
     }
   }
 
-  // Listens for the given phrases until stop() is called. onText gets each finished sentence.
+  // Listens for the given phrases until stop() is called. onText gets each finished sentence
+  // and its words with the model's score for each: [{ word, conf }].
   async function listen(words, onText) {
     const loaded = await load();
     const stream = await microphone();
@@ -62,9 +63,10 @@
       context.sampleRate,
       JSON.stringify([...words, '[unk]']),
     );
+    recognizer.setWords(true);
     recognizer.on('result', ({ result }) => {
       const text = result.text.replaceAll('[unk]', ' ').trim();
-      if (text) onText(text);
+      if (text) onText(text, result.result || []);
     });
     const source = context.createMediaStreamSource(stream);
     const processor = context.createScriptProcessor(4096, 1, 1);

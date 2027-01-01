@@ -419,16 +419,17 @@ Doctor presses Save
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Doctor clicks a patient; unsaved notes are asked about first | open | [frontend/doctor/intake.js:89](../frontend/doctor/intake.js#L89) |
+| 1 | Doctor clicks a patient; unsaved notes are asked about first | open | [frontend/doctor/intake.js:101](../frontend/doctor/intake.js#L101) |
 | 2 | Server returns the patient and the saved notes | open_consultation | [backend/consultations/routes.py:37](../backend/consultations/routes.py#L37) |
 | 3 | Database reads them | clinic_open_consultation | [db/migrations/012_prescription_notes.sql:58](../db/migrations/012_prescription_notes.sql#L58) |
-| 4 | Notes are put on the sheet | fill | [frontend/doctor/intake.js:48](../frontend/doctor/intake.js#L48) |
+| 4 | Notes are put on the sheet | fill | [frontend/doctor/intake.js:60](../frontend/doctor/intake.js#L60) |
 | 5 | The clinic's paper is placed behind the sheet | show | [frontend/doctor/paper/paper_sheet.js:84](../frontend/doctor/paper/paper_sheet.js#L84) |
 | 6 | Each box and patient detail goes to its saved position | arrange | [frontend/doctor/paper/paper_sheet.js:42](../frontend/doctor/paper/paper_sheet.js#L42) |
-| 7 | A phrase button writes into its box, never twice | addPhrase | [frontend/doctor/intake.js:137](../frontend/doctor/intake.js#L137) |
-| 8 | Save | save | [frontend/doctor/intake.js:181](../frontend/doctor/intake.js#L181) |
-| 9 | Server checks the 24 fields | save_consultation | [backend/consultations/routes.py:44](../backend/consultations/routes.py#L44) |
-| 10 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | [db/migrations/020_remove_unused_columns.sql:99](../db/migrations/020_remove_unused_columns.sql#L99) |
+| 7 | A phrase button writes into its box, never twice | addPhrase | [frontend/doctor/intake.js:148](../frontend/doctor/intake.js#L148) |
+| 8 | Notes save themselves two seconds after typing stops; Save does it at once | saveSoon | [frontend/doctor/intake.js:231](../frontend/doctor/intake.js#L231) |
+| 9 | Before another patient or log out, anything unsaved is saved | savedFirst | [frontend/doctor/intake.js:247](../frontend/doctor/intake.js#L247) |
+| 10 | Server checks the 24 fields | save_consultation | [backend/consultations/routes.py:44](../backend/consultations/routes.py#L44) |
+| 11 | Database saves; an older copy cannot overwrite a newer one | clinic_save_consultation | [db/migrations/020_remove_unused_columns.sql:99](../db/migrations/020_remove_unused_columns.sql#L99) |
 
 ```text
 clinic_consultations: visit_id = VISIT_A, chief_complaints = "...", rx = "...", version = 1
@@ -491,7 +492,7 @@ The system only suggests. The doctor decides.
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Print saves first, so the record matches the paper | on click | [frontend/doctor/intake.js:210](../frontend/doctor/intake.js#L210) |
+| 1 | Print saves first, so the record matches the paper | on click | [frontend/doctor/intake.js:256](../frontend/doctor/intake.js#L256) |
 | 2 | Notes are placed on the A4 page | placeOnPaper | [frontend/doctor/print.js:43](../frontend/doctor/print.js#L43) |
 | 3 | Long text is made smaller until it fits | fit | [frontend/doctor/print.js:58](../frontend/doctor/print.js#L58) |
 | 4 | The browser's print window opens | print | [frontend/doctor/print.js:69](../frontend/doctor/print.js#L69) |
@@ -572,9 +573,9 @@ Speak → Start
 |---|---|---|---|
 | 1 | The limited list is built | vocabulary | [frontend/doctor/voice/voice.js:62](../frontend/doctor/voice/voice.js#L62) |
 | 2 | The library and model are loaded once | load | [frontend/doctor/voice/engine.js:32](../frontend/doctor/voice/engine.js#L32) |
-| 3 | The microphone is listened to | listen | [frontend/doctor/voice/engine.js:57](../frontend/doctor/voice/engine.js#L57) |
-| 4 | Words heard become phrases; a duration joins its complaint | find | [frontend/doctor/voice/match.js:51](../frontend/doctor/voice/match.js#L51) |
-| 5 | Suggestions are shown; nothing is written without a tap | showHeard | [frontend/doctor/voice/voice.js:96](../frontend/doctor/voice/voice.js#L96) |
+| 3 | The microphone is listened to | listen | [frontend/doctor/voice/engine.js:58](../frontend/doctor/voice/engine.js#L58) |
+| 4 | Words heard become phrases; a denied one is not offered; unclear ones are marked | find | [frontend/doctor/voice/match.js:66](../frontend/doctor/voice/match.js#L66) |
+| 5 | Suggestions are shown; nothing is written without a tap | showHeard | [frontend/doctor/voice/voice.js:104](../frontend/doctor/voice/voice.js#L104) |
 | 6 | A corrected choice is remembered | learn | [frontend/doctor/voice/voice.js:75](../frontend/doctor/voice/voice.js#L75) |
 
 ## 20. Database
