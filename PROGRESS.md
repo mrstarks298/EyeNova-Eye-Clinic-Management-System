@@ -1,6 +1,6 @@
 # EyeNova progress
 
-Last updated: 31 December 2026. Target design and features: `resources/eyenova_prescription_printonlynotes (2).html` (the "source file").
+Last updated: 2 January 2027. Target design and features: `resources/eyenova_prescription_printonlynotes (2).html` (the "source file").
 
 ## 1. Built
 
@@ -23,7 +23,7 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Staff home is Today's queue: counts as filters, updates every 30 seconds | No SQL needed |
 | Earlier visits of a returning patient, copy into today's empty boxes | Run SQL 019 |
 | A patient can come again the same day after a completed visit | Run SQL 021 |
-| Print / Save PDF on A4, inside the paper's empty area | One page only; saves before printing |
+| Print / Save PDF on A4, inside the paper's empty area | Second page for long Rx and Advice; saves before printing |
 | Drag a label onto the printed line or cell of the paper; it fits by itself (details, notes, eye readings) | Run SQL 013 |
 | Prescription paper upload (doctor) | Empty area found; versions saved |
 | Separate login and dashboard pages; refresh stays signed in for that tab | |
@@ -35,17 +35,20 @@ Last updated: 31 December 2026. Target design and features: `resources/eyenova_p
 | Bill patient: three charges, numbered receipt, earlier bills | Run SQL 024 |
 | Speak: six boxes by voice, inside the browser, tap to confirm (most medicine names cannot be heard) | Run scripts/get_voice_model.py once |
 | Clinic logo | Kept; asked at registration, shown on login pages (remembered on that computer) |
+| Remove a waiting patient from today's queue | Run SQL 026 |
+| One search box: name, village, mobile, Patient ID | No SQL needed |
+| Correct or delete a bill, with a record | Run SQL 025 |
+| Daily report (staff); patient history, end of day, backup (doctor) | Run SQL 027 |
+| Change password, recovery code, reset and disable staff | Run SQL 028 |
+| Dose bar, fonts, editable phrases | Run SQL 029 for phrases |
+| Suggestions while typing in the prescription | No SQL needed |
 
-## 2. To build, in order
+## 2. To build
 
-1. Finish the common design (section 3, items 1 to 6)
-4. Editable phrase lists (add, remove, upload)
-6. Second printed page for long prescriptions
-7. Phrase list Excel files
-8. Patient history for any patient, not only one in today's queue
-9. Daily report
-10. Rx dose bar, typing suggestions, font and size, phone layout
-11. Later: forgot password, remote doctor and photo check
+1. Finish the common design (section 3)
+2. Name suggestions at registration; handwriting on the prescription
+3. Phone layout; optical shop
+4. Later: eye photos, remote doctor, email recovery code
 
 ## 3. UI: where we differ from the source file
 

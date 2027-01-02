@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from postgrest.exceptions import APIError
 from ..core.dependencies import get_staff_context
 from ..core.dates import clinic_today
-from .schemas import VisitCreate
+from .schemas import QueueRemoval, VisitCreate
 
 router = APIRouter(prefix='/api/visits', tags=['Visits and queue'])
 PATIENT_FIELDS = 'id,patient_number,first_name,surname'
@@ -164,5 +164,26 @@ def today_queue(
                 }
             )
         return {'queue': entries, 'queue_date': day, 'page': page, 'has_more': len(rows) > 25}
+    except Exception as exc:
+        raise storage_error(exc) from None
+
+
+# POST: takes a waiting patient out of today's queue. The database decides if that is allowed.
+@router.post('/queue/{queue_id}/remove')
+def remove_from_queue(queue_id: UUID, body: QueueRemoval, context=Depends(get_staff_context)):
+    params = {
+        'p_tenant_id': context['tenant_id'],
+        'p_queue_id': str(queue_id),
+        'p_expected_version': body.expected_version,
+    }
+    try:
+        return context['client'].rpc('clinic_remove_from_queue', params).execute().data
+    except APIError as exc:
+        # P0001 carries the reason in plain words, written in migration 026.
+        if exc.code == 'P0001':
+            raise HTTPException(409, f'{exc.message}, so this patient stays in the queue.') from None
+        if exc.code == 'PGRST202':
+            raise HTTPException(503, 'Apply SQL migration 026 in Supabase SQL Editor.') from None
+        raise storage_error(exc) from None
     except Exception as exc:
         raise storage_error(exc) from None

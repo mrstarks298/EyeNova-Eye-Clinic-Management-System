@@ -1,31 +1,26 @@
-/* "Speak", in the same side panel place as "Possible diagnosis". */
-#auth-portal .voice-body {
-  flex: 1;
-  overflow: auto;
-  padding: 4px 12px 14px;
-}
-#auth-portal .voice-body select {
-  width: 100%;
-  margin: 6px 0;
-  padding: 8px;
-  border: 1px solid #ccdde4;
-  border-radius: 8px;
-  background: white;
-}
-#auth-portal #btn_voice_record {
-  width: 100%;
-  margin-bottom: 8px;
-}
-#auth-portal #voice-matches {
+/* "Speak" has no window of its own: one line in the patient bar, and an outline on the box. */
+#auth-portal .voice-note {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 10px 0;
-}
-#auth-portal .voice-check {
-  color: #9a4d00;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 600;
+  color: #0b3a5b;
 }
-#auth-portal #voice-matches button[data-check] {
-  border: 2px dashed #c77700;
+#auth-portal .voice-note[hidden],
+#auth-portal .voice-note [hidden] {
+  display: none;
+}
+/* Something to look at: an unclear or a refused phrase. */
+#auth-portal .voice-note[data-check] {
+  color: #9a4d00;
+}
+#auth-portal #doctor-intake .voice-note button {
+  min-height: 28px;
+  padding: 0 10px;
+}
+/* The box that is listened for. */
+#auth-portal #intake-form [data-listening] {
+  outline: 2px solid #0e8c8c;
+  outline-offset: 2px;
 }

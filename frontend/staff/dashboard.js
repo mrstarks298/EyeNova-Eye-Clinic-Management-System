@@ -2,7 +2,7 @@
 // Staff home, "Today's queue": who is waiting, in what order. It updates by itself.
 // The HTML is in staff_dashboard.html.
 (() => {
-  const { $, message, dayPicker } = window.EyeNovaUI;
+  const { $, message, toast, dayPicker } = window.EyeNovaUI;
   const TYPES = { new: 'New', follow_up: 'Follow-up' };
   const STATUS = {
     waiting: 'Waiting',
@@ -47,7 +47,7 @@
     return td;
   }
 
-  // A small button in a completed patient's row.
+  // A small button in a patient's row.
   function rowButton(label, onClick) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -57,8 +57,28 @@
     return button;
   }
 
+  // For a patient added by mistake. The server refuses if anything was already done today.
+  async function remove({ queue_entry: entry, patient }) {
+    const who = `${patient.first_name} ${patient.surname || ''}`.trim();
+    const question = `Take ${who} (${patient.patient_number}) out of today's queue?`;
+    if (!window.confirm(`${question}\n\nThe patient's registration stays.`)) return;
+    try {
+      await api(`/api/visits/queue/${entry.id}/remove`, {
+        method: 'POST',
+        body: { expected_version: entry.version },
+      });
+      toast(`Taken out of the queue: ${who}`);
+      await load();
+    } catch (error) {
+      // The list is read first, because reading it clears the message.
+      await load();
+      message('home-message', error.message);
+    }
+  }
+
   // One patient: queue number, name with ID below it, type and status.
-  function row({ queue_entry: entry, visit, patient }) {
+  function row(item) {
+    const { queue_entry: entry, visit, patient } = item;
     const name = cell(
       'patient_name',
       'Patient',
@@ -68,6 +88,9 @@
     number.textContent = patient.patient_number;
     name.append(number);
     const status = cell('status', 'Status', STATUS[entry.status], entry.status);
+    // Today only: a waiting patient can be taken out again.
+    if (entry.status === 'waiting' && !picker.chosen())
+      status.append(rowButton('Remove', () => remove(item)));
     // The doctor has finished: medicines and the bill can be done straight from here.
     if (entry.status === 'completed')
       status.append(
@@ -136,21 +159,12 @@
     message('home-message');
   }
 
-  // What the staff typed decides what is searched: a phone number, patient ID or name.
-  function searchBy(text) {
-    if (/^[6-9]\d{9}$/.test(text)) return 'phone';
-    if (/^\d{4}$/.test(text)) return 'aadhaar_last4';
-    if (/^\d+$/.test(text)) return 'patient_number';
-    return 'name';
-  }
-
   // "Find" opens Search patients with the text filled in, and searches.
   $('home-search').addEventListener('submit', (event) => {
     event.preventDefault();
     const text = $('ctrl_home_search').value.trim();
     if (text.length < 2) return;
     $('btn_staff_nav_patients').click();
-    $('ctrl_patient_search_by').value = searchBy(text);
     $('ctrl_patient_search').value = text;
     $('patient-search-form').requestSubmit();
     $('home-search').reset();

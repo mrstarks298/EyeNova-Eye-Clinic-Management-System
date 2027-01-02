@@ -1,14 +1,15 @@
-"""Doctor-authorized staff provisioning and clinic-scoped staff listing."""
+"""The doctor creates, lists, disables and resets the staff logins of their own clinic."""
 
 import logging
 import re
-from uuid import uuid4
+from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from postgrest.exceptions import APIError as DatabaseAPIError
 from ..core import supabase_client as db
 from ..core.supabase_client import AuthApiError
-from ..core.dependencies import get_current_user, require_clinic_doctor
+from ..core.dependencies import forget_logins, get_current_user, require_clinic_doctor
+from ..accounts.schemas import Active, ResetPassword
 
 router = APIRouter(prefix="/api/staff")
 logger = logging.getLogger("eyenova.accounts")
@@ -137,8 +138,8 @@ def create_staff_records(admin, user_id, clinic_id, body):
     admin.table("auth_memberships").insert(membership).execute()
 
 
-# Turns a failed staff creation into the answer for the browser.
-def staff_error(exc):
+# Turns a failed change to a staff account into the answer for the browser.
+def staff_error(exc, otherwise="Staff account could not be created. Please try again."):
     if isinstance(exc, DatabaseAPIError) and exc.code == "23505":
         return HTTPException(409, "This User ID is already in use. Choose another.")
     if isinstance(exc, AuthApiError):
@@ -146,7 +147,7 @@ def staff_error(exc):
             return HTTPException(429, "Too many requests. Try again later.")
         if getattr(exc, "code", None) in ("weak_password", "validation_failed"):
             return HTTPException(422, "Password does not meet the configured account policy.")
-    return HTTPException(503, "Staff account could not be created. Please try again.")
+    return HTTPException(503, otherwise)
 
 
 # POST /api/staff: doctor creates a staff login in their own clinic.
@@ -177,3 +178,58 @@ def create_staff(
         "tenant_id": str(tenant_id),
         "role": "staff",
     }
+
+
+# Refuses unless this person is staff of the doctor's own clinic.
+def own_staff(admin, clinic_id, user_id):
+    query = admin.table("auth_memberships").select("id").eq("tenant_id", str(clinic_id))
+    rows = query.eq("user_id", str(user_id)).eq("role", "staff").limit(1).execute().data
+    if not rows:
+        raise HTTPException(404, "That staff member was not found in your clinic.")
+
+
+# PUT: the doctor gives a staff member a new password.
+@router.put("/{user_id}/password")
+def reset_staff_password(
+    user_id: UUID,
+    body: ResetPassword,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+):
+    response.headers["Cache-Control"] = "no-store"
+    tenant_id = require_clinic_doctor(current_user)
+    try:
+        admin = db.new_client(db.SECRET_KEY)
+        own_staff(admin, tenant_id, user_id)
+        password = body.new_password.get_secret_value()
+        admin.auth.admin.update_user_by_id(str(user_id), {"password": password})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise staff_error(exc, "The password could not be changed. Please try again.") from None
+    return {"changed": True}
+
+
+# PUT: the doctor disables a staff login, or enables it again.
+@router.put("/{user_id}/active")
+def set_staff_active(
+    user_id: UUID,
+    body: Active,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+):
+    response.headers["Cache-Control"] = "no-store"
+    tenant_id = require_clinic_doctor(current_user)
+    change = {"is_active": body.is_active}
+    try:
+        admin = db.new_client(db.SECRET_KEY)
+        own_staff(admin, tenant_id, user_id)
+        admin.table("auth_memberships").update(change).eq("user_id", str(user_id)).execute()
+        admin.table("auth_users").update(change).eq("id", str(user_id)).execute()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise staff_error(exc, "The account could not be changed. Please try again.") from None
+    # A remembered login must not keep a disabled account working.
+    forget_logins()
+    return {"is_active": body.is_active}

@@ -1,0 +1,49 @@
+/* The chosen fonts and sizes of the prescription (set by fonts.js). Nothing here applies until
+   the doctor chooses something. */
+#auth-portal .font-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+#auth-portal .font-tools[hidden] {
+  display: none;
+}
+#auth-portal .font-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+#auth-portal .font-tools select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+:root[data-head-font] #auth-portal .tf {
+  font-family: var(--head-font);
+}
+:root[data-write-font] #auth-portal .tf :is(input, select, textarea, [data-print]),
+:root[data-write-font] #auth-portal :is(#intake-form .paper-spot, #print-fields, #page2-fields, #page2-text p),
+:root[data-write-font] #auth-portal #intake-form .paper-spot :is(input, select, textarea) {
+  font-family: var(--write-font);
+}
+/* Headings: a size on the sheet scales with the paper (794px is a full A4 width). */
+:root[data-sizes] #auth-portal #intake-form:not([data-paper]) .tf {
+  font-size: calc(var(--head-size) * 1px);
+}
+:root[data-sizes] #auth-portal #intake-form[data-paper] .tf {
+  font-size: calc(var(--head-size) * 100cqw / 794);
+}
+/* Writing is sized against its block's heading size. */
+:root[data-sizes] #auth-portal .tf :is(.b-field textarea, .b-field input, .b-pick select, .b-num input, [data-print]) {
+  font-size: calc(var(--write-ratio) * 1em);
+}
+/* A value with a place of its own has no heading size to follow. The patient's details keep
+   their size: they are not the doctor's writing, and a larger size would cut them off. */
+:root[data-sizes] #auth-portal #intake-form[data-paper] .paper-spot:not([data-detail]),
+:root[data-sizes] #auth-portal #intake-form[data-paper] .paper-spot :is(input, select, textarea) {
+  font-size: calc(var(--write-size) * 100cqw / 794);
+}

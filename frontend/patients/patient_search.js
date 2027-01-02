@@ -10,6 +10,9 @@
 //   5. window.EyeNovaPatientSearch - used by patient_form.js
 (() => {
   const $ = (id) => document.getElementById(id);
+  // Results appear while typing, after this short pause.
+  const TYPING_PAUSE = 350;
+  let typing = null;
   // api: function that calls the backend (set at login).
   // generation and searchVersion: a late answer is ignored if these have changed.
   // page and lastSearch: remember the current search for Previous and More.
@@ -75,10 +78,8 @@
   async function search(targetPage = 0, fresh = false) {
     if (!api || !$('patient-search-form').reportValidity()) return;
     if (fresh) {
-      lastSearch = {
-        q: $('ctrl_patient_search').value.trim(),
-        search_by: $('ctrl_patient_search_by').value,
-      };
+      clearTimeout(typing);
+      lastSearch = { q: $('ctrl_patient_search').value.trim() };
     }
     if (!lastSearch || lastSearch.q.length < 2) return;
     const epoch = generation,
@@ -86,8 +87,6 @@
     $('btn_search_patients').disabled = true;
     $('btn_patient_previous').hidden = true;
     $('btn_patient_next').hidden = true;
-    $('patient-results-wrap').hidden = true;
-    $('patient-results').replaceChildren();
     message();
     try {
       const query = new URLSearchParams({ ...lastSearch, page: String(targetPage) });
@@ -106,7 +105,10 @@
         true,
       );
     } catch (error) {
-      if (epoch === generation && version === searchVersion) message(error.message);
+      if (epoch === generation && version === searchVersion) {
+        render([]);
+        message(error.message);
+      }
     } finally {
       if (epoch === generation && version === searchVersion)
         $('btn_search_patients').disabled = false;
@@ -117,6 +119,20 @@
   $('patient-search-form').addEventListener('submit', (event) => {
     event.preventDefault();
     search(0, true);
+  });
+  $('ctrl_patient_search').addEventListener('input', () => {
+    clearTimeout(typing);
+    // An answer still on its way belongs to older text.
+    searchVersion++;
+    $('btn_search_patients').disabled = false;
+    if ($('ctrl_patient_search').value.trim().length >= 2) {
+      typing = setTimeout(() => search(0, true), TYPING_PAUSE);
+      return;
+    }
+    lastSearch = null;
+    render([]);
+    message();
+    for (const id of ['btn_patient_previous', 'btn_patient_next']) $(id).hidden = true;
   });
   $('btn_patient_previous').addEventListener('click', () => search(page - 1));
   $('btn_patient_next').addEventListener('click', () => search(page + 1));
@@ -138,6 +154,7 @@
     },
     // Called at logout: clears the search and its results.
     closeSession() {
+      clearTimeout(typing);
       generation++;
       searchVersion++;
       api = null;

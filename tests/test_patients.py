@@ -34,7 +34,7 @@ BODY = DETAILS | {'registration_request_id': ID}
 class PatientTests(unittest.TestCase):
     def setUp(self):
         self.q = Mock()
-        for method in ['select', 'eq', 'ilike', 'order', 'range', 'limit', 'update']:
+        for method in ['select', 'eq', 'ilike', 'or_', 'order', 'range', 'limit', 'update']:
             getattr(self.q, method).return_value = self.q
         self.q.execute.return_value = NS(data=[])
         self.db = Mock()
@@ -121,27 +121,44 @@ class PatientTests(unittest.TestCase):
         self.assertEqual(r.headers['cache-control'], 'no-store')
         self.assertNotIn('registration_request_id', r.json()['patient'])
 
-    def test_search_literal_wildcards_paginated_and_scoped(self):
+    # The filters the search sent to the database for one typed text.
+    def search_filters_for(self, text):
+        self.q.or_.reset_mock()
+        self.assertEqual(self.client.get('/api/patients', params={'q': text}).status_code, 200)
+        return [call.args[0] for call in self.q.or_.call_args_list]
+
+    def test_search_paginated_and_scoped(self):
         self.q.execute.return_value = NS(data=[{'id': str(i)} for i in range(26)])
-        r = self.client.get('/api/patients', params={'q': 'ab%,(x)_', 'page': 1})
+        r = self.client.get('/api/patients', params={'q': 'ab', 'page': 1})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()['patients']), 25)
         self.assertTrue(r.json()['has_more'])
         self.q.eq.assert_called_with('tenant_id', T)
         self.q.range.assert_called_once_with(25, 50)
-        self.q.ilike.assert_called_once_with('search_name', r'%ab\%,(x)\_%')
 
-    def test_phone_search_and_invalid_search_limits(self):
-        self.client.get('/api/patients', params={'q': '+91 987', 'search_by': 'phone'})
-        self.q.ilike.assert_called_with('phone_number', '%91987%')
-        for query in [
-            'q=a',
-            'q=ab&search_by=unknown',
-            'q=ab&page=-1',
-            'q=ab&page=401',
-            'q=ab&search_by=phone',
-        ]:
-            self.assertEqual(self.client.get('/api/patients?' + query).status_code, 422)
+    def test_words_must_each_be_in_name_village_or_id(self):
+        def word(w):
+            return (
+                f'search_name.ilike.%{w}%,village.ilike.%{w}%,patient_number.ilike.%{w}%'
+            )
+
+        self.assertEqual(self.search_filters_for('priya gondia'), [word('priya'), word('gondia')])
+        # Characters that would change the filter are dropped.
+        self.assertEqual(self.search_filters_for('ab%,(x)_'), [word('ab'), word('x')])
+
+    def test_numbers_are_mobile_id_or_aadhaar(self):
+        self.assertEqual(
+            self.search_filters_for('+91 98765-43210'),
+            ['phone_number.ilike.%9876543210%,patient_number.ilike.%9876543210%'],
+        )
+        self.assertEqual(
+            self.search_filters_for('9012'),
+            ['phone_number.ilike.%9012%,patient_number.ilike.%9012%,aadhaar_last4.eq.9012'],
+        )
+
+    def test_invalid_searches_are_refused(self):
+        for query in ['q=a', 'q=%28%29', 'q=ab&page=-1', 'q=ab&page=401']:
+            self.assertEqual(self.client.get('/api/patients?' + query).status_code, 422, query)
 
     def test_create_returns_todays_queue_number(self):
         self.q.execute.side_effect = [NS(data=[{'id': ID}]), NS(data=[{'queue_number': 3}])]
@@ -151,27 +168,6 @@ class PatientTests(unittest.TestCase):
         r = self.client.post('/api/patients', json=BODY)
         self.assertEqual(r.status_code, 201)
         self.assertIsNone(r.json()['queue_number'])
-
-    def test_search_by_surname(self):
-        self.client.get('/api/patients', params={'q': 'Sha', 'search_by': 'surname'})
-        self.q.ilike.assert_called_with('surname', '%Sha%')
-        self.assertEqual(
-            self.client.get(
-                '/api/patients', params={'q': 'Am', 'search_by': 'village'}
-            ).status_code,
-            422,
-        )
-
-    def test_search_by_aadhaar_last_four(self):
-        self.client.get('/api/patients', params={'q': '9012', 'search_by': 'aadhaar_last4'})
-        self.q.ilike.assert_called_with('aadhaar_last4', '%9012%')
-        for wrong in ('90', '90123', 'abcd'):
-            self.assertEqual(
-                self.client.get(
-                    '/api/patients', params={'q': wrong, 'search_by': 'aadhaar_last4'}
-                ).status_code,
-                422,
-            )
 
     def test_foreign_patient_read_and_edit_returns_not_found(self):
         self.assertEqual(self.client.get('/api/patients/' + ID).status_code, 404)

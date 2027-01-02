@@ -5,15 +5,16 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
     <title>Staff dashboard · EyeNova</title>
-    <link href="/assets/auth/portal.css?v=70" rel="stylesheet" />
-    <link href="/assets/patients/patients.css?v=70" rel="stylesheet" />
-    <link href="/assets/staff/workspace.css?v=70" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/visits/visits.css?v=70" />
-    <link rel="stylesheet" href="/assets/staff/billing.css?v=70" />
-    <link rel="stylesheet" href="/assets/staff/dispense.css?v=70" />
-    <link rel="stylesheet" href="/assets/staff/visit_history.css?v=70" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=70" />
-    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=70" />
+    <link href="/assets/auth/portal.css?v=93" rel="stylesheet" />
+    <link href="/assets/patients/patients.css?v=93" rel="stylesheet" />
+    <link href="/assets/staff/workspace.css?v=93" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/visits/visits.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/records.css?v=93" />
+    <link rel="stylesheet" href="/assets/staff/billing.css?v=93" />
+    <link rel="stylesheet" href="/assets/staff/dispense.css?v=93" />
+    <link rel="stylesheet" href="/assets/staff/visit_history.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=93" />
   </head>
   <body class="en-auth" data-portal-role="staff">
     <div id="auth-portal">
@@ -52,6 +53,13 @@
                 data-staff-nav="patients"
               >
                 Search patients</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_staff_nav_report"
+                data-staff-nav="report"
+              >
+                Daily report</button
               ><button
                 type="button"
                 class="side-item"
@@ -105,7 +113,7 @@
                     autocomplete="off"
                     minlength="2"
                     maxlength="100"
-                    placeholder="Returning patient: name, phone or patient ID"
+                    placeholder="Returning patient: name, village, mobile or patient ID"
                     required
                   />
                   <button type="submit" class="ghost">Find</button>
@@ -155,23 +163,13 @@
                 <div class="card-body">
                   <form class="patient-search" id="patient-search-form" role="search">
                     <div class="field">
-                      <label for="ctrl_patient_search_by">Search by</label
-                      ><select id="ctrl_patient_search_by">
-                        <option value="name">Name</option>
-                        <option value="surname">Surname</option>
-                        <option value="phone">Phone number</option>
-                        <option value="patient_number">Patient number</option>
-                        <option value="aadhaar_last4">Aadhaar last 4 digits</option>
-                      </select>
-                    </div>
-                    <div class="field">
                       <label for="ctrl_patient_search">Search</label
                       ><input
                         autocomplete="off"
                         id="ctrl_patient_search"
                         maxlength="100"
                         minlength="2"
-                        placeholder="Enter at least 2 characters"
+                        placeholder="Name, village, mobile number or Patient ID"
                         required=""
                       />
                     </div>
@@ -444,6 +442,7 @@
                   <h2 id="bill-patient"></h2>
                   <div id="bill-message" class="notice" role="alert" hidden></div>
                   <form id="bill-form" autocomplete="off" hidden>
+                    <h3 id="bill-correcting" hidden></h3>
                     <div class="bill-charges">
                       <label
                         >Consulting charge (₹)<input
@@ -468,6 +467,9 @@
                     <button id="btn_bill_generate" class="primary" type="submit">
                       Generate Bill
                     </button>
+                    <button id="btn_bill_cancel_edit" class="ghost" type="button" hidden>
+                      Cancel correction
+                    </button>
                   </form>
                 </div>
               </div>
@@ -488,7 +490,7 @@
                           <th scope="col">Bill No.</th>
                           <th scope="col">Date</th>
                           <th scope="col">Total</th>
-                          <th scope="col">Receipt</th>
+                          <th scope="col">Actions</th>
                         </tr>
                       </thead>
                       <tbody id="bill-history"></tbody>
@@ -497,6 +499,38 @@
                 </div>
               </div>
               <button id="btn_bill_back" class="ghost" type="button">Back</button>
+            </section>
+            <section data-staff-section="report" class="records" aria-label="Daily report" hidden>
+              <div class="card">
+                <div class="card-body">
+                  <div class="records-bar">
+                    <input type="date" id="ctrl_report_day" class="day-picker" aria-label="Day" />
+                    <button type="button" class="ghost" id="btn_report_today" hidden>Today</button>
+                  </div>
+                  <div class="notice" role="alert" id="report-message" hidden></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body">
+                  <div class="card-heading">
+                    <h2>Medicines dispensed</h2>
+                    <button type="button" class="ghost" id="btn_report_dispensed" disabled>
+                      Excel
+                    </button>
+                  </div>
+                  <div id="report-dispensed"></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-body">
+                  <div class="card-heading">
+                    <h2>Bills</h2>
+                    <button type="button" class="ghost" id="btn_report_bills" disabled>Excel</button>
+                  </div>
+                  <div class="records-counts" id="report-totals"></div>
+                  <div id="report-bills"></div>
+                </div>
+              </div>
             </section>
             <section
               aria-labelledby="staff-section-title"
@@ -528,8 +562,25 @@
                 <button class="ghost" id="btn_verify_staff_session" type="button">
                   Refresh account
                 </button>
+                <h2>Change password</h2>
+                <div class="notice" aria-live="polite" id="password-message" hidden></div>
+                <form id="password-form" class="password-form" autocomplete="off">
+                  <div class="field">
+                    <label for="ctrl_current_password">Current password</label>
+                    <input type="password" id="ctrl_current_password" name="current_password" autocomplete="current-password" maxlength="1024" required />
+                  </div>
+                  <div class="field">
+                    <label for="ctrl_new_password">New password</label>
+                    <input type="password" id="ctrl_new_password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required />
+                  </div>
+                  <div class="field">
+                    <label for="ctrl_new_password_confirmation">New password again</label>
+                    <input type="password" id="ctrl_new_password_confirmation" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="128" required />
+                  </div>
+                  <button type="submit" class="primary" id="btn_change_password"><span>Change password</span></button>
+                </form>
                 <div class="staff-account-footer">
-                  <p class="hint">For password or access help, contact your clinic doctor.</p>
+                  <p class="hint">Forgot your password? Your clinic doctor can reset it.</p>
                   <div
                     aria-live="polite"
                     class="notice"
@@ -543,22 +594,25 @@
         </div>
       </section>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=70" defer></script>
-    <script src="/assets/auth/ui.js?v=70" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=70" defer></script>
-    <script src="/assets/staff/workspace.js?v=70" defer></script>
-    <script src="/assets/patients/patient_search.js?v=70" defer></script>
-    <script src="/assets/auth/visit_tiles.js?v=70" defer></script>
-    <script src="/assets/staff/visit_history.js?v=70" defer></script>
-    <script src="/assets/patients/patient_form.js?v=70" defer></script>
-    <script src="/assets/visits/visits.js?v=70" defer></script>
-    <script src="/assets/staff/dashboard.js?v=70" defer></script>
-    <script src="/assets/staff/account.js?v=70" defer></script>
-    <script src="/assets/staff/billing.js?v=70" defer></script>
-    <script src="/assets/staff/dispense.js?v=70" defer></script>
-    <script src="/assets/auth/api.js?v=70" defer></script>
-    <script src="/assets/auth/session.js?v=70" defer></script>
-    <script src="/assets/auth/menu.js?v=70" defer></script>
-    <script src="/assets/auth/portal.js?v=70" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=93" defer></script>
+    <script src="/assets/auth/ui.js?v=93" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=93" defer></script>
+    <script src="/assets/staff/workspace.js?v=93" defer></script>
+    <script src="/assets/patients/patient_search.js?v=93" defer></script>
+    <script src="/assets/auth/visit_tiles.js?v=93" defer></script>
+    <script src="/assets/staff/visit_history.js?v=93" defer></script>
+    <script src="/assets/patients/patient_form.js?v=93" defer></script>
+    <script src="/assets/visits/visits.js?v=93" defer></script>
+    <script src="/assets/staff/dashboard.js?v=93" defer></script>
+    <script src="/assets/staff/account.js?v=93" defer></script>
+    <script src="/assets/auth/records.js?v=93" defer></script>
+    <script src="/assets/staff/daily_report.js?v=93" defer></script>
+    <script src="/assets/auth/password.js?v=93" defer></script>
+    <script src="/assets/staff/billing.js?v=93" defer></script>
+    <script src="/assets/staff/dispense.js?v=93" defer></script>
+    <script src="/assets/auth/api.js?v=93" defer></script>
+    <script src="/assets/auth/session.js?v=93" defer></script>
+    <script src="/assets/auth/menu.js?v=93" defer></script>
+    <script src="/assets/auth/portal.js?v=93" defer></script>
   </body>
 </html>

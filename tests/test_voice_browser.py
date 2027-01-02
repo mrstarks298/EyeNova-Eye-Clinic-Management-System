@@ -93,6 +93,7 @@ ANSWERS = {
         'notes': None,
     },
     '/api/doctor/visits/v1/history': {'visits': []},
+    '/api/doctor/phrases': {'phrases': {}},
 }
 
 try:
@@ -124,39 +125,42 @@ try:
         page.route('**/api/**', lambda r: r.fulfill(json=ANSWERS[urlparse(r.request.url).path]))
         page.goto(BASE + '/doctor')
         page.locator('#opd-rows button').first.click()
-        page.locator('#btn_voice').click()
-        # The sheet is ready when its patient name is shown.
-        page.get_by_text('Test Patient').first.wait_for()
+        # The sheet is ready when it stands on the paper.
+        page.locator('#intake-form[data-paper]').wait_for()
         page.wait_for_timeout(1000)
-        page.locator('#btn_voice_record').click()
-        choice = page.locator('#voice-matches button').filter(has_text='Watering')
-        choice.first.wait_for(timeout=60000)
-        print('heard:', page.locator('#voice-heard').inner_text())
-        print('offered:', page.locator('#voice-matches button').all_inner_texts())
+        note = page.locator('#voice-status')
+        speak = page.locator('#btn_voice')
         box = page.locator('#intake-form [name=chief_complaints]')
-        assert box.input_value() == '', 'nothing may be written without a tap'
+        # Speak with no box chosen only says what to do.
+        speak.click()
+        page.get_by_text('Click a space on the paper').wait_for()
+        assert speak.get_attribute('aria-pressed') == 'false'
+        # Click a box, press Speak: what is heard is written into that box.
+        box.click()
+        speak.click()
+        assert page.locator('#intake-form [name=chief_complaints][data-listening]').count() == 1
+        written = "document.querySelector('#intake-form [name=%s]').value.includes('%s')"
+        page.wait_for_function(written % ('chief_complaints', 'Watering'), timeout=60000)
+        page.get_by_text('Written:').wait_for()
+        print('note:', note.inner_text())
+        assert page.locator('#voice-bar').count() == 0  # nothing covers the paper
         page.screenshot(path=os.environ.get('VOICE_SHOT', f'{work}/voice.png'))
-        offered = [t.lower() for t in page.locator('#voice-matches button').all_inner_texts()]
-        assert len(offered) == len(set(offered)), offered
-        choice.first.click()
-        assert 'Watering' in box.input_value()
-        # Not what was said: choose from the list; it is offered first next time.
-        page.locator('#ctrl_voice_other').select_option('Itching')
-        assert 'Itching' in box.input_value()
-        stored = page.evaluate("JSON.parse(localStorage.getItem('eyenova.voice.doctor-1'))")
-        assert list(stored.values()) == ['Itching'], stored
-        # Another box: its own list; a phrase of that box is heard and written there.
-        page.locator('#ctrl_voice_target').select_option('ocular_history')
-        page.locator('#btn_voice_record').click()
-        laser = page.locator('#voice-matches button').filter(has_text='Laser treatment')
-        laser.first.wait_for(timeout=60000)
-        laser.first.click()
-        assert page.locator('#intake-form [name=ocular_history]').input_value() == 'Laser treatment'
-        # The model does not know most medicine names: the panel says so, and they can be chosen.
-        page.locator('#ctrl_voice_target').select_option('rx')
-        page.locator('#btn_voice_record').click()
-        page.get_by_text('cannot be heard by the speech model').wait_for(timeout=60000)
-        assert page.locator('#ctrl_voice_other option').count() > 50
+        # Stop, then Undo takes the writing back, one sentence at a time.
+        speak.click()
+        undo = page.locator('#btn_voice_undo')
+        for _ in range(20):
+            if undo.is_hidden():
+                break
+            undo.click()
+        assert box.input_value() == ''
+        speak.click()
+        # Clicking another box moves the listening there, with that box's own list.
+        page.locator('#intake-form [name=ocular_history]').click()
+        page.get_by_text('Ocular surgical history: speak').wait_for(timeout=60000)
+        page.wait_for_function(written % ('ocular_history', 'Laser treatment'), timeout=60000)
+        # The model does not know most medicine names: the bar says so.
+        page.locator('#intake-form [name=rx]').click()
+        page.get_by_text('phrases cannot be heard').wait_for(timeout=60000)
         words = page.evaluate("""() => {
             const match = window.EyeNovaVoiceMatch;
             const known = new Set(['aspirin', 'diabetes', 'cataract', 'surgery', 'right', 'eye']);
@@ -183,11 +187,12 @@ try:
             [['No prior eye surgery'], []],
             [['Watering since 2 days'], []],
         ], result
-        page.locator('#btn_voice_close').click()
-        assert page.locator('#voice-panel').is_hidden()
+        speak.click()
+        assert speak.get_attribute('aria-pressed') == 'false'
+        assert page.locator('[data-listening]').count() == 0
         assert not errors, errors
         browser.close()
-        print('PASS voice browser: real speech model, limited list, tap to write, learned choice.')
+        print('PASS voice browser: real speech model, click a box and speak, written into that box, undo.')
 finally:
     server.terminate()
     server.wait(timeout=5)

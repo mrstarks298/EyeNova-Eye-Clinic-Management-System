@@ -573,7 +573,11 @@
   color: var(--muted);
 }
 /* A finished patient steps back, so that those still to be seen stand out. */
-#auth-portal #staff-dashboard tr:is([data-status='completed'], [data-status='cancelled']) {
+/* A finished patient's row is faded, but not its buttons: they still work. */
+#auth-portal
+  #staff-dashboard
+  tr:is([data-status='completed'], [data-status='cancelled'])
+  :is(td:not([data-field='status']), td[data-field='status'] > span) {
   opacity: 0.55;
 }
 #auth-portal #home-search {

@@ -13,6 +13,9 @@
   const doctorSections = {
     intake: ['Patient Intake', 'Click a phrase to add it, or type on the sheet.'],
     dashboard: ['Dashboard', 'Today’s patients at your clinic.'],
+    history: ['Patient history', 'Every visit, medicine and bill of one patient.'],
+    endofday: ['End of day', 'Check the day, then download the records.'],
+    account: ['My account', 'Your password and recovery code.'],
     list: ['Clinic staff', 'View the people connected to your clinic.'],
     create: ['Create staff account', 'Give each team member their own User ID and password.'],
     settings: ['Clinic settings', 'Prescription paper, diagnosis and medicine files, and logo.'],
@@ -23,6 +26,8 @@
     document.querySelectorAll('[data-doctor-section]').forEach((panel) => {
       panel.hidden = panel.dataset.doctorSection !== section;
     });
+    // Screens that load or clear themselves listen for this.
+    document.dispatchEvent(new CustomEvent('eyenova:doctor-section', { detail: { section } }));
     // The address remembers the screen.
     window.history.replaceState(null, '', `#${section}`);
     // Highlights the open screen in the sidebar.
@@ -51,6 +56,64 @@
     if (section === 'intake') return window.EyeNovaIntake.resume();
     document.querySelector(`[data-doctor-nav="${section}"]`)?.click();
   });
+  // ---------- Resetting and disabling a staff login ----------
+  // The staff member whose new password is being typed.
+  let resetting = null;
+
+  function askReset(person) {
+    resetting = person;
+    message('staff-list-error');
+    $('staff-reset').reset();
+    $('staff-reset-name').textContent = person.full_name;
+    $('staff-reset').hidden = false;
+    $('ctrl_reset_password').focus();
+  }
+
+  function endReset() {
+    resetting = null;
+    $('staff-reset').reset();
+    $('staff-reset').hidden = true;
+    $('staff-reset-name').textContent = '';
+  }
+
+  async function saveReset(event) {
+    event.preventDefault();
+    const version = session,
+      person = resetting;
+    message('staff-list-error');
+    busy('btn_reset_save', true, 'Saving…');
+    try {
+      const body = { new_password: $('ctrl_reset_password').value };
+      await api(`/api/staff/${person.id}/password`, { method: 'PUT', body });
+      if (version !== session) return;
+      endReset();
+      toast(`New password saved for ${person.full_name}. Tell it to them privately.`);
+    } catch (error) {
+      if (version === session) message('staff-list-error', error.message);
+    } finally {
+      busy('btn_reset_save', false, 'Save password');
+    }
+  }
+
+  async function setActive(person) {
+    const question = `Disable the login of ${person.full_name}? They can no longer sign in.`;
+    if (person.is_active && !window.confirm(question)) return;
+    const version = session;
+    message('staff-list-error');
+    try {
+      const body = { is_active: !person.is_active };
+      await api(`/api/staff/${person.id}/active`, { method: 'PUT', body });
+      if (version !== session) return;
+      toast(`${person.full_name}: ${person.is_active ? 'disabled' : 'enabled'}.`);
+      await loadStaff();
+    } catch (error) {
+      if (version === session) message('staff-list-error', error.message);
+    }
+  }
+
+  $('staff-reset').addEventListener('submit', saveReset);
+  $('btn_reset_cancel').addEventListener('click', endReset);
+
   // Loads the staff list and fills the table.
   async function loadStaff() {
     const version = session;
@@ -79,6 +142,10 @@
         const status = row.querySelector('[data-field="status"]');
         status.textContent = person.is_active ? 'Active' : 'Inactive';
         status.classList.toggle('inactive', !person.is_active);
+        row.querySelector('[data-action="reset"]').addEventListener('click', () => askReset(person));
+        const toggle = row.querySelector('[data-action="active"]');
+        toggle.textContent = person.is_active ? 'Disable' : 'Enable';
+        toggle.addEventListener('click', () => setActive(person));
         $('staff-rows').append(row);
       }
       $('staff-empty').hidden = data.staff.length > 0;
@@ -199,6 +266,10 @@
       api = callApi;
       session++;
       $('doctor-name').textContent = account.user.full_name;
+      window.EyeNovaPatientHistory.openSession(callApi);
+      window.EyeNovaEndOfDay.openSession(callApi);
+      window.EyeNovaPassword.openSession(callApi);
+      window.EyeNovaPhrases.openSession(callApi);
       showDoctorSection('dashboard');
       resetForm(staffForm);
       message('staff-message');
@@ -207,7 +278,6 @@
       window.EyeNovaTodaysOpd.openSession(callApi);
       window.EyeNovaIntake.openSession(callApi);
       window.EyeNovaRuleFiles.openSession(callApi);
-      window.EyeNovaVoice.openSession(account);
     },
     // Called at logout: clears all doctor data.
     closeSession() {
@@ -218,6 +288,11 @@
       window.EyeNovaTodaysOpd.closeSession();
       window.EyeNovaIntake.closeSession();
       window.EyeNovaRuleFiles.closeSession();
+      window.EyeNovaPatientHistory.closeSession();
+      window.EyeNovaEndOfDay.closeSession();
+      window.EyeNovaPassword.closeSession();
+      window.EyeNovaPhrases.closeSession();
+      endReset();
       $('clinic-logo-form').reset();
       message('clinic-logo-message');
       showDoctorSection('dashboard');

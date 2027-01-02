@@ -6,15 +6,18 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from ..accounts import routes as accounts
 from ..auth import routes as auth
 from ..billing import routes as billing
 from ..clinic import routes as clinic
 from ..consultations import routes as consultations
 from ..staff import routes as staff
 from ..registration import routes as registration
+from ..reports import routes as reports
 from ..core import supabase_client as db
 from ..dispensing import routes as dispensing
 from ..patients import routes as patients
+from ..phrases import routes as phrases
 from ..prescription_paper import routes as prescription_paper
 from ..rule_files import routes as rule_files
 from ..visits import routes as visits
@@ -35,6 +38,9 @@ app.include_router(rule_files.router)
 app.include_router(dispensing.router)
 app.include_router(billing.router)
 app.include_router(visit_history.router)
+app.include_router(reports.router)
+app.include_router(accounts.router)
+app.include_router(phrases.router)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 AUTH_ASSETS = PROJECT_ROOT / "frontend" / "auth"

@@ -249,7 +249,7 @@ Staff sign in at /staff/login (same steps as Workflow 2).
 | 2 | Home screen is Today's queue | load | {{frontend/staff/dashboard.js::async function load}} |
 | 3 | The list is drawn with its counts | show | {{frontend/staff/dashboard.js::function show()}} |
 | 4 | It reads again every 30 seconds | REFRESH_EVERY | {{frontend/staff/dashboard.js::setInterval}} |
-| 5 | "Find" decides whether the text is a phone, Aadhaar digits, number or name | searchBy | {{frontend/staff/dashboard.js::function searchBy}} |
+| 5 | "Find" and the search box send what was typed; the server works out whether it is a number or words | search_filters | {{backend/patients/routes.py::def search_filters}} |
 | 6 | My account shows the staff member's details | show | {{frontend/staff/account.js::function show(account)}} |
 | 7 | A completed row has Dispense and Bill buttons | rowButton | {{frontend/staff/dashboard.js::function rowButton}} |
 | 8 | The date box shows the list of any earlier day | dayPicker | {{frontend/auth/ui.js::function dayPicker}} |
@@ -325,7 +325,7 @@ The patient number is what people read. The other tables point to the patient's 
 
 | Step | What happens | Function | File and line |
 |---|---|---|---|
-| 1 | Staff searches by name, surname, phone, number or Aadhaar last 4 | search | {{frontend/patients/patient_search.js::async function search}} |
+| 1 | Staff types a name, village, mobile number or Patient ID in one box | search | {{frontend/patients/patient_search.js::async function search}} |
 | 2 | Server searches only this clinic, 25 at a time | search_patients | {{backend/patients/routes.py::def search_patients}} |
 | 3 | Results table is drawn | render | {{frontend/patients/patient_search.js::function render}} |
 | 4 | View / edit loads one patient | edit | {{frontend/patients/patient_form.js::async function edit}} |
@@ -557,12 +557,12 @@ Bill button (search result or completed row)
 ## 19. Workflow 16: Doctor speaks instead of clicking
 
 ```text
-Speak → Start
- → vocabulary()  the phrases of the chosen box, without words the model does not have
+Click a box on the paper → Speak
+ → vocabulary()  the phrases of that box, without words the model does not have
  → Vosk listens only for these, inside the browser
- → find()  turns the words heard into phrases
- → doctor taps a phrase → written on the sheet
- → wrong? choose from the list → remembered for this doctor on this computer
+ → find()  turns the words heard into phrases; a denied one is left out
+ → showHeard()  writes them into the box; the patient bar says what was written
+ → wrong? Undo
 ```
 
 *Speak*
@@ -574,17 +574,143 @@ Speak → Start
 | 1 | The limited list is built | vocabulary | {{frontend/doctor/voice/voice.js::async function vocabulary}} |
 | 2 | The library and model are loaded once | load | {{frontend/doctor/voice/engine.js::function load}} |
 | 3 | The microphone is listened to | listen | {{frontend/doctor/voice/engine.js::async function listen}} |
-| 4 | Words heard become phrases; a denied one is not offered; unclear ones are marked | find | {{frontend/doctor/voice/match.js::function find}} |
-| 5 | Suggestions are shown; nothing is written without a tap | showHeard | {{frontend/doctor/voice/voice.js::function showHeard}} |
-| 6 | A corrected choice is remembered | learn | {{frontend/doctor/voice/voice.js::function learn}} |
+| 4 | Words heard become phrases; a denied one is left out; unclear ones are marked | find | {{frontend/doctor/voice/match.js::function find}} |
+| 5 | The phrases are written into the box | showHeard | {{frontend/doctor/voice/voice.js::function showHeard}} |
+| 6 | The last writing can be taken back | undo | {{frontend/doctor/voice/voice.js::function undo}} |
+| 7 | While typing, matching phrases are offered | matching | {{frontend/doctor/typing.js::function matching}} |
+| 8 | Tab or a click takes one | take | {{frontend/doctor/typing.js::function take}} |
 
-## 20. Database
+## 20. Workflow 17: Remove from the queue; correct or delete a bill
+
+```text
+Remove (waiting row) → confirm → POST /api/visits/queue/{id}/remove
+ → call clinic_remove_from_queue(...)  refused if workup, medicine, bill, or already called
+ → marked cancelled; nothing is erased
+
+Edit or Delete (earlier bill) → PUT /api/billing/{number}  or  POST .../delete
+ → the old amounts or the deletion are kept with who and when
+```
+
+*Today's queue with Remove*
+
+![Today's queue with Remove](../lld_documnet/screenshots/staff_queue.png)
+
+*A corrected and a deleted bill*
+
+![A corrected and a deleted bill](../lld_documnet/screenshots/bill.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Staff presses Remove and confirms | remove | {{frontend/staff/dashboard.js::async function remove}} |
+| 2 | Server passes it on and explains a refusal | remove_from_queue | {{backend/visits/routes.py::def remove_from_queue}} |
+| 3 | Database checks and marks it cancelled | clinic_remove_from_queue | {{db/migrations/026_remove_from_queue.sql::FUNCTION public.clinic_remove_from_queue}} |
+| 4 | Edit fills the three boxes with the bill | startCorrection | {{frontend/staff/billing.js::function startCorrection}} |
+| 5 | The correction is sent | save | {{frontend/staff/billing.js::async function save(event)}} |
+| 6 | Database keeps the amounts before | clinic_correct_bill | {{db/migrations/025_correct_and_delete_bills.sql::FUNCTION public.clinic_correct_bill}} |
+| 7 | A deleted bill is only marked | clinic_delete_bill | {{db/migrations/025_correct_and_delete_bills.sql::FUNCTION public.clinic_delete_bill}} |
+
+## 21. Workflow 18: Daily report, patient history, end of day, backup
+
+```text
+Staff: Daily report → GET /api/reports/day → call clinic_daily_report(...)
+Doctor: Patient history / End of day → GET /api/records/... → call clinic_records(...)
+Excel → the server builds the file with openpyxl → the browser saves it
+```
+
+*Daily report*
+
+![Daily report](../lld_documnet/screenshots/daily_report.png)
+
+*Patient history*
+
+![Patient history](../lld_documnet/screenshots/patient_history.png)
+
+*End of day*
+
+![End of day](../lld_documnet/screenshots/end_of_day.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Staff opens the day | load | {{frontend/staff/daily_report.js::async function load}} |
+| 2 | Doctor finds a patient | find | {{frontend/doctor/patient_history.js::async function find}} |
+| 3 | Every visit and bill is drawn | open | {{frontend/doctor/patient_history.js::async function open(id)}} |
+| 4 | The day is counted and checked | showDay | {{frontend/doctor/end_of_day.js::function showDay}} |
+| 5 | Backup saves one file of all records | backup | {{frontend/doctor/end_of_day.js::async function backup}} |
+| 6 | Server routes | records_file | {{backend/reports/routes.py::def records_file}} |
+| 7 | Records become Excel sheets | workbook | {{backend/reports/excel.py::def workbook}} |
+| 8 | Database reads them, doctor only | clinic_records | {{db/migrations/027_records_and_reports.sql::FUNCTION public.clinic_records}} |
+
+## 22. Workflow 19: Passwords and staff accounts
+
+```text
+My account → current password checked → Supabase Auth gets the new one
+Doctor → Clinic staff → Reset password, Disable, Enable (own clinic only)
+Forgot (doctor) → User ID + recovery code → new password and a new code
+```
+
+*Staff accounts*
+
+![Staff accounts](../lld_documnet/screenshots/staff_accounts.png)
+
+*My account*
+
+![My account](../lld_documnet/screenshots/my_password.png)
+
+*Forgot password*
+
+![Forgot password](../lld_documnet/screenshots/forgot_password.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | Own password is changed | change_password | {{backend/accounts/routes.py::def change_password}} |
+| 2 | A recovery code is made; only its hash is stored | recovery_code | {{backend/accounts/routes.py::def recovery_code}} |
+| 3 | Forgot password, same answer for every failure | forgot_password | {{backend/accounts/routes.py::def forgot_password}} |
+| 4 | Doctor saves a new staff password | saveReset | {{frontend/doctor/workspace.js::async function saveReset}} |
+| 5 | Doctor disables or enables | set_staff_active | {{backend/staff/routes.py::def set_staff_active}} |
+
+## 23. Workflow 20: Dose bar, fonts, second page, editing phrases
+
+```text
+Rx line typed → read() finds the medicine → the bar → write() rewrites that line
+Print → layOut() → what does not fit in Rx or Advice → secondPage()
+Edit phrases → PUT /api/doctor/phrases/{box} → call clinic_save_phrases(...)
+```
+
+*Dose bar*
+
+![Dose bar](../lld_documnet/screenshots/dose_bar.png)
+
+*Fonts*
+
+![Fonts](../lld_documnet/screenshots/fonts.png)
+
+*Second page*
+
+![Second page](../lld_documnet/screenshots/second_page.png)
+
+*Editing phrases*
+
+![Editing phrases](../lld_documnet/screenshots/edit_phrases.png)
+
+| Step | What happens | Function | File and line |
+|---|---|---|---|
+| 1 | A medicine line is understood | read | {{frontend/doctor/dose_bar.js::function read(line)}} |
+| 2 | The choice is written into the line | write | {{frontend/doctor/dose_bar.js::function write()}} |
+| 3 | The chosen fonts are applied | apply | {{frontend/doctor/fonts.js::function apply}} |
+| 4 | Every printed box is fitted | layOut | {{frontend/doctor/print.js::function layOut}} |
+| 5 | Words that do not fit are cut off page 1 | cutToFit | {{frontend/doctor/print.js::function cutToFit}} |
+| 6 | Page 2 is written | secondPage | {{frontend/doctor/print.js::function secondPage}} |
+| 7 | The phrase buttons are drawn | draw | {{frontend/doctor/phrases.js::function draw(field)}} |
+| 8 | A change is saved for the clinic | save | {{frontend/doctor/phrases.js::async function save(field}} |
+| 9 | Server route | save_phrases | {{backend/phrases/routes.py::def save_phrases}} |
+
+## 24. Database
 
 | Table | What it stores | Made in |
 |---|---|---|
-| saas_tenants | One row for each clinic, with address, phone and logo | Base schema in Supabase; logo in 002, details in 003 |
-| auth_users | Each person's User ID and name (no password) | Base schema in Supabase |
-| auth_memberships | Which person belongs to which clinic, as doctor or staff | Base schema in Supabase; one clinic rule in 001 |
+| saas_tenants | One row for each clinic, with address, phone and logo | 000; logo in 002, details in 003 |
+| auth_users | Each person's User ID and name (no password) | 000 |
+| auth_memberships | Which person belongs to which clinic, as doctor or staff | 000; one clinic rule in 001 |
 | clinic_patients | Patients | {{db/migrations/004_clinic_patients.sql::CREATE TABLE}} |
 | clinic_visits | One row for each visit | {{db/migrations/006_clinic_visits_and_queue.sql::CREATE TABLE IF NOT EXISTS public.clinic_visits}} |
 | clinic_queue_entries | Queue number and status of a visit | {{db/migrations/006_clinic_visits_and_queue.sql::CREATE TABLE IF NOT EXISTS public.clinic_queue_entries}} |
@@ -594,6 +720,8 @@ Speak → Start
 | clinic_rule_files | Versions of the diagnosis and Rx files | {{db/migrations/018_rule_files.sql::CREATE TABLE}} |
 | clinic_bills | Bills with their three charges | {{db/migrations/024_bill_patient.sql::CREATE TABLE}} |
 | clinic_dispensings | Medicines given from a prescription, by whom and when | {{db/migrations/022_dispense_medicine.sql::CREATE TABLE}} |
+| clinic_recovery_codes | Hash of the doctor's recovery code | {{db/migrations/028_recovery_codes.sql::CREATE TABLE}} |
+| clinic_phrases | Phrase buttons a clinic has changed | {{db/migrations/029_clinic_phrases.sql::CREATE TABLE}} |
 
 ```mermaid
 erDiagram
@@ -608,6 +736,8 @@ erDiagram
   saas_tenants ||--o{ clinic_paper_formats : owns
   saas_tenants ||--o{ clinic_rule_files : owns
   saas_tenants ||--o{ clinic_daily_counters : counts
+  auth_users ||--o| clinic_recovery_codes : recovers
+  saas_tenants ||--o{ clinic_phrases : owns
 ```
 
 ### Every column
@@ -618,7 +748,7 @@ Every clinic table has tenant_id (the clinic). This is what keeps one clinic's d
 
 The SQL files are run once each, in number order. A later file can replace a function from an earlier one; this guide points to the latest version. All latest versions are also together in db/current_functions.sql.
 
-## 21. Showing it in debug mode
+## 25. Showing it in debug mode
 
 1. Press F5 in VS Code and choose "EyeNova backend".
 2. Click left of a line number to set a red breakpoint.
@@ -637,7 +767,7 @@ The SQL files are run once each, in number order. A later file can replace a fun
 
 The debugger stops only in Python. For JavaScript, open the browser's developer tools (F12), go to Sources, and click a line number. Database functions run inside Supabase and cannot be stepped through; explain them from the SQL file.
 
-## 22. Every file in one line
+## 26. Every file in one line
 
 | File | Its job |
 |---|---|
@@ -650,7 +780,11 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | backend/login/login.py | Old start command, kept so that it still works |
 | backend/registration/routes.py | Doctor and clinic sign-up |
 | backend/auth/routes.py | Login and "who am I" |
-| backend/staff/routes.py | Create and list staff |
+| backend/staff/routes.py | Create, list, disable and reset staff |
+| backend/accounts/routes.py, schemas.py | Own password, recovery code, forgot password |
+| backend/billing/routes.py, schemas.py | Bills: make, correct, delete |
+| backend/reports/routes.py, excel.py | Daily report, history, end of day, backup |
+| backend/phrases/routes.py | The clinic's phrase buttons |
 | backend/clinic/routes.py | Clinic logo |
 | backend/patients/routes.py, schemas.py | Patient search, register, edit; field rules |
 | backend/visits/routes.py, schemas.py | Add to queue, today's queue |
@@ -684,13 +818,17 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 | frontend/vendor/vosk/, scripts/get_voice_model.py | Speech library and model |
 | frontend/auth/visit_tiles.js, visit_tiles.css | Date squares for earlier visits (doctor and staff) |
 | frontend/staff/visit_history.js, backend/visits/history.py | Earlier visits for staff |
-| frontend/doctor/print.js | A4 print and PDF |
+| frontend/doctor/print.js | A4 print, second page |
+| frontend/doctor/dose_bar.js, fonts.js, phrases.js | Dose bar, fonts, editing phrases |
+| frontend/doctor/patient_history.js, end_of_day.js | Doctor's records screens |
+| frontend/staff/daily_report.js, billing.js | Staff's daily report and bills |
+| frontend/auth/password.js, forgot.js, records.js | Passwords; tables and file saving |
 | frontend/doctor/paper/templates/ | Pictures and item positions of the three ready templates |
 | frontend/doctor/*.css, frontend/staff, patients and visits *.css | Styling of each screen |
-| db/migrations/001 to 024 | Database changes, run in order |
+| db/migrations/000 to 029 | Database changes, run in order |
 | db/current_functions.sql | The latest version of every database function, for reading only |
 
-## 23. Read the code in this order
+## 27. Read the code in this order
 
 1. backend/app/main.py: what the server offers.
 2. backend/core/dependencies.py: how a request is checked.
@@ -698,7 +836,7 @@ The debugger stops only in Python. For JavaScript, open the browser's developer 
 4. One full workflow: patient_form.js, patients/routes.py, then the SQL function.
 5. The other workflows in the order of this guide.
 
-## 24. A small exercise before the demonstration
+## 28. A small exercise before the demonstration
 
 Use a made-up patient.
 

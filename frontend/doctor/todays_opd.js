@@ -135,6 +135,9 @@
       showCounts(data);
       $('opd-rows').replaceChildren(...data.patients.map((patient) => row(patient, Boolean(day))));
       $('opd-empty').textContent = day ? 'No patients on this day.' : 'No patients yet today.';
+      data.patients
+        .filter((patient) => patient.status === 'completed')
+        .forEach((patient) => window.EyeNovaIntake.finished(patient.visit_id));
       $('opd-table').hidden = data.total === 0;
       $('opd-empty').hidden = data.total !== 0;
     } catch (error) {

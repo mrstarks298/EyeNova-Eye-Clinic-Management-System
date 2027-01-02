@@ -48,6 +48,19 @@ class VisitTests(unittest.TestCase):
         self.db.postgrest.auth.assert_called_once_with('verified-token')
         self.assertEqual(context['tenant_id'], T)
 
+    def test_remove_from_queue(self):
+        url = f'/api/visits/queue/{P}/remove'
+        self.q.execute.return_value = NS(data={'created': False})
+        self.assertEqual(self.client.post(url, json={'expected_version': 2}).status_code, 200)
+        self.db.rpc.assert_called_with(
+            'clinic_remove_from_queue',
+            {'p_tenant_id': T, 'p_queue_id': P, 'p_expected_version': 2},
+        )
+        self.q.execute.side_effect = APIError({'code': 'P0001', 'message': 'A bill is already made'})
+        r = self.client.post(url, json={'expected_version': 2})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()['detail'], 'A bill is already made, so this patient stays in the queue.')
+
     def test_context_missing_foreign_patient(self):
         self.assertEqual(self.client.get(f'/api/visits/patients/{P}/context').status_code, 404)
         self.q.eq.assert_any_call('tenant_id', T)

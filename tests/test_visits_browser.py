@@ -38,6 +38,9 @@ try:
         posts = []
         given = []
         bills = []
+        changes = []
+        changed_bill = {}
+        changed = {}
         visits = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         account = {
@@ -63,7 +66,7 @@ try:
             req = route.request
             url = urlparse(req.url)
             path = url.path
-            body = req.post_data_json if req.method in ('POST', 'PATCH') else None
+            body = req.post_data_json if req.method in ('POST', 'PATCH', 'PUT') else None
             if path == '/api/auth/login':
                 return route.fulfill(json={'access_token': 'mock-token', 'expires_in': 3600})
             if path == '/api/auth/me':
@@ -73,7 +76,29 @@ try:
             assert req.headers['authorization'] == 'Bearer mock-token'
             if path == '/api/patients':
                 return route.fulfill(json={'patients': [person], 'page': 0, 'has_more': False})
+            if path.startswith('/api/reports'):
+                if '/excel' in path:
+                    return route.fulfill(json={'file_name': 'bills.xlsx', 'file_base64': 'UEsDBA=='})
+                row = {'at': '2026-12-31T10:00:00+05:30', 'patient_number': 'P-EXISTING',
+                       'name': 'Priya Sharma', 'medicine': 'Ed. Alpha', 'dose': 'BD',
+                       'quantity': 2, 'by': 'Test Staff'}
+                bill = {'bill_number': 'BILL-1', 'created_at': row['at'], 'name': 'Priya Sharma',
+                        'patient_number': 'P-EXISTING', 'consultation': 500, 'procedure': 0,
+                        'medicine': 0, 'total': 500, 'by': 'Test Staff', 'edits': [],
+                        'deleted_at': None}
+                gone = dict(bill, bill_number='BILL-2', deleted_at=row['at'], deleted_by='Test Staff')
+                return route.fulfill(
+                    json={'date': day, 'dispensed': [row], 'bills': [bill, gone]}
+                )
             if path.startswith('/api/billing'):
+                if req.method == 'PUT' or path.endswith('/delete'):
+                    changes.append((req.method, path, body))
+                    if req.method == 'PUT':
+                        edit = {'by': 'Test Staff', 'at': '2026-12-31T11:00:00+05:30'}
+                        changed.update(consultation=300, total=550.5, version=1, edits=[edit])
+                    else:
+                        changed.update(deleted_by='Test Staff', deleted_at='2026-12-31T12:00:00+05:30')
+                    return route.fulfill(json=dict(changed_bill, **changed))
                 if req.method == 'POST':
                     bills.append(body)
                 bill = {
@@ -84,7 +109,11 @@ try:
                     'total': 750.5,
                     'created_at': '2026-12-31T10:00:00+05:30',
                     'by': 'Test Staff',
+                    'version': 0,
+                    'edits': [],
                 }
+                changed_bill.update(bill)
+                bill.update(changed)
                 if req.method == 'POST':
                     return route.fulfill(status=201, json=bill)
                 return route.fulfill(
@@ -133,6 +162,14 @@ try:
             assert path.startswith('/api/visits'), path
             if mode['forbidden']:
                 return route.fulfill(status=403, json={'detail': 'Access changed'})
+            if path.endswith('/remove'):
+                entry = next(x for x in visits if x['queue_entry']['id'] == path.split('/')[-2])
+                assert body == {'expected_version': entry['queue_entry']['version']}
+                if mode.get('refuse'):
+                    detail = 'A bill is already made, so this patient stays in the queue.'
+                    return route.fulfill(status=409, json={'detail': detail})
+                entry['queue_entry']['status'] = entry['visit']['status'] = 'cancelled'
+                return route.fulfill(json={'created': False, **entry})
             if path.endswith('/context'):
                 existing = next(
                     (x for x in visits if x['queue_entry']['status'] != 'cancelled'), None
@@ -258,7 +295,8 @@ try:
         # One screen: counts are filter buttons; staff cannot change a status.
         assert page.locator('#staff-section-title').text_content() == 'Today’s queue'
         assert (count('all'), count('waiting'), count('completed')) == ('1', '1', '0')
-        assert page.locator('#home-rows button').count() == 0
+        # A waiting patient can only be removed; there are no other actions on the row.
+        assert page.locator('#home-rows button').all_inner_texts() == ['Remove']
         assert page.locator('#btn_staff_nav_queue').count() == 0
         page.screenshot(path=os.environ.get('HOME_SHOT', '/tmp/eyenova-visits/home.png'))
         page.locator('[data-filter=completed]').click()
@@ -282,7 +320,7 @@ try:
         page.locator('#ctrl_home_search').fill('9876543210')
         page.locator('#home-search button').click()
         page.get_by_role('button', name='Add to queue', exact=True).wait_for()
-        assert page.locator('#ctrl_patient_search_by').input_value() == 'phone'
+        assert page.locator('#ctrl_patient_search').input_value() == '9876543210'
         # A second returning patient is added as a follow-up.
         visits.clear()
         mode['history'] = True
@@ -297,6 +335,27 @@ try:
         page.locator('#btn_refresh_home').click()
         page.get_by_text('No patients yet today.').wait_for()
         assert count('cancelled') == '1'
+        search()
+        page.get_by_role('button', name='Add to queue', exact=True).click()
+        page.locator('#visit-form').wait_for()
+        page.locator('#btn_create_visit').click()
+        rows.get_by_text('Waiting', exact=True).wait_for()
+        # A patient added by mistake is removed, after a question; a refusal is explained.
+        page.locator('#btn_staff_dashboard').click()
+        remove = rows.get_by_role('button', name='Remove')
+        page.once('dialog', lambda d: d.dismiss())
+        remove.click()
+        assert visits[-1]['queue_entry']['status'] == 'waiting'
+        mode['refuse'] = True
+        page.once('dialog', lambda d: d.accept())
+        remove.click()
+        page.get_by_text('A bill is already made').wait_for()
+        mode['refuse'] = False
+        page.screenshot(path='/tmp/eyenova-visits/remove.png')
+        page.once('dialog', lambda d: d.accept())
+        remove.click()
+        page.get_by_text('Taken out of the queue: Priya Sharma').wait_for()
+        page.get_by_text('No patients yet today.').wait_for()
         search()
         page.get_by_role('button', name='Add to queue', exact=True).click()
         page.locator('#visit-form').wait_for()
@@ -375,17 +434,51 @@ try:
         )
         page.evaluate("document.body.classList.remove('printing-receipt')")
         page.emulate_media(media='screen')
+        # A wrong bill is corrected in the same boxes, then deleted; both stay on record.
+        history = page.locator('#bill-history')
+        history.get_by_role('button', name='Edit').click()
+        assert page.locator('#ctrl_bill_consultation').input_value() == '500'
+        page.get_by_role('button', name='Cancel correction').click()
+        assert page.locator('#ctrl_bill_consultation').input_value() == ''
+        history.get_by_role('button', name='Edit').click()
+        page.locator('#ctrl_bill_consultation').fill('300')
+        page.get_by_role('button', name='Save correction').click()
+        page.get_by_text('Bill BILL-20261231-0001 corrected.').wait_for()
+        assert changes[0][2] == {'version': 0, 'consultation': '300', 'procedure': '0', 'medicine': '250.5'}
+        page.locator('#bill-receipt').get_by_text('Corrected by Test Staff').wait_for()
+        page.locator('#btn_bill_generate').get_by_text('Generate Bill').wait_for()
+        page.once('dialog', lambda d: d.accept())
+        history.get_by_role('button', name='Delete').click()
+        history.get_by_text('Deleted by Test Staff').wait_for()
+        assert changes[1][2] == {'version': 1}
+        assert history.get_by_role('button').count() == 0
+        page.screenshot(path='/tmp/eyenova-visits/bill-deleted.png', full_page=True)
         page.locator('#btn_bill_back').click()
         assert page.locator('#bill-receipt h2').count() == 0
         # After the doctor completes, the queue row offers Dispense, and Back returns to the queue.
         visits[0]['queue_entry']['status'] = visits[0]['visit']['status'] = 'completed'
         page.locator('#btn_staff_dashboard').click()
+        # The row is faded, its buttons are not.
+        shade = """e => { let shown = 1; for (; e; e = e.parentElement) shown *= getComputedStyle(e).opacity; return shown; }"""
+        rows.get_by_role('button', name='Dispense').first.wait_for()
+        assert rows.get_by_role('button', name='Dispense').first.evaluate(shade) == 1
+        assert page.locator('#home-rows tr[data-status=completed] td[data-field=patient_name]').first.evaluate(shade) < 1
         page.locator('#home-rows').get_by_role('button', name='Dispense').click()
         page.locator('#dispense-patient').filter(has_text='P-EXISTING').wait_for()
         page.locator('#btn_dispense_back').click()
         assert page.locator('#staff-dashboard').is_visible()
         visits[0]['queue_entry']['status'] = 'waiting'
         visits[0]['visit']['status'] = 'registered'
+        # Daily report: a deleted bill is listed but not counted, and each list has its Excel.
+        nav('report')
+        page.locator('#report-bills').get_by_text('Deleted by Test Staff, not counted').wait_for()
+        assert 'Total of 1 bill' in page.locator('#report-totals').inner_text()
+        assert page.locator('#report-dispensed tbody tr').count() == 1
+        page.screenshot(path='/tmp/eyenova-visits/report.png', full_page=True)
+        for button in ('#btn_report_dispensed', '#btn_report_bills'):
+            with page.expect_download() as got:
+                page.locator(button).click()
+            assert got.value.suggested_filename == 'bills.xlsx'
         page.set_viewport_size({'width': 390, 'height': 844})
         nav('account')
         page.locator('#btn_staff_dashboard').click()

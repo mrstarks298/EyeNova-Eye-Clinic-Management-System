@@ -2,6 +2,7 @@
 
 import json
 import base64
+import re
 from io import BytesIO
 from PIL import Image
 import os
@@ -16,6 +17,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).parents[1]
 BASE = 'http://127.0.0.1:8019'
+# Counts the pages of a PDF made by Chrome.
+PdfPages = re.compile(rb'/Type\s*/Page(?![s])')
 TENANT = '90ec890a-f06c-4be5-a854-b6bd022eb307'
 ACCOUNT = {
     'clinic': {'id': TENANT, 'tenant_name': 'EyeNova Clinic'},
@@ -248,6 +251,48 @@ try:
                     assert body['logo_base64'].startswith('data:image/png;base64,')
                     logo_store['logo_base64'] = saved_logo
                     route.fulfill(json=logo_store)
+            elif path.startswith('/api/doctor/phrases'):
+                if request.method == 'PUT':
+                    box = path.rsplit('/', 1)[1]
+                    if body['items'] is None:
+                        mode['phrases'].pop(box)
+                    else:
+                        mode.setdefault('phrases', {})[box] = body['items']
+                    route.fulfill(json={'saved': True})
+                else:
+                    route.fulfill(json={'phrases': mode.get('phrases', {})})
+            elif path.startswith('/api/records'):
+                bill = {'bill_number': 'BILL-1', 'created_at': '2026-12-31T10:00:00+05:30',
+                        'consultation': 500, 'procedure': 0, 'medicine': 0, 'total': 500,
+                        'edits': [], 'deleted_at': None, 'patient_number': 'P-1', 'name': 'Asha'}
+                visit = {'visit_id': 'v1', 'visit_date': '2026-12-31', 'visit_type': 'new',
+                         'patient_number': 'P-1', 'name': 'Asha', 'doctor': 'Dr A',
+                         'notes': {'rx': 'Ed. Alpha - BD', 'advice': '<img src=x>', 'pva_od': ''}}
+                found = {'patients': [{'patient_number': 'P-1', 'name': 'Asha',
+                                       'registered_on': '2026-12-31'}],
+                         'visits': [visit, dict(visit, visit_id='v2', name='Ravi', notes=None)],
+                         'dispensed': [], 'bills': [bill]}
+                if '/excel' in path:
+                    route.fulfill(json={'file_name': 'records.xlsx', 'file_base64': 'UEsDBA=='})
+                elif path.startswith('/api/records/patients?'):
+                    route.fulfill(json={'patients': [
+                        {'id': 'p1', 'name': 'Asha', 'patient_number': 'P-1',
+                         'village': 'Gondia', 'phone_number': '9000000001'}]})
+                else:
+                    route.fulfill(json={'date': '2026-12-31', **found})
+            elif path == '/api/account/password':
+                if body['current_password'] != 'Example123':
+                    route.fulfill(status=422, json={'detail': 'The current password is not correct.'})
+                else:
+                    route.fulfill(json={'changed': True})
+            elif path == '/api/account/recovery-code':
+                route.fulfill(json={'recovery_code': 'AAAA-BBBB-CCCC-DDDD'})
+            elif path == '/api/auth/forgot':
+                route.fulfill(json={'recovery_code': 'EEEE-FFFF-GGGG-HHHH'})
+            elif path.startswith('/api/staff/') and request.method == 'PUT':
+                if path.endswith('/active'):
+                    staff[0]['is_active'] = body['is_active']
+                route.fulfill(json={})
             elif path.startswith('/api/staff') and request.method == 'GET':
                 route.fulfill(json={'staff': staff})
             elif path == '/api/staff' and request.method == 'POST':
@@ -383,17 +428,26 @@ try:
         assert page.locator('#doctor-section-title').is_visible()
         # The dashboard offers the unfinished notes; Back and Forward move between screens.
         assert page.locator('#resume-name').text_content() == 'Ram Singh'
+        # Once the patient is completed there is nothing to go back to.
+        was, queue['status'] = queue['status'], 'completed'
+        page.locator('#btn_refresh_opd').click()
+        page.locator('#intake-resume').wait_for(state='hidden')
+        queue['status'] = 'waiting'
+        # Shown again for the steps below, without typing (that would save once more).
+        page.evaluate("document.getElementById('intake-resume').hidden = false")
         page.go_back()
         page.locator('.intake-bar').wait_for()
         page.go_forward()
         page.locator('#btn_resume').click()
         page.locator('.intake-bar').wait_for()
+        queue['status'] = was
         # Notes save themselves a little after typing stops, with no button and no question.
         saves = lambda: sum(1 for method, path, _, _ in calls if method == 'PUT' and path.endswith('/consultation'))
         before = saves()
-        page.evaluate("""() => { const box = document.querySelector('#intake-form [name=referred_by]');
-            box.value = 'Dr. Test'; box.dispatchEvent(new Event('input', { bubbles: true })); }""")
-        page.locator('#intake-status').filter(has_text='Saved').wait_for(timeout=6000)
+        with page.expect_response(lambda r: r.request.method == 'PUT' and r.url.endswith('/consultation'), timeout=8000):
+            page.evaluate("""() => { const box = document.querySelector('#intake-form [name=referred_by]');
+                box.value = 'Dr. Test'; box.dispatchEvent(new Event('input', { bubbles: true })); }""")
+        page.locator('#intake-status').filter(has_text='Saved').wait_for()
         assert saves() == before + 1 and saved_notes[-1]['notes']['referred_by'] == 'Dr. Test'
         page.evaluate("""() => { const box = document.querySelector('#intake-form [name=referred_by]');
             box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); }""")
@@ -462,6 +516,87 @@ try:
         for phrase in ('Left Eye', 'Watering', 'Right Eye'):
             page.get_by_role('button', name=phrase, exact=True).click()
         assert complaints.input_value() == 'Right Eye: Watering, Itching, Left Eye: Watering'
+        # Edit phrases: remove, add, and go back to the starter list; saved for the clinic.
+        def phrase(name):
+            # The cross shown while editing is drawn by CSS, so the text is matched, not the label.
+            return page.locator('.phrases [data-phrase]').filter(has_text=re.compile(f'^{name}$'))
+
+        before = complaints.input_value()
+        page.locator('#btn_edit_phrases').click()
+        phrase('Floaters').click()
+        phrase('Floaters').wait_for(state='detached')
+        assert 'Floaters' not in mode['phrases']['chief_complaints']
+        page.once('dialog', lambda d: d.accept('Double vision'))
+        page.get_by_role('button', name='+ Add').first.click()
+        phrase('Double vision').wait_for()
+        assert mode['phrases']['chief_complaints'][-1] == 'Double vision'
+        page.once('dialog', lambda d: d.accept('watering'))
+        page.get_by_role('button', name='+ Add').first.click()
+        page.get_by_text('watering is already in the list.').wait_for()
+        assert complaints.input_value() == before  # editing writes nothing on the sheet
+        page.locator('#btn_edit_phrases').click()
+        phrase('Double vision').click()
+        assert complaints.input_value().endswith('Double vision')
+        complaints.fill(before)
+        page.locator('#btn_edit_phrases').click()
+        page.once('dialog', lambda d: d.accept())
+        page.get_by_role('button', name='Starter list').first.click()
+        phrase('Floaters').wait_for()
+        assert phrase('Double vision').count() == 0 and 'chief_complaints' not in mode['phrases']
+        page.locator('#btn_edit_phrases').click()
+        # Suggestions while typing: matching phrases of the box; Tab or a click takes one.
+        suggest = page.locator('#typing-list')
+        typed_in = page.locator('#intake-form [name=systemic_history]')
+        typed_in.click()
+        page.wait_for_timeout(500)
+        page.keyboard.type('Diab')
+        suggest.get_by_role('option', name='Diabetes mellitus').wait_for()
+        page.screenshot(path=os.environ.get('TYPING_SHOT', '/tmp/eyenova-typing.png'))
+        page.keyboard.press('Tab')
+        assert typed_in.input_value() == 'Diabetes mellitus' and suggest.is_hidden()
+        page.keyboard.type(', hyper')
+        suggest.get_by_role('option').first.click()
+        assert typed_in.input_value() == 'Diabetes mellitus, Hypertension'
+        page.keyboard.type(', asth')
+        page.keyboard.press('Escape')
+        assert suggest.is_hidden() and typed_in.input_value().endswith(', asth')
+        # A phrase button writes without opening the list.
+        before_button = page.locator('#intake-form [name=chief_complaints]').input_value()
+        page.get_by_role('button', name='Headache', exact=True).click()
+        assert suggest.is_hidden()
+        page.locator('#intake-form [name=chief_complaints]').fill(before_button)
+        typed_in.fill('')
+        # Dose bar: it follows the medicine line of the Rx box and rewrites only that line.
+        medicine = page.locator('#intake-form [name=rx]')
+        bar = page.locator('#dose-bar')
+        kept = medicine.input_value()
+        medicine.fill('Use warm water\nEd. Dew Eye')
+        bar.wait_for()
+        assert page.locator('#dose_food').is_hidden() and page.locator('#dose_qty_part').is_hidden()
+        page.locator('#dose_freq').select_option('4 times a day')
+        page.locator('#dose_days').fill('7')
+        page.locator('#dose_days').press('Tab')
+        assert medicine.input_value() == 'Use warm water\nEd. Dew Eye - 4 times a day for 7 days'
+        assert bar.bounding_box()['height'] < 60  # one line
+        page.screenshot(path=os.environ.get('DOSE_SHOT', '/tmp/eyenova-dose.png'))
+        page.locator('#dose_days').press('Enter')
+        assert medicine.input_value().endswith('7 days\n') and bar.is_hidden()
+        page.keyboard.type('Tab. Baclofen BD')
+        bar.wait_for()
+        assert page.locator('#dose_freq').input_value() == 'BD'
+        page.locator('#dose_food').select_option('after food')
+        page.locator('#dose_days').fill('1')
+        page.locator('#dose_days').press('Tab')
+        assert medicine.input_value().split('\n')[2] == 'Tab. Baclofen - BD for 1 day after food'
+        page.locator('#dose_freq').select_option('STAT')
+        assert medicine.input_value().split('\n')[2] == 'Tab. Baclofen - STAT'
+        assert page.locator('#dose_days_part').is_hidden()
+        # A word of the doctor's own is kept, and plain text has no bar.
+        medicine.fill('Inj. Acyclovir - weekly')
+        bar.wait_for()
+        medicine.fill('Review after 5 days')
+        assert bar.is_hidden()
+        medicine.fill(kept)
         complaints.fill(written)
         page.wait_for_timeout(400)
         first = suggestions.first.get_attribute('value')
@@ -507,6 +642,10 @@ try:
         # "Saved" is a pop-up that goes away by itself after three seconds.
         assert page.locator('#toast').is_visible()
         page.locator('#toast').wait_for(state='hidden', timeout=4500)
+        # The bar does not repeat the name and details that the paper shows.
+        assert page.locator('#intake-name').is_hidden()
+        assert page.locator('#intake-details').is_hidden()
+        assert page.locator('.paper-spot[data-detail=name]').inner_text() == 'Ram Singh'
         # Print: the notes go inside the paper's area; empty lines are left out.
         page.evaluate(
             '() => { window.printed = false; window.print = () => (window.printed = true); }'
@@ -538,12 +677,69 @@ try:
         page.emulate_media(media='print')
         assert not page.locator('#print-area').is_visible()
         page.emulate_media(media='screen')
-        # Text that cannot fit on one page is refused, never cut off.
-        page.locator('#intake-form [name=advice]').fill('Take rest.\n' * 120)
+        # Rx and Advice that do not fit go on to a second page; no word is lost.
+        long_advice = '\n'.join(f'Take rest {n}.' for n in range(1, 41))
+        page.locator('#intake-form [name=advice]').fill(long_advice)
         page.evaluate('window.printed = false')
         page.locator('#btn_print_rx').click()
-        page.get_by_text('The space for Advice is too small', exact=False).wait_for()
+        page.wait_for_function('window.printed === true')
+        first = page.locator('#print-area [data-print=advice]').text_content()
+        second = page.locator('#page2-text p').text_content()
+        assert page.locator('#page2-text b').text_content() == 'Advice (continued)'
+        assert first and (first + '\n' + second) == long_advice, (first[-40:], second[:40])
+        # Page 2 is the same paper with the same patient details, Advice in its own column.
+        assert page.locator('#page2-fields [data-field=name]').text_content() == 'Ram Singh'
+        source = "e => e.getAttribute('src')"
+        assert page.locator('#page2-paper').evaluate(source) == page.locator('#print-paper').evaluate(source)
+        left = "e => e.style.left"
+        assert page.locator('#page2-text .page2-box').evaluate(left) == page.locator('#print-area [data-block=advice]').evaluate(left)
+        page.emulate_media(media='print')
+        two = page.pdf(prefer_css_page_size=True)
+        assert len(PdfPages.findall(two)) == 2, len(PdfPages.findall(two))
+        page.emulate_media(media='screen')
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        # More than two pages can hold is refused, never cut off.
+        page.locator('#intake-form [name=advice]').fill('Take rest.\n' * 150)
+        page.evaluate('window.printed = false')
+        page.locator('#btn_print_rx').click()
+        page.get_by_text('Advice is too long for two pages', exact=False).wait_for()
         assert page.evaluate('window.printed') is False
+        # Any other space that is too small is still refused, never cut off.
+        page.locator('#intake-form [name=advice]').fill('Use dark glasses.')
+        page.locator('#intake-form [name=systemic_history]').fill('Diabetes since long. ' * 45)
+        page.evaluate('window.printed = false')
+        page.locator('#btn_print_rx').click()
+        page.get_by_text('The space for Systemic', exact=False).wait_for()
+        assert page.evaluate('window.printed') is False
+        page.locator('#intake-form [name=systemic_history]').fill('')
+        # Fonts: chosen for headings and writing, remembered, and used on paper.
+        page.locator('#btn_fonts').click()
+        page.locator('#font-tools [name=head_size]').select_option('11')
+        page.locator('#font-tools [name=write_size]').select_option('16')
+        page.locator('#font-tools [name=write_font]').select_option('Georgia')
+        written = page.locator('#intake-form [name=advice]')
+        sheet_width = page.locator('#intake-form').bounding_box()['width']
+        px = lambda node: float(node.evaluate('e => getComputedStyle(e).fontSize')[:-2])
+        assert abs(px(written) - 16 * sheet_width / 794) < 0.5, (px(written), sheet_width)
+        assert 'Georgia' in written.evaluate('e => getComputedStyle(e).fontFamily')
+        # The patient's details on the paper keep their size, so that they are not cut off.
+        named = page.locator('.paper-spot[data-detail=name]')
+        assert abs(px(named) - 1.64 * sheet_width / 100) < 0.5, px(named)
+        assert named.evaluate('e => e.scrollHeight <= e.clientHeight + 1')
+        page.screenshot(path=os.environ.get('FONT_SHOT', '/tmp/eyenova-fonts.png'))
+        page.evaluate('window.printed = false')
+        page.locator('#btn_print_rx').click()
+        page.wait_for_function('window.printed === true')
+        printed = page.locator('#print-area [data-print=advice]')
+        assert page.locator('#intake-message').is_hidden()
+        assert abs(px(printed) - 16) < 0.5, px(printed)
+        assert page.locator('#print-page2').get_attribute('hidden') == ''
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        assert 'eyenova.prescription_fonts' in page.evaluate('Object.keys(localStorage)')
+        for name in ('head_size', 'write_size', 'write_font'):
+            page.locator(f'#font-tools [name={name}]').select_option('')
+        assert 'eyenova.prescription_fonts' not in page.evaluate('Object.keys(localStorage)')
+        page.locator('#btn_fonts').click()
         page.locator('#intake-form [name=advice]').fill('Use dark glasses.')
         page.locator('#btn_save_intake').click()
         page.get_by_text('Saved to the patient record.').wait_for()
@@ -733,7 +929,6 @@ try:
         lines = 'e => getComputedStyle(e).backgroundImage'
         assert 'repeating-linear-gradient' in advice.evaluate(lines)
         assert page.locator('#intake-form [name=rx]').evaluate(lines) == 'none'
-        page.screenshot(path=os.environ.get('SHEET_SHOT', '/tmp/eyenova-sheet.png'), full_page=True)
         page.locator('#btn_save_intake').click()
         page.get_by_text('Saved to the patient record.').wait_for()
         assert saved_notes[-1]['notes']['advice'] == 'Cold compress.'
@@ -769,6 +964,64 @@ try:
         assert page.evaluate('Object.keys(sessionStorage)') == ['eyenova.session.doctor']
         assert 'Example123' not in page.evaluate('JSON.stringify(sessionStorage)')
         page.screenshot(path=str(ROOT / 'tests/doctor-desktop.png'), full_page=True)
+
+        # Patient history: find, open, and download; notes are shown as text only.
+        page.locator('#btn_nav_history').click()
+        page.locator('#ctrl_history_search').fill('ash')
+        page.get_by_role('button', name='Asha · P-1 · Gondia · 9000000001').click()
+        record = page.locator('#history-record')
+        record.get_by_text('Ed. Alpha - BD').first.wait_for()
+        record.get_by_text('No workup was saved for this visit.').wait_for()
+        assert record.get_by_text('<img src=x>').count() == 1 and record.locator('img').count() == 0
+        assert record.get_by_text('PVA OD').count() == 0
+        page.screenshot(path=os.environ.get('PATIENT_SHOT', '/tmp/eyenova-patient-history.png'), full_page=True)
+        for button in ('#btn_history_excel', '#btn_history_all'):
+            with page.expect_download() as got:
+                page.locator(button).click()
+            assert got.value.suggested_filename == 'records.xlsx'
+        # End of day: counts, the visit without a workup, and the three downloads.
+        page.locator('#btn_nav_endofday').click()
+        page.get_by_text('No workup saved for 1 visit(s):').wait_for()
+        assert record.inner_text() == ''
+        assert '₹500.00' in page.locator('#eod-counts').inner_text()
+        page.screenshot(path=os.environ.get('EOD_SHOT', '/tmp/eyenova-end-of-day.png'), full_page=True)
+        for button, name in (('#btn_eod_day', 'records.xlsx'), ('#btn_eod_till', 'records.xlsx'),
+                             ('#btn_eod_backup', 'eyenova_backup_2026-12-31.json')):
+            with page.expect_download() as got:
+                page.locator(button).click()
+            assert got.value.suggested_filename == name
+
+        # The doctor resets a staff password, then disables and enables the login.
+        navigate('list')
+        page.get_by_role('button', name='Reset password').click()
+        page.locator('#ctrl_reset_password').fill('Fresh1234')
+        page.locator('#btn_reset_save').click()
+        page.get_by_text('New password saved for Priya Sharma').wait_for()
+        assert calls[-1][:3] == ('PUT', '/api/staff/new-staff/password', {'new_password': 'Fresh1234'})
+        assert page.locator('#staff-reset').is_hidden()
+        page.once('dialog', lambda d: d.accept())
+        page.get_by_role('button', name='Disable').click()
+        page.get_by_role('button', name='Enable').click()
+        page.get_by_role('button', name='Disable').wait_for()
+        # My account: a wrong current password is explained and nobody is signed out.
+        navigate('account')
+        page.locator('#ctrl_current_password').fill('Wrong12345')
+        page.locator('#ctrl_new_password').fill('Fresh1234')
+        page.locator('#ctrl_new_password_confirmation').fill('Fresh1234')
+        page.locator('#btn_change_password').click()
+        page.get_by_text('The current password is not correct.').wait_for()
+        page.locator('#ctrl_current_password').fill('Example123')
+        page.locator('#btn_recovery_code').click()
+        page.get_by_text('AAAA-BBBB-CCCC-DDDD').wait_for()
+        page.screenshot(path=os.environ.get('ACCOUNT_SHOT', '/tmp/eyenova-account.png'))
+        navigate('list')
+        navigate('account')
+        assert page.get_by_text('AAAA-BBBB-CCCC-DDDD').count() == 0
+        page.locator('#ctrl_current_password').fill('Example123')
+        page.locator('#ctrl_new_password').fill('Fresh1234')
+        page.locator('#ctrl_new_password_confirmation').fill('Fresh1234')
+        page.locator('#btn_change_password').click()
+        page.get_by_text('Your password is changed.').wait_for()
 
         # Duplicate IDs are reported without replacing the form or inventing a success.
         navigate('create')
@@ -818,6 +1071,14 @@ try:
         assert page.evaluate("typeof window.__shell") == 'undefined'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.screenshot(path=str(ROOT / 'tests/login-mobile.png'), full_page=True)
+        page.locator('#btn_forgot').click()
+        assert page.locator('#login-form').is_hidden()
+        page.locator('#ctrl_forgot_id').fill('doctor01')
+        page.locator('#ctrl_forgot_code').fill('AAAA-BBBB-CCCC-DDDD')
+        page.locator('#ctrl_forgot_password').fill('Example123')
+        page.locator('#btn_forgot_save').click()
+        page.get_by_text('EEEE-FFFF-GGGG-HHHH').wait_for()
+        assert page.locator('#forgot-form').is_hidden()
         sign_in()
         page.locator('#doctor-dashboard').wait_for()
         navigate('settings')

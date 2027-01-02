@@ -94,7 +94,7 @@
 #auth-portal .intake-bar button {
   min-height: 40px;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 10px;
   white-space: nowrap;
 }
 /* The patient's name is always in sight, so that notes are not written for the wrong person. */
@@ -169,4 +169,15 @@
     overflow: auto;
     overscroll-behavior: contain;
   }
+}
+
+/* Editing the phrases: a click on a phrase removes it. */
+#auth-portal [data-editing-phrases] .phrases [data-phrase]::after {
+  content: ' ✕';
+  color: #c62828;
+  font-weight: 700;
+}
+#auth-portal .phrases [data-edit] {
+  border-style: dashed;
+  font-weight: 700;
 }

@@ -153,8 +153,13 @@ try:
         assert page.locator('#staff-section-title').inner_text() == 'Today’s queue'
         nav('patients')
         assert page.locator('#btn_new_patient').is_visible()
-        page.locator('#ctrl_patient_search_by').select_option('surname')
-        page.locator('#ctrl_patient_search_by').select_option('name')
+        # One box: results appear while typing, and go when the box is emptied.
+        assert page.locator('#ctrl_patient_search_by').count() == 0
+        page.locator('#ctrl_patient_search').fill('Priya')
+        page.locator('#patient-results tr').first.wait_for()
+        page.locator('#ctrl_patient_search').fill('')
+        page.locator('#patient-results-wrap').wait_for(state='hidden')
+        calls.clear()
         nav('register')
         assert page.locator('#patient-form').is_visible()
         assert not any(

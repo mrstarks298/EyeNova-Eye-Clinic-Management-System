@@ -1,7 +1,8 @@
 # EyeNova: Eye Clinic Management System
 
 A multi-clinic web application for eye clinics: patient registration, today's queue,
-prescriptions with diagnosis suggestions, and printing on the clinic's own paper.
+prescriptions with diagnosis suggestions, printing on the clinic's own paper, dispensing,
+billing, patient history and reports.
 Each clinic sees only its own data.
 
 Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
@@ -19,9 +20,8 @@ Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
        SUPABASE_PUBLISHABLE_KEY=
        SUPABASE_SECRET_KEY=
 
-3. In the Supabase SQL Editor, run the files in `db/migrations` once each, in number order.
-   The three base tables (`saas_tenants`, `auth_users`, `auth_memberships`) must exist first;
-   their columns are in section 7.1 of the design document.
+3. In the Supabase SQL Editor, run the files in `db/migrations` once each, in number order,
+   starting with `000_base_tables.sql`. On a new project they build the whole database.
 
 4. For voice input, fetch the speech model once (about 36 MB):
 
@@ -36,10 +36,11 @@ Built with FastAPI, Supabase (PostgreSQL) and plain HTML, CSS and JavaScript.
 | File | What it explains |
 | --- | --- |
 | `code_guide/EyeNova_Code_Walkthrough.md` | Every workflow with file, function and line |
-| `lld_documnet/EyeNova_Low_Level_Design_Version_1.6.pdf` | Design, screens and database |
+| `lld_documnet/EyeNova_Low_Level_Design_Version_1.7.pdf` | Design, screens and database |
 | `PROGRESS.md` | What is built and what remains |
 | `db/current_functions.sql` | The latest database functions (for reading only) |
 
 ## Not built yet
 
-The daily report and password recovery.
+Handwriting on the prescription, name suggestions at registration, phone layout, optical shop,
+eye photos, remote doctor and email recovery codes.

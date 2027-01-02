@@ -21,7 +21,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 STEM = Path(__file__).with_name("EyeNova_Low_Level_Design_Final_Draft")
 
 
-VERSION = "Version 1.6 • 31 December 2026"
+VERSION = "Version 1.7 • 2 January 2027"
 AUTHOR = "Document author: Saurabh Agrahari"
 
 

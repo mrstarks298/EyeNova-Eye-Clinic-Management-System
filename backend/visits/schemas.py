@@ -13,6 +13,12 @@ class VisitCreate(BaseModel):
     creation_request_id: UUID
 
 
+# Body of the remove-from-queue request.
+class QueueRemoval(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected_version: int = Field(ge=1, strict=True)
+
+
 # Body of the queue status change request.
 class QueueStatusChange(BaseModel):
     model_config = ConfigDict(extra='forbid')

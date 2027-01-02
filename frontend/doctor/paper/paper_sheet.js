@@ -25,6 +25,7 @@
   // Puts the sheet back to its plain form.
   function clear() {
     session++;
+    $('doctor-intake').removeAttribute('data-name-on-paper');
     loading(false);
     for (const { holder, mark } of moved) mark.replaceWith(holder);
     moved = [];
@@ -50,6 +51,7 @@
       if (window.EyeNovaPaper.BLOCKS.includes(key)) continue;
       if (DETAILS.includes(key)) {
         const box = newSpot(spot);
+        box.dataset.detail = key;
         box.textContent = window.EyeNovaPaper.detail(key, patient, positions);
         form.append(box);
       } else if (form.elements[key]) {
@@ -66,6 +68,11 @@
     form.toggleAttribute('data-paper', true);
     form.style.backgroundImage = `url("${image}")`;
     window.EyeNovaPaper.heading($('sheet-head'), paper);
+    // The bar above the sheet does not repeat the name the paper already shows.
+    $('doctor-intake').toggleAttribute(
+      'data-name-on-paper',
+      Boolean(form.querySelector('[data-detail="name"]')),
+    );
   }
 
   // Hides the sheet until the paper is in place, so that the plain form never flashes up.

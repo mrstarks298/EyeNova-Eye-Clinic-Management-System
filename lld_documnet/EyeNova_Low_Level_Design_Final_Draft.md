@@ -1,16 +1,16 @@
 # EyeNova — Low Level Design Document
 
-Version 1.6 · 31 December 2026
+Version 1.7 · 2 January 2027
 
 ## 1. Introduction
 
-This Low Level Design documents the current EyeNova multi-tenant clinic SaaS: clinic/doctor registration, shared authentication, doctor-managed staff accounts, clinic logos, staff patient registration/search/correction, visit creation and daily queue management. It provides use cases, screens and controls, validations, four-layer mappings, API contracts, database structures, E2E/error flows, deployment prerequisites and verification evidence. Planned clinical catalogue, prescription, stock, dispensing and billing designs are explicitly labelled as unimplemented.
+This Low Level Design documents the current EyeNova multi-tenant clinic SaaS: clinic/doctor registration, shared authentication, doctor-managed staff accounts, clinic logos, staff patient registration/search/correction, visit creation and daily queue management. It provides use cases, screens and controls, validations, four-layer mappings, API contracts, database structures, E2E/error flows, deployment prerequisites and verification evidence. Designs that are not built are marked as planned.
 
-Document status: Version 1.6. Updated: 31 December 2026. Document author: Saurabh Agrahari. History is on the last page.
+Document status: Version 1.7. Updated: 2 January 2027. Document author: Saurabh Agrahari. History is on the last page.
 
 ### 1.1 Current system and deployment status
 
-Doctor registration creates a clinic and its doctor account. Each clinic uses its own logo and details (section 5.4); the login pages show the logo remembered on that computer (section 5.4). Database scripts 001–006 support the built modules.
+Doctor registration creates a clinic and its doctor account. Each clinic uses its own logo and details (section 5.4); the login pages show the logo remembered on that computer (section 5.4). Database scripts 000–029 build the whole database and are applied in number order.
 
 ### 1.2 Multi-clinic (SaaS) rule
 
@@ -36,24 +36,24 @@ One account -> one clinic. Many accounts/facilities -> the same clinic.
 
 | Module | Built | Planned |
 | --- | --- | --- |
-| Shared doctor/staff authentication | Doctor and staff login and own account. | Password change, email OTP recovery. |
-| Doctor team access | Staff creation/listing implemented; active staff account shown by user. | Password change/reset, staff disable policy and audit design. |
-| Staff login and dashboard | Login page, then Today's queue as the home, with counts, register and find a patient. Sidebar: Today's queue, Register patient, Search patients, My account. | Dispensing, billing and reports remain. |
+| Shared doctor/staff authentication | Doctor and staff login, own account, change password, recovery code for the doctor. | Email OTP recovery. |
+| Doctor team access | Create, list, disable, enable and reset the password of staff. | Audit screen. |
+| Staff login and dashboard | Today's queue, register, search, dispense, bill, daily report, My account. | Phone layout. |
 | Clinic logo | Implemented bounded Base64 storage/upload;  | Reuse in future clinic profile/prescription/report screens. |
 | Doctor signup and clinic onboarding | Doctor registration creates the clinic. | Doctor qualification, registration number and email. |
-| Clinical, dispensing and billing modules | Patient intake, diagnosis suggestions, diagnosis and Rx files, prescription paper and print are built (SQL 010 to 018). | Phrase lists, patient history, dispensing, billing and reports remain. |
-| Password change/reset and staff disable | - | Section 5.17. |
-| Prescription application features | Designed, not built; sections 5.18–5.19. | Patient fields confirmed; build in the order in section 10. |
+| Clinical, dispensing and billing modules | Patient intake, diagnosis, files, paper and print, second page, fonts, dose bar, editable phrases, dispensing, billing with corrections, patient history, end of day, backup. | Optical shop, eye photos, remote doctor. |
+| Password change/reset and staff disable | Built; section 5.17. | Email OTP; section 5.17.1. |
+| Prescription application features | Built except handwriting on the sheet, name suggestions at registration and phone layout. | Sections 5.22 and 5.23. |
 
 ### 2.2 Explicit scope boundaries
 
 - Current frontend uses plain HTML/CSS with JavaScript for API requests, returned data and essential session/form interactions. Forms are not generated from database metadata.
 
-- Current clinical APIs cover staff patient search/registration/correction, visit creation and today’s queue. Facility selection, doctor intake/prescriptions, inventory, dispensing and billing remain future increments.
+- Current clinical APIs cover staff patient search/registration/correction, visit creation and today’s queue. Facility selection and medicine stock remain future increments.
 
 - Medicines are recorded as text, typed by the doctor or uploaded from Excel or CSV. No medicine stock is kept.
 
-- Bills currently plan full cash/UPI payment only; split/partial payment and a separate payments table remain deferred. Previous-document/OCR intake also remains deferred.
+- Bills record full payment only; split/partial payment and a separate payments table remain deferred. Previous-document/OCR intake also remains deferred.
 
 - Symptom/disease/medicine catalogues are associations for doctor-maintained options. They are not an implemented exact-disease predictor or calibrated probability model.
 
@@ -120,7 +120,11 @@ Feature code lives in its own folder. Shared verification/configuration lives in
 | Read clinic logo | Own clinic | Own clinic |
 | Upload/replace clinic logo | Own clinic only | No |
 | Choose clinic in request | No | No |
-| Search/register patients; create visits; read/update today’s queue | No in this increment | Own active clinic; user-token RLS |
+| Dispense medicine; make, correct or delete a bill; daily report | No | Own clinic |
+| Remove a waiting patient from today's queue | No | Own clinic |
+| Patient history, end of day, backup, edit phrases | Own clinic | No |
+| Reset a staff password; disable or enable staff | Own clinic | No |
+| Search/register patients; create visits; read today’s queue | Finds patients for history only | Own active clinic; user-token RLS |
 
 Role and tenant checks run on the backend. UI visibility is presentation only. Account status, exactly one membership (including inactive rows when counting), membership activity and clinic activity are checked before protected operations. Application records with zero or multiple memberships are rejected.
 
@@ -134,17 +138,17 @@ Role and tenant checks run on the backend. UI visibility is presentation only. A
 
 - Backend configuration stays in backend/login/.env and is excluded from Git. Publishable/secret clients are separate; privileged SDK operations require explicit server authorization.
 
-- Staff Auth identities use a non-deliverable internal email alias. Ordinary email recovery is unavailable for these aliases; doctor-mediated reset is still to be implemented.
+- Staff Auth identities use a non-deliverable internal email alias. Ordinary email recovery is unavailable for these aliases; the doctor resets a staff password, and uses a recovery code for their own (section 5.17).
 
-### 3.1.2 Planned Additions to the Folder Structure
+### 3.1.2 Feature Folders Added Later
 
 ```text
 backend/
-  rules/           diagnosis and Rx files, phrases, suggestions  (new)
-  dispensing/      medicines given                               (new)
-  billing/         bills and receipts                            (new)
-  reports/         daily report, history, export                 (new)
-  telemedicine/    remote doctor                                 (later)
+  billing/         bills and receipts
+  dispensing/      medicines given
+  reports/         daily report, history, end of day, backup
+  accounts/        passwords and recovery code
+  phrases/         the clinic's phrase buttons
 ```
 
 ### 3.1.3 Data Flow
@@ -162,8 +166,8 @@ Built:
   doctor    -> today's OPD list -> Patient Intake -> clinic_consultations
   Rx paper  -> private file storage + clinic_paper_formats
 
-Planned:
-  consultation -> print -> dispensing -> bill -> reports and patient history
+  desk      -> dispensing -> bill -> daily report
+  doctor    -> print -> patient history -> end of day
 ```
 
 ### 3.5 Coding Standards
@@ -180,7 +184,7 @@ Planned:
 
 ## 4. Screen and Control Register
 
-**Design (31 December 2026):** signed-in screens use the source file's colours, with a fixed top bar and a left sidebar that can be folded; the account and Log out are at the bottom of the sidebar. A confirmation such as Saved is a pop-up for 3 seconds; errors stay on screen. Login and dashboard are separate pages (sections 5.3, 5.8 and 5.16).
+**Design:** signed-in screens use the source file's colours, with a fixed top bar and a left sidebar that can be folded; the account and Log out are at the bottom of the sidebar. A confirmation such as Saved is a pop-up for 3 seconds; errors stay on screen. Login and dashboard are separate pages (sections 5.3, 5.8 and 5.16).
 
 | Screen | Route / area | Status |
 | --- | --- | --- |
@@ -194,13 +198,13 @@ Planned:
 | scr_clinic_patients_list | Staff / Patients: search/results view | Implemented; migration 004 required |
 | scr_clinic_patients_create | Staff / Register patient; opens directly without search | Implemented; base migration 004 and upgraded duplicate-check migration 005 required |
 | scr_clinic_patients_edit | Staff / Patients: view/edit form; search hidden | Implemented; migration 004 required |
-| Password change, staff password reset and disable | Doctor and staff account areas | Planned; section 5.17 |
-| scr_clinic_consultations_edit | Doctor / Patient Intake | Planned; section 5.13 |
-| scr_clinic_rules_upload | Doctor / Diagnosis file, Rx file, Phrase lists | Planned; section 5.5 |
-| scr_clinic_paper_formats_upload | Doctor / Prescription paper | Planned; section 5.15 |
-| scr_clinic_dispensings_create | Staff / Dispense medicine | Planned; section 5.19 |
-| scr_clinic_bills_create | Staff / Bill patient | Planned; section 5.20 |
-| scr_clinic_reports_list | Staff daily report; doctor patient history | Planned; section 5.21 |
+| password-form, staff-reset, forgot-form | My account (doctor and staff); Clinic staff; doctor login | Implemented; SQL 028 for the recovery code |
+| scr_clinic_consultations_edit | Doctor / Patient Intake | Implemented; SQL 012 required |
+| scr_clinic_rules_upload | Doctor / Diagnosis file, Rx file; Edit phrases on Patient Intake | Implemented; SQL 018 and 029 required |
+| scr_clinic_paper_formats_upload | Doctor / Prescription paper | Implemented; SQL 010 to 016 required |
+| scr_clinic_dispensings_create | Staff / Dispense medicine | Implemented; SQL 022 required |
+| scr_clinic_bills_create | Staff / Bill patient | Implemented; SQL 024 and 025 required |
+| scr_clinic_reports_list | Staff daily report; doctor patient history and end of day | Implemented; SQL 027 required |
 | scr_clinic_telemedicine_cases | Remote doctor and main doctor queues | Planned; section 5.22 |
 | staff-account-panel | Staff / My account; own identity, clinic and Refresh account | Implemented |
 | scr_clinic_visits_create | Staff / selected patient / Create visit | Implemented; SQL 006 required |
@@ -393,13 +397,13 @@ Maximum stored text is 349,551 ASCII bytes including the data URL prefix (roughl
 
 ![Figure 4: Clinic logo saved](screenshots/clinic_logo.png)
 
-### 5.5 Diagnosis File, Rx File and Quick Phrases (files built; phrase lists planned)
+### 5.5 Diagnosis File, Rx File and Quick Phrases (Built)
 
 The doctor manages two Excel files in Clinic settings. Until a clinic uploads its own, the built-in starter files of the source design are used. An upload adds only the rows that are not yet in the clinic's file (names compared ignoring capital letters) and reports the skipped ones; an existing row is changed with Add or change one entry. Each change is a new version; earlier versions can be downloaded or used again.
 
 | Use case | Value |
 | --- | --- |
-| ID | UC-RULE-001 upload or change a rule file; UC-RULE-002 maintain phrase list (planned) |
+| ID | UC-RULE-001 upload or change a rule file; UC-RULE-002 maintain phrase list (section 5.23.9) |
 | Actor | Doctor |
 | Preconditions | Active doctor. |
 | Postconditions | A checked new version is in use; earlier versions are kept. |
@@ -475,7 +479,7 @@ Error / alternate paths:
 | btn_create_staff | Doctor only; server derives clinic and fixes staff role; reject extra JSON fields. | POST /api/staff -> 201 {user,tenant_id,role}. | auth.users, public.auth_users and public.auth_memberships; UUID links. |
 | btn_refresh_staff | Require active clinic doctor; list only own staff; no tenant query parameter. | GET /api/staff -> {staff:[id,login_id,full_name,is_active,created_at]}. | Read auth_memberships filtered by derived tenant_id and role=staff, joined to auth_users. |
 
-Cross-screen/FK links: auth_users.id = auth.users.id; auth_memberships.user_id -> auth_users.id; auth_memberships.tenant_id -> saas_tenants.id. Initial password is shared privately outside the response/document. Password-reset/disable screens are not yet implemented.
+Cross-screen/FK links: auth_users.id = auth.users.id; auth_memberships.user_id -> auth_users.id; auth_memberships.tenant_id -> saas_tenants.id. Initial password is shared privately outside the response/document. Reset and disable are described in section 5.17.
 
 ![Figure 6: Doctor: clinic staff list (test account)](screenshots/staff_list.png)
 
@@ -591,7 +595,9 @@ Frontend modules: staff_dashboard.html contains static forms/panels. frontend/st
 
 A date box above the list (staff and doctor) shows the patients and counts of any earlier day; Today returns. Earlier days are view only for the doctor (SQL 023).
 
-![Figure 9: Staff: Today's queue with filters and counts (test data)](screenshots/staff_queue.png)
+**Remove from today's queue (SQL 026).** For a patient added by mistake: Remove on a waiting row, then confirm. The database refuses it when the workup is saved, medicine is dispensed, or a bill was made since the patient was added, and when the doctor has already called the patient. Nothing is erased: the visit and queue entry are marked cancelled with who did it. The registration stays. API: POST /api/visits/queue/{queue_id}/remove {expected_version}.
+
+![Figure 9: Staff: Today's queue with Remove, Dispense and Bill (test data)](screenshots/staff_queue.png)
 
 ### 5.10 Staff Patient Search, Registration and Correction
 
@@ -602,7 +608,7 @@ A date box above the list (staff and doctor) shows the patients and counts of an
 | Preconditions | Login and /me verified; migrations 001–005 applied; patient RLS/functions installed. |
 | Postconditions | Matching clinic records shown, or one permanent patient created/updated; no visit, queue entry, prescription or bill is created. |
 
-Search happy path: sign in as staff -> Patients opens by default -> select name/phone/patient number -> enter >=2 characters -> search -> view up to 25 matching own-clinic rows -> use View / edit or register a new person after checking the results. Previous/More buttons reuse the last search. No empty full-clinic listing is offered.
+Search happy path: sign in as staff -> Search patients -> type in the one box (name, village, mobile number or Patient ID; 4 digits also match Aadhaar) -> results appear while typing -> View / edit, Add to queue, Dispense or Bill. For words, every word must be in the name, village or Patient ID. Previous/More buttons reuse the last search. No empty full-clinic listing is offered.
 
 Registration happy path: select Register patient directly (no prior search required) -> enter name and exact DOB/approximate age, optional phone/address -> advisory matches appear after a typing pause -> choose an existing record, or confirm a different person when matches are shown -> Save -> backend derives clinic from verified staff -> RPC checks access/retry and duplicate candidates under transaction locks -> return the saved patient number/row. Identity/clinic/audit fields remain server controlled.
 
@@ -651,7 +657,7 @@ Cross-screen flow: staff membership -> saas_tenants.id -> clinic_patients.tenant
 
 ![Figure 10: Staff: register a patient](screenshots/patient_register.png)
 
-![Figure 11: Staff: search patients](screenshots/patient_search.png)
+![Figure 11: Staff: one search box (test data)](screenshots/patient_search.png)
 
 ![Figure 12: Staff: correct a saved patient (test data)](screenshots/patient_edit.png)
 
@@ -674,7 +680,7 @@ Register patient opens directly from the dashboard or the sidebar. Matching whil
 
 Happy path: search or register patient -> choose Create visit -> GET authorized context -> show identity, server date and last prior completed visit -> default New consultation -> staff confirms a type -> submit stable UUID -> RPC atomically creates visit and token -> display Today’s queue and the assigned number. Saving patient details alone does not create attendance.
 
-![Figure 14: Staff: Add to queue on a search result (test data)](screenshots/add_to_queue.png)
+![Figure 14: Staff: Add to queue, after choosing a patient from search (test data)](screenshots/add_to_queue.png)
 
 ![Figure 15: Staff: the same patient twice in one day (test data)](screenshots/queue_second_visit.png)
 
@@ -700,9 +706,9 @@ Exact create request: {"patient_id":"<patient UUID>","visit_type":"new","creatio
 Retry/existing: same shape; created:false; actual persisted type/status/version returned.
 ```
 
-### 5.13 Doctor Consultation and Prescription (Part 1 Built)
+### 5.13 Doctor Consultation and Prescription (Built)
 
-Built: the sheet, phrase buttons and Save (section 5.13.1, SQL 012). Planned: diagnosis suggestions, printing and editable phrases. The description below is the full target.
+Built: the sheet, phrase buttons and Save (section 5.13.1, SQL 012), diagnosis suggestions, printing and editable phrases.
 
 | Use case | Value |
 | --- | --- |
@@ -726,16 +732,14 @@ Rules and error paths: nothing to save unless chief complaints, impressions or R
 | btn_select_patient | Own clinic patient only | Opens search or today's queue | Read clinic_patients, clinic_visits |
 | Complaint and history text areas | Free text; quick phrases append to the field | Typing or phrase click | clinic_consultations |
 | OD and OS examination fields | Separate value for each eye; acuity chosen from a list | Change stores form state | clinic_consultations |
-| ctrl_impressions, ctrl_rx, ctrl_advice | Rx is one medicine per line | Typing or suggestion | clinic_prescriptions, clinic_prescription_items |
-| btn_save_record | Doctor only; one record per visit version | PUT consultation | Both tables in one transaction |
+| ctrl_impressions, ctrl_rx, ctrl_advice | Rx is one medicine per line | Typing or suggestion | clinic_consultations |
+| btn_save_record | Doctor only; one record per visit version | PUT consultation | clinic_consultations |
 
-Planned API: GET and PUT /api/consultations/{visit_id}; POST /api/consultations/{visit_id}/finalize.
-
-Data: clinic_consultations (section 7.3) and the planned prescription tables. Pen drawing, eraser and a blank back page are a later option.
+Data: clinic_consultations (section 7.1.3). Not built: a finalize step, and handwriting on the sheet.
 
 ### 5.13.1 Patient Intake, Part 1 (Built)
 
-The doctor clicks a patient in today's list. The screen follows the source file: phrase buttons on both sides and the sheet in the middle. Fields: referred by, chief complaints, systemic illness and ocular surgical history, vision (PVA, BCVA, PR), acceptance (sphere, cylinder, axis, add), anterior segment and fundus per eye, impressions, Rx and advice. Save to patient record stores them for that visit; opening the patient again shows them. A save based on old notes is refused. API: GET and PUT /api/doctor/visits/{visit_id}/consultation. Table clinic_consultations (SQL 012), reached only through functions that allow an active doctor of the clinic. Diagnosis button: the panel lists up to ten possible diagnoses from the chief complaints and history, using the starter list and ranking rules of the source design (diagnosis_rules.json, diagnosis_rank.js); the doctor ticks and adds them to Impressions. Final diagnosis adds the ticked diagnoses to Impressions and shows their Rx and Advice lines as buttons at the sides; a click writes one line. Not yet built: uploading the clinic's own files, editable phrase lists.
+The doctor clicks a patient in today's list. The screen follows the source file: phrase buttons on both sides and the sheet in the middle. Fields: referred by, chief complaints, systemic illness and ocular surgical history, vision (PVA, BCVA, PR), acceptance (sphere, cylinder, axis, add), anterior segment and fundus per eye, impressions, Rx and advice. Save to patient record stores them for that visit; opening the patient again shows them. A save based on old notes is refused. API: GET and PUT /api/doctor/visits/{visit_id}/consultation. Table clinic_consultations (SQL 012), reached only through functions that allow an active doctor of the clinic. Diagnosis button: the panel lists up to ten possible diagnoses from the chief complaints and history, using the starter list and ranking rules of the source design (diagnosis_rules.json, diagnosis_rank.js); the doctor ticks and adds them to Impressions. Final diagnosis adds the ticked diagnoses to Impressions and shows their Rx and Advice lines as buttons at the sides; a click writes one line. The clinic can upload its own files (section 5.5) and edit the phrases (section 5.23.9).
 
 Saving: notes are saved by themselves two seconds after typing stops, when the tab is left, and before another patient is opened or the doctor logs out; Save does it at once. They can be left unsaved only when saving fails. Print saves first.
 
@@ -780,7 +784,7 @@ Rules and error paths: the list only suggests; nothing is written to Rx without 
 | btn_add_impressions | Adds each name once | Click | Saved with the consultation |
 | btn_final_diagnosis | Shows Rx and Advice lines per diagnosis | Click | Saved with the consultation |
 
-Data: the starter list and ranking rules are those of the source design (diagnosis_rank.js). Planned: the clinic's own diagnosis and Rx files (module 5.5).
+Data: the starter list and ranking rules are those of the source design (diagnosis_rank.js). A clinic can replace them with its own files (section 5.5).
 
 ![Figure 18: Possible diagnosis panel](screenshots/diagnosis.png)
 
@@ -810,7 +814,7 @@ Print: notes are saved first -> each item printed at its place
 | Saved versions | Earlier versions can be used again | PUT /api/clinic/paper-formats/current | One current version per clinic |
 | ctrl_print_paper | Also prints the paper design, for plain paper | Click Print / Save PDF | None |
 
-Data: positions are percentages of the page, so they are the same on every screen and on A4. Planned: a second page.
+Data: positions are percentages of the page, so they are the same on every screen and on A4. A long Rx or Advice continues on a second page (section 5.23.4).
 
 ![Figure 20: Paper setup: templates and movable items](screenshots/paper_setup.png)
 
@@ -820,23 +824,30 @@ Data: positions are percentages of the page, so they are the same on every scree
 
 Login pages (/login, /staff/login) and dashboard pages (/doctor, /staff) are separate. After login the token and its end time are kept in the browser's session storage for that tab only, so a refresh stays signed in on the same screen. Closing the tab, signing out or the token ending removes it. The password is never stored. Every data request is still checked by the server.
 
-### 5.17 Password Change, Password Reset and Staff Disable (Planned)
+### 5.17 Password Change, Password Reset and Staff Disable (Built)
 
-Not built yet.
-
-| Use case | Actor | Planned behavior |
+| Use case | Actor | Behaviour |
 | --- | --- | --- |
-| UC-AUTH-004 Change own password | Doctor or staff | Enter current password, new password and confirmation. The current password is verified before the change. |
-| UC-STAFF-002 Reset staff password | Doctor | Set a new initial password for a staff account in the doctor's own clinic. The old password is never shown. |
-| UC-STAFF-003 Disable or enable staff | Doctor | Set the staff account inactive or active. A disabled account is refused at login and at every protected request. Records it created are kept. |
+| UC-AUTH-004 Change own password | Doctor or staff | Current password, new password and confirmation on My account. The current password is checked first. |
+| UC-AUTH-005 Forgot password | Doctor | User ID, recovery code and new password on the login page. The code works once and a new one is shown. |
+| UC-STAFF-002 Reset staff password | Doctor | Clinic staff -> Reset password. Only staff of the doctor's own clinic. |
+| UC-STAFF-003 Disable or enable staff | Doctor | A disabled account is refused at login and at every protected request. Records it created are kept. |
 
-| Planned endpoint | Request | Permission |
+| Endpoint | Request | Permission |
 | --- | --- | --- |
-| POST /api/auth/password | {current_password,new_password} | Signed-in doctor or staff, own account |
+| POST /api/account/password | {current_password,new_password} | Signed-in doctor or staff, own account |
+| POST /api/account/recovery-code | {current_password} | Doctor, own account |
+| POST /api/auth/forgot | {login_id,recovery_code,new_password} | No login; one answer for every failure |
 | PUT /api/staff/{user_id}/password | {new_password} | Doctor; staff member of own clinic |
-| PATCH /api/staff/{user_id}/status | {is_active} | Doctor; staff member of own clinic |
+| PUT /api/staff/{user_id}/active | {is_active} | Doctor; staff member of own clinic |
 
-Rules: new passwords follow the current rule (8–128 characters with a letter and a number). Passwords stay in Supabase Auth and are never returned or logged. A staff account of another clinic returns 404. The existing public.auth_users.is_active column supports disabling, so no new column is needed for it. A forgotten password is handled by section 5.17.1.
+Rules: new passwords have 8–128 characters with a letter and a number. Passwords stay in Supabase Auth and are never returned or logged. The recovery code has 16 random characters; only its hash is stored (SQL 028). A staff account of another clinic returns 404. A staff member who forgot the password asks the doctor.
+
+![Figure 22: Doctor: reset or disable a staff login (test data)](screenshots/staff_accounts.png)
+
+![Figure 23: My account: change password and make a recovery code (test data)](screenshots/my_password.png)
+
+![Figure 24: Doctor login: forgot password with the recovery code](screenshots/forgot_password.png)
 
 ### 5.17.1 Forgot Password by Email OTP (Future)
 
@@ -872,7 +883,7 @@ These changes are needed in the built screens and APIs. CH-01 to CH-07, CH-14 an
 | CH-06 Search | Name, phone or patient number | Also search by surname; village is shown in results but not searched | staff_dashboard.html, patient_search.js / patient_form.js | patients/routes.py |
 | CH-07 Queue after registration | Separate Create visit step | New patient is added to today's queue on registration | patient_search.js / patient_form.js, visits.js | Single transaction for patient, visit and queue |
 | CH-08 Doctor access to patients and queue | Staff only | Doctor reads patients, visits and queue of own clinic for consultation | Doctor workspace in doctor_dashboard.html | patients and visits routes; row level security policies |
-| CH-09 Clinic and doctor details on print | Doctor name, clinic name, address, phone and logo stored; prescription screen not built | Print every header and receipt from the signed-in clinic and doctor; no fixed text | doctor_register.html, prescription screen | Add qualification, speciality and registration number to the doctor profile |
+| CH-09 Clinic and doctor details on print | Doctor name, clinic name, address, phone and logo stored; header and receipt use the signed-in clinic | Print every header and receipt from the signed-in clinic and doctor; no fixed text | doctor_register.html, prescription screen | Add qualification, speciality and registration number to the doctor profile |
 | CH-10 Remote doctor role (deferred) | Roles are doctor and staff | Add remote doctor role when telemedicine is taken up | Login routing | core/dependencies.py, staff creation, role constraint in the database |
 | CH-11 Email for recovery | Not collected | Verified email at doctor signup, optional for staff | doctor_register.html, register.js | registration routes; profile column; Supabase Auth settings |
 | CH-12 Prescription paper | Doctor uploads a clinic logo | Doctor also uploads the clinic's own Rx paper, used when printing. The logo stays: it is asked at registration and shown on the login pages and dashboards | prescription paper screen, login and registration pages | clinic_paper_formats table (built) |
@@ -901,7 +912,7 @@ Rules: each line of the Rx box is one medicine, with the dosage after a dash; bu
 
 API: GET /api/dispensing/patients/{patient_id}; POST /api/dispensing {visit_id, items: [{medicine, dose, quantity}]}.
 
-![Figure 22: Staff: Dispense medicine (test data)](screenshots/dispense.png)
+![Figure 25: Staff: Dispense medicine (test data)](screenshots/dispense.png)
 
 ### 5.20 Billing and Receipt (Built)
 
@@ -909,7 +920,7 @@ API: GET /api/dispensing/patients/{patient_id}; POST /api/dispensing {visit_id, 
 | --- | --- |
 | ID | UC-BILL-001 |
 | Actor | Staff |
-| Preconditions | Registered patient; SQL 024 applied. |
+| Preconditions | Registered patient; SQL 024 and 025 applied. |
 | Postconditions | A numbered bill is saved and its receipt can be printed. |
 
 ```text
@@ -917,36 +928,36 @@ Bill (search result or completed queue row) -> enter consulting, procedure, medi
   -> total shown -> Generate Bill -> receipt -> Print receipt -> listed under Earlier bills
 ```
 
-Rules: amounts in rupees with at most two decimals, none negative, total above zero. Bill number BILL-yyyymmdd-0001, counted for each clinic and day. The same request sent twice makes one bill. Bills cannot be changed or deleted. The receipt shows the clinic's name, address and phone from registration.
+Rules: amounts in rupees with at most two decimals, none negative, total above zero. Bill number BILL-yyyymmdd-0001, counted for each clinic and day. The same request sent twice makes one bill. A wrong bill can be corrected or deleted by staff (SQL 025). A correction keeps the amounts before it, with who and when; a deleted bill stays listed, struck through, and is left out of all totals. Nothing is erased. The receipt shows the clinic's name, address and phone from registration.
 
-API: GET /api/billing/patients/{patient_id}; POST /api/billing {patient_id, request_id, consultation, procedure, medicine}.
+API: GET /api/billing/patients/{patient_id}; POST /api/billing {patient_id, request_id, consultation, procedure, medicine}; PUT /api/billing/{bill_number} {version, three charges}; POST /api/billing/{bill_number}/delete {version}. A stale version returns 409.
 
-![Figure 23: Staff: bill and receipt (test data)](screenshots/bill.png)
+![Figure 26: Staff: earlier bills, one corrected and one deleted (test data)](screenshots/bill.png)
 
-### 5.21 Daily Report, Patient History and Export (Planned)
+### 5.21 Daily Report, Patient History, End of Day and Backup (Built)
 
 | Use case | Value |
 | --- | --- |
-| ID | UC-REP-001 daily report; UC-REP-002 patient history |
-| Actor | Staff for daily report; doctor for history and full export |
-| Preconditions | Records exist. |
-| Postconditions | Totals or history shown and downloadable as Excel. |
+| ID | UC-REP-001 daily report; UC-REP-002 patient history; UC-REP-003 end of day and backup |
+| Actor | Staff for the daily report; doctor for history, end of day and backup |
+| Preconditions | SQL 027 applied. |
+| Postconditions | Totals or history shown and downloadable. |
 
 ```text
-Daily report: choose date -> medicines given, or bills with section totals -> Excel
-Patient history: choose patient -> visits, notes, Rx, advice, dispensing, bills -> Excel
+Daily report (staff): choose date -> medicines dispensed and bills with totals -> Excel
+Patient history (doctor): find patient -> every visit with notes, medicines and bills -> Excel
+End of day (doctor): day counts, visits without a workup, changed bills -> Excel or backup
 ```
 
-Rules and error paths: dates use Asia/Kolkata; an empty day says so; only own clinic rows; exports contain patient data, so they are permission checked and logged.
+Rules: dates use Asia/Kolkata; only own clinic rows. Staff never receive the doctor's notes. Deleted bills are listed and not counted. Text typed by people is written to Excel as text, never as a formula. The backup is one file with patients, visits, notes, medicines and bills; it is a copy to keep and cannot be loaded back.
 
-| Layer 1: UI | Layer 2: business rule | Layer 3: trigger / action | Layer 4: persistence |
-| --- | --- | --- | --- |
-| ctrl_report_date | Not in the future | Change reloads report | Read clinic_dispensings, clinic_bills |
-| btn_history_excel, btn_all_patients_excel | Doctor only | Click | Read own clinic records |
+API: GET /api/reports/day, /api/reports/day/excel (staff); GET /api/records/patients, /api/records/patients/{patient_id} and its /excel, /api/records/day, /api/records/excel, /api/records/backup (doctor).
 
-Planned API: GET /api/reports/daily?date=...; GET /api/patients/{patient_id}/history; GET /api/exports/patients.
+![Figure 27: Staff: daily report (test data)](screenshots/daily_report.png)
 
-Data: No new table. A full backup is handled by database backups rather than a browser download.
+![Figure 28: Doctor: patient history (test data)](screenshots/patient_history.png)
+
+![Figure 29: Doctor: end of day (test data)](screenshots/end_of_day.png)
 
 ### 5.22 Remote Ophthalmology (Deferred)
 
@@ -979,33 +990,41 @@ Planned API: POST and GET /api/telemedicine/cases; PATCH /api/telemedicine/cases
 
 Data: Photos are sensitive health data: private storage, short-lived access links, clinic isolation.
 
-### 5.23 Other Features from the Source File (Planned)
+### 5.23 Other Features from the Source File
 
-The source file is the single-page EyeNova application. These features are in it and are added to the plan. It keeps records in one browser; EyeNova keeps them per clinic in the database.
+The source file is the single-page EyeNova application. These features are in it; each heading says whether it is built. It keeps records in one browser; EyeNova keeps them per clinic in the database.
 
 #### 5.23.1 Speak (Built)
 
-On Patient Intake the doctor presses Speak, chooses a box (Chief complaints, Systemic illness, Ocular surgical history, Anterior segment, Rx or Advice) and speaks. Words the model does not have, including most medicine names, cannot be heard; the screen says how many phrases of the box that is. The Vosk library (Indian English small model, about 36 MB) runs inside the browser, so no sound leaves the computer. It listens only for a limited list: the phrase buttons, the symptoms of the diagnosis file and durations, or the advice lines of the Rx file. Matching phrases are offered and a tap writes one; nothing is written without a tap. A phrase said after no, not or without is not offered, and words the model scored low are marked check. In tests the word no was sometimes missed and wrong words got high scores, so writing without a tap is not done. When the right phrase was not offered the doctor chooses it from the list, and it is offered first the next time the same words are heard (kept in that browser, for each doctor). There is no separate voice training screen. The model is fetched once on the server with scripts/get_voice_model.py. Microphones work only on this computer or over https.
+On Patient Intake the doctor clicks a box on the paper (Chief complaints, Systemic illness, Ocular surgical history, Anterior segment, Rx or Advice), presses Speak and speaks. The matching phrases are written straight into that box; the patient bar says what was written and offers Undo. Clicking another box moves the listening there. A phrase said after no, not or without is not written; a phrase the model was unsure of is written and marked "Please check". The microphone can still miss "no", so the doctor reads the sheet before printing. Words the model does not have, including most medicine names, cannot be heard; the bar says how many phrases of the box that is. The Vosk library (Indian English small model, about 36 MB) runs inside the browser, so no sound leaves the computer. It listens only for a limited list: the phrase buttons, the symptoms of the diagnosis file and durations, or the advice lines of the Rx file.
 
-![Figure 24: Doctor: Speak suggestions (test speech)](screenshots/voice.png)
+![Figure 30: Doctor: Speak writes into the chosen box (test speech)](screenshots/voice.png)
 
-#### 5.23.2 Rx Dose Bar
+#### 5.23.2 Rx Dose Bar (Built)
 
-Beside a tablet, capsule, drop or ointment line in Rx: frequency (OD, BD, TDS, QID, 5X for tablets; 1 to 8 times a day for drops), number of days or months and, for tablets, after food, before food or empty stomach. The choice is written into that line. The doctor can still type freely.
+Under the Rx box, for the medicine line being written: how often (OD, BD, TDS, QID, 5X or STAT for tablets and syrups; 1 to 8 times a day for drops; OD or BD for injections), number of days, weeks or months, ml for syrups, route for injections and food timing for tablets and syrups. The choice is written into that line after a dash, so that Dispense shows the medicine and the dosage separately. The doctor can still type freely.
 
-#### 5.23.3 Suggestions While Typing
+![Figure 31: Dose bar under the Rx box (test data)](screenshots/dose_bar.png)
 
-In the prescription, matching entries from the clinic's phrase, diagnosis and advice lists are shown; Tab or click accepts and Esc closes. In patient registration and search, first names, surnames and villages or towns are suggested; any other value can still be typed. The village list belongs to the clinic's area.
+#### 5.23.3 Suggestions While Typing (Built in the prescription)
 
-#### 5.23.4 Writing and Page Settings
+While the doctor types in Chief complaints, Systemic illness, Ocular surgical history, Anterior segment, Rx or Advice, up to six matching phrases of that box appear under the line: those beginning with the typed letters first, then those with a word beginning with them. Tab or a click takes the marked one, the arrows choose (then Enter), Esc closes. The phrases are the same list Speak uses. Nothing opens when a phrase button or Speak writes. Not built: suggestions of names and villages in patient registration.
 
-Font and size can be chosen separately for headings and for the doctor's writing. Header and footer print only when ticked. Rx and Advice that do not fit on page 1 continue on page 2 automatically. The prescription can be saved as a PDF, and on a phone it can be shared.
+![Figure 32: Suggestions while typing (test data)](screenshots/typing.png)
+
+#### 5.23.4 Writing and Page Settings (Built)
+
+Aa Fonts sets one font and size for the printed headings and one for the doctor's writing; the choice is remembered on that computer. Rx and Advice that do not fit on page 1 continue on page 2 at print time. Page 2 is the same paper, with the same heading and patient details, and each text continues in its own column from where the notes begin. Any other box that is too small, or text too long for two pages, is refused before printing. Print / Save PDF uses the browser's print window.
+
+![Figure 33: Fonts for headings and writing (test data)](screenshots/fonts.png)
+
+![Figure 34: A long prescription printed on two pages (test data)](screenshots/second_page.png)
 
 #### 5.23.5 Prescription Paper Set-up
 
 Built; see section 5.15. Still planned from the source design: cutting the sheet out of a photo taken on a table.
 
-#### 5.23.6 Open a Saved Prescription
+#### 5.23.6 Open a Saved Prescription (Planned)
 
 Open patient brings back the last saved prescription as the doctor left it. On the same day it updates that visit; a prescription from an earlier day is only a starting point for a new visit.
 
@@ -1016,6 +1035,12 @@ Patient intake is usable on a phone as one column, with large controls.
 #### 5.23.8 Photo Capture and Photo Check (with remote ophthalmology, deferred)
 
 A guided camera takes the eye and anterior segment photos and improves sharpness without painting anything in. A photo check suggests possible findings such as cataract, pterygium or red eye. It is a suggestion only and not a diagnosis; the doctor decides. The original photo is always kept.
+
+#### 5.23.9 Edit Phrases (Built)
+
+Edit phrases on Patient Intake: a click removes a phrase, + Add adds one, Starter list puts the original phrases back. The list is saved for the clinic (SQL 029), so it is the same on every computer. Boxes that were not changed show the starter phrases. API: GET /api/doctor/phrases; PUT /api/doctor/phrases/{box} {items or null}.
+
+![Figure 35: Editing the phrase buttons (test data)](screenshots/edit_phrases.png)
 
 ## 6. REST API Contracts and Backend Responsibilities
 
@@ -1034,13 +1059,21 @@ A guided camera takes the eye and anterior segment photos and improves sharpness
 | GET, PUT /api/doctor/visits/{visit_id}/consultation | PUT {version,notes} | 200 notes / {version}; 409 if changed | Clinic doctor only |
 | GET, POST /api/clinic/paper-formats; PUT /current, /{id}; GET /{id}/image | POST {image_base64,file_name,area,positions} | 200/201 {paper} or list | Clinic doctor only |
 | GET, POST /api/doctor/rule-files; PUT /current; POST /rx-entry, /dx-entry; GET /{id}/file | POST {kind,file_name,file_base64} or one entry | 200/201; 422 lists the rows to correct | Clinic doctor only |
-| GET /api/patients | Bearer; q 2–100 chars, search_by name/phone/patient_number, page 0–400 | 200 {patients:[...],page,has_more}; 25 rows/page | Active staff in exactly one clinic; user-token RLS + explicit tenant filter |
+| GET /api/patients | Bearer; q 2–100 characters (name, village, mobile or Patient ID), page 0–400 | 200 {patients:[...],page,has_more}; 25 rows/page | Active staff in exactly one clinic; user-token RLS + explicit tenant filter |
 | POST /api/patients | Bearer; patient fields, registration_request_id UUID, allow_possible_duplicate false by default | 201 {patient}; replaying same key returns original row | Same-clinic staff; database RPC authorizes tenant and performs locked duplicate/retry checks |
 | GET /api/patients/{patient_id} | Bearer; UUID path | 200 {patient}; 404 if foreign/missing | Own-clinic staff only |
 | PUT /api/patients/{patient_id} | Full editable fields + expected_version positive integer | 200 {patient}; 409 if stale; 404 if foreign/missing | Own-clinic staff; identity/audit/request fields cannot be supplied |
 | GET /api/visits/patients/{patient_id}/context | Bearer; patient UUID; no tenant/body | 200 {patient,visit_date,has_previous_visits,last_completed_visit,default_visit_type:"follow_up",today_visit}; 404 foreign/missing | Active same-clinic staff |
 | POST /api/visits | {patient_id,visit_type:"new"/"follow_up",creation_request_id:UUID} | 201 {created:boolean,visit,queue_entry}; existing returns created:false | Active same-clinic staff; atomic authorized RPC |
 | GET /api/visits/queue | Bearer; status all/waiting/called/completed/cancelled, page 0–400 | 200 {queue:[{queue_entry,visit,patient}],queue_date,page,has_more}; 25 rows/page | Active same-clinic staff; explicit tenant/date + RLS |
+| POST /api/visits/queue/{queue_id}/remove | {expected_version} | 200 cancelled visit and queue entry; 409 with the reason | Active same-clinic staff |
+| GET, POST /api/dispensing | POST {visit_id,items} | 200/201 | Active same-clinic staff |
+| POST /api/billing; PUT /{bill_number}; POST /{bill_number}/delete | Charges; version | 201/200; 409 if changed | Active same-clinic staff |
+| GET /api/reports/day and /excel | day | 200 rows or {file_name,file_base64} | Active same-clinic staff |
+| GET /api/records/... (patients, day, excel, backup) | q, day, scope | 200 records or file | Clinic doctor only |
+| GET /api/doctor/phrases; PUT /{box} | {items} or {items:null} | 200 | Clinic doctor only |
+| POST /api/account/password, /recovery-code; POST /api/auth/forgot | Section 5.17 | 200; 422 if wrong | Own account; forgot needs no login |
+| PUT /api/staff/{user_id}/password, /active | Section 5.17 | 200; 404 if not own staff | Clinic doctor only |
 | PATCH /api/doctor/queue/{queue_id}/status | {status,expected_version:positive strict integer} | 200 {created:false,visit,queue_entry}; stale/historical 409 | Clinic doctor only (SQL 015); atomic |
 
 Database target: the configured Supabase project, public application schema plus managed auth schema. Physical database name and live clinical catalog have not been independently inspected. No API key or actual access token is reproduced here.
@@ -1058,13 +1091,13 @@ Database target: the configured Supabase project, public application schema plus
 | 422 | Input validation, ineligible follow-up or invalid queue status change; rejected input is stripped from error payloads so passwords/images are not echoed. |
 | 429 / 503 | Provider throttling or sanitized dependency/storage/configuration failure. |
 
-### 6.2 Common Rules for Planned APIs
+### 6.2 Common Rules for All APIs
 
-The planned endpoints named in sections 5.17 and 5.13 to 5.19 are planned. Each derives the clinic from the signed-in user, rejects tenant_id in the request, checks the role on the server and uses the error codes in section 6.1.
+Every endpoint, built or planned, derives the clinic from the signed-in user, rejects tenant_id in the request, checks the role on the server and uses the error codes in section 6.1.
 
 ## 7. Database Tables and Relationships
 
-The current implemented database design includes managed authentication, the public identity/clinic tables, clinic_patients, clinic_visits and clinic_queue_entries. This chapter provides their constraints and relationships. Additional clinical tables are listed separately as planned designs; they have no implemented application API.
+The current implemented database design includes managed authentication, the public identity/clinic tables, clinic_patients, clinic_visits and clinic_queue_entries. This chapter provides their constraints and relationships. Section 7.2 keeps earlier table designs that were not built.
 
 ### 7.1 Current identity and clinic schema
 
@@ -1076,7 +1109,7 @@ One clinic/customer; existing name/slug/status plus the bounded logo extension.
 | --- | --- | --- |
 | id | UUID | PK; generated clinic ID |
 | tenant_name | VARCHAR(150) | Required nonblank clinic name |
-| tenant_slug | VARCHAR(40) | Unique lowercase organization code; current 3–40 character rule |
+| tenant_slug | VARCHAR(50) | Unique organization code made by the server |
 | is_active | BOOLEAN | Default true; disabled clinic cannot use protected features |
 | created_at | TIMESTAMPTZ | Creation timestamp |
 | logo_base64 | TEXT NULL | Migration 002; normalized WebP data URL; max 349,551 encoded ASCII bytes and 262,144 decoded bytes |
@@ -1294,6 +1327,31 @@ Bills of a patient (SQL 024).
 | creation_request_id | UUID NOT NULL | Unique per clinic; a repeat makes no second bill |
 | billed_by_user_id | UUID NOT NULL | FK auth_users.id |
 | created_at | TIMESTAMPTZ | Time of the bill |
+| edits | JSONB NOT NULL | One entry for each correction: amounts before, who, when (SQL 025) |
+| deleted_at | TIMESTAMPTZ NULL | Set when the bill is deleted; the row stays |
+| deleted_by_user_id | UUID NULL | FK auth_users.id |
+
+#### clinic_recovery_codes
+
+The doctor's recovery code (SQL 028). Only the server reads it.
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| user_id | UUID | PK; FK auth_users.id |
+| code_hash | CHAR(64) NOT NULL | Hash of the code; the code itself is not stored |
+| created_at | TIMESTAMPTZ | Time the code was made |
+
+#### clinic_phrases
+
+The phrase buttons a clinic has changed (SQL 029).
+
+| Column | Data type | Purpose / constraint |
+| --- | --- | --- |
+| tenant_id | UUID | PK with field; FK saas_tenants.id |
+| field | VARCHAR(30) | The box on the sheet |
+| items | JSONB NOT NULL | The phrases in order |
+| updated_by_user_id | UUID NOT NULL | FK auth_users.id |
+| updated_at | TIMESTAMPTZ | Time of the last change |
 
 #### Database functions
 
@@ -1309,10 +1367,15 @@ Bills of a patient (SQL 024).
 | clinic_dispensing_record, clinic_dispense | Prescriptions to dispense; record what was given (SQL 022) | Staff |
 | clinic_patient_bills, clinic_create_bill | Earlier bills; make a bill (SQL 024) | Staff |
 | clinic_add_rule_file, clinic_use_rule_file | Diagnosis and Rx file versions | Backend only |
+| clinic_remove_from_queue | Take a waiting patient out of today's queue (SQL 026) | Staff |
+| clinic_correct_bill, clinic_delete_bill | Correct or delete a bill (SQL 025) | Staff |
+| clinic_daily_report | Dispensed medicines and bills of a day (SQL 027) | Staff |
+| clinic_records, clinic_doctor_find_patients | History, end of day, backup (SQL 027) | Doctor |
+| clinic_get_phrases, clinic_save_phrases | The clinic's phrase buttons (SQL 029) | Doctor |
 
-### 7.2 Planned Clinical Catalogue, Prescription, Dispensing and Billing Tables
+### 7.2 Earlier Table Designs, Not Built
 
-These are documented future designs, not implemented APIs or confirmed deployed tables. All clinic-owned tables require tenant_id ownership and same-clinic relationships before implementation. The permanent patient, visit and queue schemas are defined in sections 7.1.1 and 7.1.2. IDs such as M001 are explanatory labels, not UUID values.
+These designs were not built. Prescriptions, dispensing and bills use the tables in section 7.1.3 instead; no medicine or disease catalogue tables exist. All clinic-owned tables require tenant_id ownership and same-clinic relationships before implementation. The permanent patient, visit and queue schemas are defined in sections 7.1.1 and 7.1.2. IDs such as M001 are explanatory labels, not UUID values.
 
 #### clinic_medicines
 
@@ -1461,19 +1524,6 @@ Connection: prescription_id -> clinic_prescriptions.id; medicine_id -> clinic_me
 
 These tables are planned and use row level security by clinic.
 
-#### clinic_phrases
-
-Quick phrases.
-
-| Column | Data type | Purpose / constraint |
-| --- | --- | --- |
-| id | UUID | PK |
-| tenant_id | UUID NOT NULL | FK saas_tenants.id; owning clinic |
-| field | VARCHAR(20) NOT NULL | chief, systemic, ocular or anterior segment |
-| phrase | VARCHAR(120) NOT NULL | Unique per clinic and field |
-| display_order | INTEGER NOT NULL | Positive order |
-| created_at | TIMESTAMPTZ | Automatic |
-
 #### auth_password_codes
 
 One-time email codes for password reset.
@@ -1520,7 +1570,7 @@ Remote ophthalmology, not in the first release.
 | decided_at | TIMESTAMPTZ NULL | Decision time |
 | created_at | TIMESTAMPTZ | Automatic |
 
-Medicines are recorded as text. In the planned prescription and dispensing tables in section 7.2, medicine_name is stored on each line and medicine_id is optional.
+Medicines are recorded as text. In the earlier table designs of section 7.2, medicine_name is stored on each line and medicine_id is optional.
 
 ### 7.4 Planned New Columns in Existing Tables
 
@@ -1611,18 +1661,15 @@ Verified doctor
   -> staff can use /staff/login
 ```
 
-### 9.3 Planned patient-to-billing workflow
+### 9.3 Patient-to-billing workflow
 
 ```text
 Staff finds or registers patient
-  -> create visit and queue entry
-  -> doctor reviews and records consultation
-  -> doctor finalizes prescription + items
-  -> staff supplies medicines (possibly partial) 
-  -> create visit bill -> confirm full cash/UPI payment
+  -> added to today's queue
+  -> doctor calls, writes the prescription and prints
+  -> staff dispenses the medicines
+  -> staff makes the bill (full payment) and prints the receipt
 ```
-
-Staff finds/registers patient -> creates visit and queue is implemented locally. Doctor consultation through billing remains planned. Catalogue disease/medicine/symptom associations remain separate from patient-specific findings.
 
 ### 9.4 Patient registration flow
 
@@ -1648,17 +1695,14 @@ Doctor, on the dashboard: Call -> waiting becomes called ("With doctor" for staf
 
 ## 10. Development Plan
 
-Built: login and registration, staff accounts, dashboards, patient registration and search, visits and today's queue, doctor's OPD list, Patient Intake part 1, prescription paper upload and printing.
+Built: login and registration, staff accounts and password controls, patient registration and search, visits and today's queue, doctor's list, Patient Intake with diagnosis, dose bar, editable phrases, fonts, second page and voice, prescription paper and printing, dispensing, billing, daily report, patient history, end of day and backup.
 
 | Step | Work | Depends on |
 | --- | --- | --- |
-| 1 | Second printed page for long prescriptions (5.15) | Built parts |
-| 3 | Diagnosis and Rx files, suggestions, editable phrases (5.13, 5.14) | Step 1 |
-| 4 | Dispensing, billing and daily report (5.16–5.18) | Step 3 |
-| 5 | Patient history, password and staff controls (5.18, 5.10) | Step 4 |
-| 6 | Follow-up and duplicate rules (CH-16, CH-17); doctor profile and email (CH-09, CH-11) | - |
-| 7 | Dose bar, typing suggestions, writing settings, voice (5.20) | Step 3 |
-| Later | Email OTP password recovery (5.10.1); more than one doctor per clinic; remote ophthalmology (5.19, 5.20.8, CH-10) | Future |
+| 1 | Handwriting on the prescription; name and village suggestions at registration | Built parts |
+| 2 | Follow-up and duplicate rules (CH-16, CH-17); doctor profile and email (CH-09, CH-11) | - |
+| 3 | Phone layout; optical shop | Built parts |
+| Later | Email OTP password recovery (5.17.1); more than one doctor per clinic; eye photos and remote ophthalmology (5.22, 5.23.8) | Future |
 
 ## 11. Document History
 
@@ -1673,3 +1717,4 @@ Only important changes are listed.
 | 5 | 1.4 | 31-Dec-26 | Saurabh Agrahari | Built: diagnosis with Rx and Advice, clinic diagnosis and Rx files, earlier visits |
 | 6 | 1.5 | 31-Dec-26 | Saurabh Agrahari | Workflows put in order with screenshots; database section matched to the real database; a patient can come again the same day |
 | 7 | 1.6 | 31-Dec-26 | Saurabh Agrahari | Built: dispense medicine (SQL 022) billing with receipt (SQL 024) and voice input |
+| 8 | 1.7 | 2-Jan-27 | Saurabh Agrahari | Built: remove from queue, one search box, bill correction, reports, patient history, end of day, backup, password controls, dose bar, second page, fonts, editable phrases |

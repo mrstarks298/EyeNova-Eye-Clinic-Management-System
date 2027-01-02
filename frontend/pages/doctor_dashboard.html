@@ -4,17 +4,21 @@
     <meta charset="utf-8" />
     <title>Doctor dashboard · EyeNova</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/assets/auth/portal.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=70" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=70" />
-    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/intake.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/history.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/voice/voice.css?v=70" />
-    <link rel="stylesheet" href="/assets/doctor/print.css?v=70" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/paper/setup/setup.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/visit_tiles.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/records.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/intake.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/paper/paper_sheet.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/paper/template.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/dose_bar.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/fonts.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/typing.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/history.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/diagnosis.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/voice/voice.css?v=93" />
+    <link rel="stylesheet" href="/assets/doctor/print.css?v=93" />
   </head>
   <body class="en-auth" data-portal-role="doctor">
     <div id="auth-portal">
@@ -42,6 +46,20 @@
               ><button
                 type="button"
                 class="side-item"
+                id="btn_nav_history"
+                data-doctor-nav="history"
+              >
+                Patient history</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_nav_endofday"
+                data-doctor-nav="endofday"
+              >
+                End of day</button
+              ><button
+                type="button"
+                class="side-item"
                 id="btn_nav_settings"
                 data-doctor-nav="settings"
               >
@@ -49,7 +67,14 @@
               ><button type="button" class="side-item" id="btn_nav_list" data-doctor-nav="list">
                 Clinic staff</button
               ><button type="button" class="side-item" id="btn_nav_create" data-doctor-nav="create">
-                Create staff account
+                Create staff account</button
+              ><button
+                type="button"
+                class="side-item"
+                id="btn_nav_account"
+                data-doctor-nav="account"
+              >
+                My account
               </button>
             </nav>
             <div class="user-tools">
@@ -95,12 +120,22 @@
                     <strong id="intake-name"></strong>
                     <span id="intake-details"></span>
                     <small id="intake-status" class="hint" role="status"></small>
+                    <div class="voice-note" id="voice-note" hidden>
+                      <span id="voice-status" role="status"></span>
+                      <button type="button" class="ghost" id="btn_voice_undo" hidden>Undo</button>
+                    </div>
                   </div>
                   <label class="print-choice" title="For plain paper: prints the whole paper design"
                     ><input type="checkbox" id="ctrl_print_paper" /> Print paper design</label
                   >
                   <button type="button" class="ghost" id="btn_history" aria-pressed="false" hidden>
                     Last visit
+                  </button>
+                  <button type="button" class="ghost" id="btn_edit_phrases" aria-pressed="false">
+                    Edit phrases
+                  </button>
+                  <button type="button" class="ghost" id="btn_fonts" aria-pressed="false">
+                    Aa Fonts
                   </button>
                   <button type="button" class="ghost" id="btn_voice" aria-pressed="false">
                     🎤 Speak
@@ -118,44 +153,22 @@
                     id="btn_save_intake"
                     disabled
                   >
-                    Save to patient record
+                    Save
                   </button>
                 </header>
                 <div aria-live="polite" class="notice" hidden="" id="intake-message"></div>
+                <div class="font-tools" id="font-tools" hidden>
+                  <label>Headings <select name="head_font" aria-label="Headings font"></select></label>
+                  <select name="head_size" aria-label="Headings size"></select>
+                  <label>Writing <select name="write_font" aria-label="Writing font"></select></label>
+                  <select name="write_size" aria-label="Writing size"></select>
+                </div>
                 <aside id="history-panel" class="side-panel" aria-label="Earlier visits" hidden>
                   <div class="diagnosis-head">
                     <h3>Earlier visits</h3>
                     <button type="button" id="btn_history_close">Close ✕</button>
                   </div>
                   <div id="history-list"></div>
-                </aside>
-                <aside id="voice-panel" class="side-panel" aria-label="Speak" hidden>
-                  <div class="diagnosis-head">
-                    <h3>Speak</h3>
-                    <button type="button" id="btn_voice_close">Close ✕</button>
-                  </div>
-                  <div class="voice-body">
-                    <label for="ctrl_voice_target">Write into</label>
-                    <select id="ctrl_voice_target">
-                      <option value="chief_complaints">Chief complaints</option>
-                      <option value="systemic_history">Systemic illness</option>
-                      <option value="ocular_history">Ocular surgical history</option>
-                      <option value="anterior_od">Anterior segment (right eye)</option>
-                      <option value="anterior_os">Anterior segment (left eye)</option>
-                      <option value="rx">Rx (medicines)</option>
-                      <option value="advice">Advice</option>
-                    </select>
-                    <button type="button" class="primary" id="btn_voice_record">🎤 Start</button>
-                    <div class="notice" id="voice-message" role="alert" hidden></div>
-                    <p class="hint" id="voice-status" role="status"></p>
-                    <p id="voice-heard"></p>
-                    <div id="voice-check" class="voice-check" role="status"></div>
-                    <div id="voice-matches"></div>
-                    <p class="hint">The microphone can miss “no”. Read a phrase before you tap it.</p>
-                    <label id="voice-correct" hidden
-                      >Not what you said?<select id="ctrl_voice_other"></select
-                    ></label>
-                  </div>
                 </aside>
                 <aside id="diagnosis-panel" class="side-panel" aria-label="Diagnosis" hidden>
                   <div class="diagnosis-head">
@@ -502,6 +515,31 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                         </div>
                       </div>
                     </form>
+                    <div class="typing-list" id="typing-list" role="listbox" aria-label="Suggestions" hidden></div>
+                    <div class="dose-bar" id="dose-bar" role="group" aria-label="Dose" hidden>
+                      <span id="dose_qty_part"><input id="dose_qty" inputmode="decimal" maxlength="5" aria-label="Quantity in ml" /> ml</span>
+                      <select id="dose_route" aria-label="Route">
+                        <option value="">Route</option>
+                        <option>IM</option>
+                        <option>SC</option>
+                        <option>IV</option>
+                      </select>
+                      <select id="dose_freq" aria-label="How often"></select>
+                      <span id="dose_days_part"
+                        >for <input id="dose_days" inputmode="numeric" maxlength="3" aria-label="Number of days" />
+                        <select id="dose_unit" aria-label="Days, weeks or months">
+                          <option value="day">Day/s</option>
+                          <option value="week">Week/s</option>
+                          <option value="month">Month/s</option>
+                        </select></span
+                      >
+                      <select id="dose_food" aria-label="Food">
+                        <option value=""></option>
+                        <option value="after food">After food</option>
+                        <option value="before food">Before food</option>
+                        <option value="empty stomach">Empty stomach</option>
+                      </select>
+                    </div>
                   </div>
                   <aside class="phrases phrases-right" aria-label="History and medicine phrases">
                     <details open>
@@ -655,9 +693,92 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                     ></template>
                   </div>
                 </div>
-                <p class="hint">Coming later: patient history, phrase lists, voice.</p>
               </section>
 
+              <section data-doctor-section="account" class="card" aria-label="My account" hidden>
+                <div class="card-body">
+                  <h2>Change password</h2>
+                  <div class="notice" aria-live="polite" id="password-message" hidden></div>
+                  <form id="password-form" class="password-form" autocomplete="off">
+                    <div class="field">
+                      <label for="ctrl_current_password">Current password</label>
+                      <input type="password" id="ctrl_current_password" name="current_password" autocomplete="current-password" maxlength="1024" required />
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_new_password">New password</label>
+                      <input type="password" id="ctrl_new_password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required />
+                    </div>
+                    <div class="field">
+                      <label for="ctrl_new_password_confirmation">New password again</label>
+                      <input type="password" id="ctrl_new_password_confirmation" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="128" required />
+                    </div>
+                    <button type="submit" class="primary" id="btn_change_password"><span>Change password</span></button>
+                    <button type="button" class="ghost" id="btn_recovery_code"><span>Make a recovery code</span></button>
+                    <p class="recovery-code" id="recovery-code" hidden></p>
+                    <p class="hint" id="recovery-code-help" hidden>
+                      Write this code down and keep it safe. It is shown only once. It is needed if you forget
+                      your password, and an older code no longer works.
+                    </p>
+                  </form>
+                </div>
+              </section>
+              <section data-doctor-section="history" class="records" aria-label="Patient history" hidden>
+                <div class="card">
+                  <div class="card-body">
+                    <div class="records-bar">
+                      <input
+                        type="search"
+                        id="ctrl_history_search"
+                        aria-label="Find a patient"
+                        placeholder="Name, village, mobile number or Patient ID"
+                        autocomplete="off"
+                        maxlength="100"
+                      />
+                      <button type="button" class="ghost" id="btn_history_excel" hidden>
+                        This patient (Excel)
+                      </button>
+                      <button type="button" class="ghost" id="btn_history_all">
+                        All patients (Excel)
+                      </button>
+                    </div>
+                    <div class="notice" role="alert" id="history-message" hidden></div>
+                    <div class="records-found" id="history-found"></div>
+                  </div>
+                </div>
+                <div id="history-record"></div>
+              </section>
+              <section data-doctor-section="endofday" class="records" aria-label="End of day" hidden>
+                <div class="card">
+                  <div class="card-body">
+                    <div class="records-bar">
+                      <input type="date" id="ctrl_eod_day" class="day-picker" aria-label="Day" />
+                      <button type="button" class="ghost" id="btn_eod_today" hidden>Today</button>
+                    </div>
+                    <div class="notice" role="alert" id="eod-message" hidden></div>
+                  </div>
+                </div>
+                <div class="records-counts" id="eod-counts"></div>
+                <div id="eod-notes"></div>
+                <div class="card">
+                  <div class="card-body">
+                    <h2>Download</h2>
+                    <div class="records-bar">
+                      <button type="button" class="primary" id="btn_eod_day">
+                        Patients of this day (Excel)
+                      </button>
+                      <button type="button" class="ghost" id="btn_eod_till">
+                        All patients till this day (Excel)
+                      </button>
+                      <button type="button" class="ghost" id="btn_eod_backup">
+                        Backup of all records
+                      </button>
+                    </div>
+                    <p class="hint">
+                      These files hold patient details. Keep them in a safe place.
+                    </p>
+                  </div>
+                </div>
+              </section>
               <section
                 aria-labelledby="doctor-section-title"
                 class="card"
@@ -696,12 +817,30 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                     <strong>A place for your team</strong>
                     <p>Choose Create staff account from the menu to add your first team member.</p>
                   </div>
+                  <form id="staff-reset" class="records-bar" autocomplete="off" hidden>
+                    <label for="ctrl_reset_password"
+                      >New password for <strong id="staff-reset-name"></strong
+                    ></label>
+                    <input
+                      type="password"
+                      id="ctrl_reset_password"
+                      autocomplete="new-password"
+                      minlength="8"
+                      maxlength="128"
+                      required
+                    />
+                    <button type="submit" class="primary" id="btn_reset_save">
+                      <span>Save password</span>
+                    </button>
+                    <button type="button" class="ghost" id="btn_reset_cancel">Cancel</button>
+                  </form>
                   <div class="table-wrap" hidden="" id="staff-table-wrap">
                     <table>
                       <thead>
                         <tr>
                           <th scope="col">Team member</th>
                           <th scope="col">Status</th>
+                          <th scope="col">Actions</th>
                         </tr>
                       </thead>
                       <tbody id="staff-rows"></tbody>
@@ -721,6 +860,10 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
                       </div>
                     </td>
                     <td><span class="badge" data-field="status"></span></td>
+                    <td class="staff-actions">
+                      <button type="button" class="ghost" data-action="reset">Reset password</button>
+                      <button type="button" class="ghost" data-action="active"></button>
+                    </td>
                   </tr>
                 </template>
               </section>
@@ -1197,32 +1340,49 @@ CDR 0.3 AVR 2:3 Background Macula- WNL FR+</textarea>
         <!-- Filled by paper/template_blocks.js with copies of the intake form's blocks. -->
         <div id="print-area"><div class="tf"></div></div>
       </div>
+      <!-- Page 2, on the same paper: Rx and Advice that do not fit on page 1 go on here. -->
+      <div id="print-page2" aria-hidden="true" hidden>
+        <img id="page2-paper" alt="" hidden="" />
+        <div class="paper-head" id="page2-head" hidden>
+          <img alt="" /><strong></strong><span></span>
+        </div>
+        <div id="page2-fields"></div>
+        <div id="page2-text" class="tf"></div>
+      </div>
     </div>
-    <script src="/assets/auth/hospital_name.js?v=70" defer></script>
-    <script src="/assets/auth/ui.js?v=70" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/setup/blank_area.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/setup/snap.js?v=70"></script>
-    <script src="/assets/doctor/paper/paper.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/template_blocks.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/setup/marks.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/setup/setup.js?v=70" defer></script>
-    <script src="/assets/doctor/todays_opd.js?v=70" defer></script>
-    <script src="/assets/doctor/print.js?v=70" defer></script>
-    <script src="/assets/doctor/rule_files.js?v=70" defer></script>
-    <script src="/assets/doctor/diagnosis_rank.js?v=70" defer></script>
-    <script src="/assets/auth/visit_tiles.js?v=70" defer></script>
-    <script src="/assets/doctor/history.js?v=70" defer></script>
-    <script src="/assets/doctor/diagnosis.js?v=70" defer></script>
-    <script src="/assets/doctor/paper/paper_sheet.js?v=70" defer></script>
-    <script src="/assets/doctor/voice/match.js?v=70" defer></script>
-    <script src="/assets/doctor/voice/engine.js?v=70" defer></script>
-    <script src="/assets/doctor/voice/voice.js?v=70" defer></script>
-    <script src="/assets/doctor/intake.js?v=70" defer></script>
-    <script src="/assets/doctor/workspace.js?v=70" defer></script>
-    <script src="/assets/auth/api.js?v=70" defer></script>
-    <script src="/assets/auth/session.js?v=70" defer></script>
-    <script src="/assets/auth/menu.js?v=70" defer></script>
-    <script src="/assets/auth/portal.js?v=70" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=93" defer></script>
+    <script src="/assets/auth/ui.js?v=93" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/setup/blank_area.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/setup/snap.js?v=93"></script>
+    <script src="/assets/doctor/paper/paper.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/template_blocks.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/setup/marks.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/setup/setup.js?v=93" defer></script>
+    <script src="/assets/doctor/todays_opd.js?v=93" defer></script>
+    <script src="/assets/doctor/fonts.js?v=93" defer></script>
+    <script src="/assets/doctor/print.js?v=93" defer></script>
+    <script src="/assets/doctor/rule_files.js?v=93" defer></script>
+    <script src="/assets/doctor/diagnosis_rank.js?v=93" defer></script>
+    <script src="/assets/auth/visit_tiles.js?v=93" defer></script>
+    <script src="/assets/doctor/history.js?v=93" defer></script>
+    <script src="/assets/doctor/diagnosis.js?v=93" defer></script>
+    <script src="/assets/doctor/paper/paper_sheet.js?v=93" defer></script>
+    <script src="/assets/doctor/voice/match.js?v=93" defer></script>
+    <script src="/assets/doctor/voice/engine.js?v=93" defer></script>
+    <script src="/assets/doctor/voice/voice.js?v=93" defer></script>
+    <script src="/assets/doctor/dose_bar.js?v=93" defer></script>
+    <script src="/assets/doctor/phrases.js?v=93" defer></script>
+    <script src="/assets/doctor/typing.js?v=93" defer></script>
+    <script src="/assets/doctor/intake.js?v=93" defer></script>
+    <script src="/assets/auth/records.js?v=93" defer></script>
+    <script src="/assets/doctor/patient_history.js?v=93" defer></script>
+    <script src="/assets/doctor/end_of_day.js?v=93" defer></script>
+    <script src="/assets/auth/password.js?v=93" defer></script>
+    <script src="/assets/doctor/workspace.js?v=93" defer></script>
+    <script src="/assets/auth/api.js?v=93" defer></script>
+    <script src="/assets/auth/session.js?v=93" defer></script>
+    <script src="/assets/auth/menu.js?v=93" defer></script>
+    <script src="/assets/auth/portal.js?v=93" defer></script>
   </body>
 </html>

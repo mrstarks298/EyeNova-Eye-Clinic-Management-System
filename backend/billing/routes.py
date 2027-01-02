@@ -1,12 +1,12 @@
-"""Staff only: a patient's bills, and making a new one."""
+"""Staff only: a patient's bills; making, correcting and deleting one."""
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from postgrest.exceptions import APIError
 
 from ..core.dependencies import get_staff_context
-from .schemas import NewBill
+from .schemas import BillCorrection, BillVersion, NewBill
 
 router = APIRouter(prefix='/api/billing', tags=['Billing'])
 
@@ -17,11 +17,13 @@ def storage_error(exc):
     if code == '42501':
         return HTTPException(403, 'Your clinic access is unavailable. Sign in again.')
     if code == 'P0002':
-        return HTTPException(404, 'The patient was not found in your clinic.')
+        return HTTPException(404, 'Not found in your clinic.')
+    if code == 'P0003':
+        return HTTPException(409, 'This bill was changed meanwhile. Check it and try again.')
     if code in ('22023', '23514', '22003'):
         return HTTPException(422, 'Check the amounts.')
     if code in ('42883', '42P01', 'PGRST202', 'PGRST205'):
-        return HTTPException(503, 'Billing is not ready. Apply SQL migration 024.')
+        return HTTPException(503, 'Billing is not ready. Apply SQL migrations 024 and 025.')
     return HTTPException(503, 'Billing is unavailable. Check the earlier bills before retrying.')
 
 
@@ -54,3 +56,39 @@ def create_bill(body: NewBill, response: Response, context=Depends(get_staff_con
         'p_medicine': str(body.medicine),
     }
     return call(context, 'clinic_create_bill', params)
+
+
+# A bill number as the database writes it.
+BillNumber = Path(pattern=r'^BILL-[0-9]{8}-[0-9]{4,}$')
+
+
+# PUT: corrects the amounts. The amounts before are kept with the bill.
+@router.put('/{bill_number}')
+def correct_bill(
+    body: BillCorrection,
+    response: Response,
+    bill_number: str = BillNumber,
+    context=Depends(get_staff_context),
+):
+    response.headers['Cache-Control'] = 'no-store'
+    params = {
+        'p_bill_number': bill_number,
+        'p_version': body.version,
+        'p_consultation': str(body.consultation),
+        'p_procedure': str(body.procedure),
+        'p_medicine': str(body.medicine),
+    }
+    return call(context, 'clinic_correct_bill', params)
+
+
+# POST: marks a bill as deleted. It is not erased.
+@router.post('/{bill_number}/delete')
+def delete_bill(
+    body: BillVersion,
+    response: Response,
+    bill_number: str = BillNumber,
+    context=Depends(get_staff_context),
+):
+    response.headers['Cache-Control'] = 'no-store'
+    params = {'p_bill_number': bill_number, 'p_version': body.version}
+    return call(context, 'clinic_delete_bill', params)

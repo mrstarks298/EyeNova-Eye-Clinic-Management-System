@@ -42,6 +42,8 @@
     window.EyeNovaDiagnosis.close();
     window.EyeNovaHistory.close();
     window.EyeNovaVoice.close();
+    window.EyeNovaDoseBar.close();
+    window.EyeNovaTyping.close();
     window.EyeNovaPaperSheet.clear();
     visit = null;
     details = null;
@@ -168,12 +170,15 @@
     box.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  document.querySelectorAll('[data-phrase]').forEach((button) => {
-    // The typing cursor stays where it is when a phrase button is pressed.
-    button.addEventListener('mousedown', (event) => event.preventDefault());
-    button.addEventListener('click', () => {
-      if (visit) addPhrase(button.dataset.phrase, button.textContent.trim());
-    });
+  // The phrase buttons change when the doctor edits them, so the whole screen listens.
+  // The typing cursor stays where it is when one is pressed.
+  $('doctor-intake').addEventListener('mousedown', (event) => {
+    if (event.target.closest('[data-phrase]')) event.preventDefault();
+  });
+  $('doctor-intake').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-phrase]');
+    if (button && visit && !window.EyeNovaPhrases.editing())
+      addPhrase(button.dataset.phrase, button.textContent.trim());
   });
 
   // Back to the dashboard. What is typed stays until another patient is opened.
@@ -257,6 +262,7 @@
     const current = session;
     if ((changed || version === 0) && !(await save())) return;
     const withPaper = $('ctrl_print_paper').checked;
+    message('intake-message');
     try {
       await window.EyeNovaPrint.print({
         api,
@@ -285,6 +291,10 @@
     resume,
     // Used by portal.js before signing out.
     savedFirst,
+    // Used by todays_opd.js: a completed patient is not offered to go back to.
+    finished(visitId) {
+      if (visitId === visit && !changed) $('intake-resume').hidden = true;
+    },
     // Called at login.
     openSession(callApi) {
       api = callApi;

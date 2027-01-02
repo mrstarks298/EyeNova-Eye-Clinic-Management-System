@@ -1,7 +1,6 @@
 """Staff patient search, registration, view and edit for the staff member's own clinic."""
 
 import re
-from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -21,6 +20,8 @@ COLUMNS = (
     'created_by_user_id,updated_by_user_id'
 )
 PAGE_SIZE = 25
+# These mean something inside a database filter, and the search box never needs them.
+FILTER_CHARACTERS = re.compile(r'[,()\[\]{}"\\%_*:.]')
 
 
 # Allows staff only; gives a database client and the clinic ID for patient routes.
@@ -71,6 +72,24 @@ def one_patient(query, context, patient_id):
     return query.eq('tenant_id', context['tenant_id']).eq('id', str(patient_id))
 
 
+# Turns what was typed into database filters; a patient must pass every one of them.
+def search_filters(text):
+    number = re.sub(r'[\s+-]', '', text)
+    if re.fullmatch(r'[0-9]+', number):
+        # A number is a mobile number, a patient ID or the last 4 digits of Aadhaar.
+        number = number[-10:] if len(number) > 10 else number
+        choices = [f'phone_number.ilike.%{number}%', f'patient_number.ilike.%{number}%']
+        if len(number) == 4:
+            choices.append(f'aadhaar_last4.eq.{number}')
+        return [','.join(choices)]
+    # Words: each one must be in the name, the village or the patient ID.
+    columns = ('search_name', 'village', 'patient_number')
+    return [
+        ','.join(f'{column}.ilike.%{word}%' for column in columns)
+        for word in FILTER_CHARACTERS.sub(' ', text).split()[:4]
+    ]
+
+
 # Finds the patient's number in today's queue, so staff can tell it to the patient.
 def todays_queue_number(context, patient_id):
     try:
@@ -89,39 +108,24 @@ def todays_queue_number(context, patient_id):
         return None
 
 
-# GET /api/patients: searches by name, surname, phone, number or Aadhaar last 4.
+# GET /api/patients: one search box for name, village, mobile number or patient ID.
 @router.get('')
 def search_patients(
     response: Response,
     q: str = Query(min_length=2, max_length=100),
-    search_by: Literal['name', 'surname', 'phone', 'patient_number', 'aadhaar_last4'] = 'name',
     page: int = Query(default=0, ge=0, le=400),
     context=Depends(patient_context),
 ):
     response.headers['Cache-Control'] = 'no-store'
-    value = q.strip()
-    if len(value) < 2:
-        raise HTTPException(422, 'Enter at least two characters to search.')
-    if search_by == 'phone':
-        value = re.sub(r'[^0-9]', '', value)
-        if len(value) < 2:
-            raise HTTPException(422, 'Enter at least two digits to search by phone.')
-    if search_by == 'aadhaar_last4' and not re.fullmatch(r'[0-9]{4}', value):
-        raise HTTPException(422, 'Enter the last 4 digits of Aadhaar.')
-    # Make % and _ behave as normal characters in the search.
-    value = value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-    columns = {
-        'name': 'search_name',
-        'surname': 'surname',
-        'phone': 'phone_number',
-        'patient_number': 'patient_number',
-        'aadhaar_last4': 'aadhaar_last4',
-    }
-    column = columns[search_by]
+    filters = search_filters(q.strip()) if len(q.strip()) >= 2 else []
+    if not filters:
+        raise HTTPException(422, 'Type at least two letters or digits.')
     first_row = page * PAGE_SIZE
     try:
         query = context['client'].table('clinic_patients').select(COLUMNS)
-        query = query.eq('tenant_id', context['tenant_id']).ilike(column, '%' + value + '%')
+        query = query.eq('tenant_id', context['tenant_id'])
+        for choices in filters:
+            query = query.or_(choices)
         query = query.order('created_at', desc=True).order('id', desc=True)
         # One extra row tells us whether there is a next page.
         rows = query.range(first_row, first_row + PAGE_SIZE).execute().data

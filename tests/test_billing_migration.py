@@ -83,10 +83,10 @@ with tempfile.TemporaryDirectory(prefix='eyenova-billing-db-') as directory:
         )
         execute("UPDATE public.auth_users SET full_name='Test Staff';")
         execute("UPDATE public.saas_tenants SET tenant_name='Test Clinic', address='Sample Road';")
-        for name in ('004', '005', '006', '007', '008', '024'):
+        for name in ('004', '005', '006', '007', '008', '024', '025'):
             path = next(MIGRATIONS.glob(name + '_*.sql'))
             execute(path.read_text())
-            if name == '024':
+            if name in ('024', '025'):
                 execute(path.read_text())  # safe to run twice
 
         def register(uid, tenant, n):
@@ -125,8 +125,28 @@ with tempfile.TemporaryDirectory(prefix='eyenova-billing-db-') as directory:
         assert len(seen['bills']) == 2 and seen['clinic']['name'] == 'Test Clinic'
         actor(DOC, f"SELECT public.clinic_patient_bills('{A}','{patient}');", False)
         actor(SA, 'SELECT * FROM public.clinic_bills;', False)  # no direct access
+
+        def change(call, uid=SA, tenant=A, ok=True):
+            value = actor(uid, f"SELECT public.{call.format(tenant=tenant)};", ok)
+            return json.loads(value) if ok else None
+
+        number = first['bill_number']
+        correct = f"clinic_correct_bill('{{tenant}}','{number}',0,300,0,0)"
+        change(correct, uid=DOC, ok=False)
+        actor(SB, f"SELECT public.clinic_correct_bill('{A}','{number}',0,300,0,0);", False)  # not their clinic
+        change(f"clinic_bill_to_change('{{tenant}}','{number}',0)", ok=False)  # internal only
+        change(f"clinic_correct_bill('{{tenant}}','{number}',0,0,0,0)", ok=False)
+        fixed = change(correct)
+        assert fixed['total'] == 300 and fixed['version'] == 1
+        assert fixed['edits'][0]['total'] == 750.5 and fixed['edits'][0]['by'] == 'Test Staff'
+        change(correct, ok=False)  # the bill changed since it was shown
+        change(f"clinic_delete_bill('{{tenant}}','{number}',0)", ok=False)
+        gone = change(f"clinic_delete_bill('{{tenant}}','{number}',1)")
+        assert gone['deleted_by'] == 'Test Staff' and gone['deleted_at']
+        change(f"clinic_correct_bill('{{tenant}}','{number}',1,100,0,0)", ok=False)
+        assert execute('SELECT count(*) FROM public.clinic_bills;') == '3'  # nothing is erased
         print(
-            'PASS PostgreSQL billing: staff only, own clinic, numbers per clinic and day, one bill per request. Temporary DB only.'
+            'PASS PostgreSQL billing: staff only, own clinic, numbers per clinic and day, one bill per request, corrections and deletions recorded. Temporary DB only.'
         )
     finally:
         if started:

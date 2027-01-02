@@ -12,6 +12,7 @@
     account: 'My account',
     dispense: 'Dispense medicine',
     billing: 'Bill patient',
+    report: 'Daily report',
   };
   // These screens are opened for one patient, so a refresh cannot return to them.
   const needsPatient = (section) => ['visit', 'dispense', 'billing'].includes(section);
@@ -23,6 +24,7 @@
       visit: 'visits',
       dispense: 'dispense',
       billing: 'billing',
+      report: 'report',
     }[selected];
     document.querySelectorAll('[data-staff-section]').forEach((panel) => {
       panel.hidden = panel.dataset.staffSection !== (shown || 'patients');
@@ -71,7 +73,7 @@
     // Called by patient_form.js when it shows search, register or edit.
     setPatientView(view) {
       patientView = ['create', 'edit'].includes(view) ? view : 'search';
-      if (!['dashboard', 'account', 'visit', 'dispense', 'billing'].includes(selected))
+      if (!['dashboard', 'account', 'visit', 'dispense', 'billing', 'report'].includes(selected))
         selected = patientView === 'create' ? 'register' : 'patients';
       render();
     },

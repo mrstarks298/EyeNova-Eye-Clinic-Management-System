@@ -87,3 +87,12 @@
   text-align: center;
   color: var(--muted);
 }
+
+/* The patient is named on the paper: the bar above does not say it again. */
+#auth-portal #doctor-intake[data-name-on-paper] :is(#intake-name, #intake-details) {
+  display: none;
+}
+/* Without the name only the "Saved" note is left there: it needs little room. */
+#auth-portal #doctor-intake[data-name-on-paper] .intake-patient {
+  min-width: 0;
+}

@@ -26,31 +26,110 @@
   font-size: 1.4rem;
   font-weight: 700;
 }
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#auth-portal #bill-history tr[data-deleted] td:not(:last-child) {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+/* The receipt: a narrow sheet in the middle of its card, the same on screen and on paper. */
+#bill-receipt-card .card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
 #auth-portal #bill-receipt {
-  max-width: 32rem;
+  width: 100%;
+  max-width: 30rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #dbe6e7;
+  border-radius: 14px;
+  background: #fff;
+  color: #1f3340;
+}
+#auth-portal #bill-receipt header {
+  padding: 18px 20px 14px;
+  background: #0b3a5b;
+  color: #fff;
   text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+#auth-portal #bill-receipt header h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 22px;
+}
+#auth-portal #bill-receipt header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+#auth-portal #bill-receipt h4 {
+  margin: 14px 24px 0;
+  color: #0f8b8d;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+#auth-portal #bill-receipt dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 12px 24px 16px;
+}
+#auth-portal #bill-receipt dl div:nth-child(even) {
+  text-align: right;
+}
+#auth-portal #bill-receipt dt {
+  color: #70848d;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+#auth-portal #bill-receipt dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 #auth-portal #bill-receipt table {
-  width: 100%;
-  margin: 12px 0;
+  width: calc(100% - 48px);
+  margin: 0 24px;
   border-collapse: collapse;
-  border-top: 2px solid #000;
+  border-top: 2px solid #0b3a5b;
 }
-#auth-portal #bill-receipt :is(th, td) {
-  padding: 6px 0;
-  border-bottom: 1px dashed #bbb;
+#auth-portal #bill-receipt table :is(th, td) {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #e4ecee;
   background: none;
+  color: inherit;
   font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
   text-align: left;
   text-transform: none;
 }
-#auth-portal #bill-receipt td {
+#auth-portal #bill-receipt table td {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-#auth-portal #bill-receipt table:last-of-type tr:last-child :is(th, td) {
+#auth-portal #bill-receipt table tfoot :is(th, td) {
+  border-bottom: 2px solid #0b3a5b;
+  color: #0b3a5b;
+  font-size: 18px;
   font-weight: 700;
+}
+#auth-portal #bill-receipt footer {
+  padding: 14px 24px 18px;
+  color: #70848d;
+  font-size: 12px;
+  text-align: center;
 }
 /* Printing a receipt: portal.css hides the app on paper, so only the way to the receipt is shown. */
 @media print {

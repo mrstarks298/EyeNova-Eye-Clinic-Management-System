@@ -53,6 +53,25 @@ class BillingTests(unittest.TestCase):
             )
         self.db.rpc.assert_not_called()
 
+    def test_correct_and_delete(self):
+        url = '/api/billing/BILL-20261231-0001'
+        body = {'version': 0, 'consultation': '300'}
+        self.assertEqual(self.client.put(url, json=body).status_code, 200)
+        name, params = self.db.rpc.call_args.args
+        self.assertEqual((name, params['p_version'], params['p_consultation']), ('clinic_correct_bill', 0, '300'))
+        self.assertEqual(self.client.post(url + '/delete', json={'version': 1}).status_code, 200)
+        self.assertEqual(self.db.rpc.call_args.args[0], 'clinic_delete_bill')
+        self.db.rpc.reset_mock()
+        for path, wrong in (
+            (url, {'consultation': '300'}),
+            (url, {'version': 0, 'consultation': '0'}),
+            ('/api/billing/anything', body),
+        ):
+            self.assertEqual(self.client.put(path, json=wrong).status_code, 422, wrong)
+        self.db.rpc.assert_not_called()
+        self.db.rpc.return_value.execute.side_effect = APIError({'code': 'P0003', 'message': ''})
+        self.assertEqual(self.client.put(url, json=body).status_code, 409)
+
     def test_doctor_is_refused(self):
         del app.dependency_overrides[get_staff_context]
         app.dependency_overrides[get_current_user] = lambda: {

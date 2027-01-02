@@ -1,0 +1,45 @@
+/* The dose bar under the Rx box. */
+#auth-portal .dose-bar {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border: 1px solid #0e8c8c;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+#auth-portal .dose-bar[hidden],
+#auth-portal .dose-bar [hidden] {
+  display: none;
+}
+#auth-portal #dose-bar :is(select, input) {
+  width: auto;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid #b7ccd2;
+  border-radius: 5px;
+}
+#auth-portal #dose-bar input {
+  width: 4rem;
+}
+#auth-portal .dose-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  white-space: nowrap;
+}
+@media print {
+  #auth-portal .dose-bar {
+    display: none !important;
+  }
+}

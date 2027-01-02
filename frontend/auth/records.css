@@ -1,0 +1,95 @@
+/* Daily Report, Patient History and End of Day. */
+#auth-portal .records .card {
+  margin-bottom: 1rem;
+}
+#auth-portal .records-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+#auth-portal .records-bar input[type='search'] {
+  flex: 1 1 18rem;
+  padding: 0.7rem;
+  border: 1px solid #ccdde4;
+  border-radius: 0.5rem;
+}
+#auth-portal .records-bar .day-picker {
+  margin-left: 0;
+}
+#auth-portal .records-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+#auth-portal .records-counts div {
+  padding: 0.9rem;
+  border: 1px solid #dbe6e7;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+#auth-portal .records-counts strong {
+  display: block;
+  color: #0b3a5b;
+  font-size: 1.4rem;
+}
+#auth-portal .records-counts span {
+  color: #70848d;
+  font-size: 0.8rem;
+}
+/* The patients found by a search. */
+#auth-portal .records-found {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+#auth-portal .records-found button {
+  text-align: left;
+}
+/* One box of the doctor's notes: its name, then what was written, line breaks kept. */
+#auth-portal .records-notes {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0.75rem 0;
+}
+#auth-portal .records-notes dt {
+  color: #70848d;
+}
+#auth-portal .records-notes dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  #auth-portal .records-notes {
+    grid-template-columns: 1fr;
+  }
+}
+/* Accounts: the password form, the recovery code and the staff row buttons. */
+#auth-portal .password-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 24rem;
+}
+#auth-portal .password-form .field {
+  width: 100%;
+}
+#auth-portal .recovery-code {
+  font: 700 1.5rem monospace;
+  letter-spacing: 0.08em;
+  color: #0b3a5b;
+}
+#auth-portal .staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#auth-portal :is(#staff-reset, #forgot-form, .recovery-code)[hidden] {
+  display: none;
+}

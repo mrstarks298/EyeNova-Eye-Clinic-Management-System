@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <title>EyeNova | Doctor workspace</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/assets/auth/portal.css?v=70" />
-    <link rel="stylesheet" href="/assets/auth/theme.css?v=70" />
+    <link rel="stylesheet" href="/assets/auth/portal.css?v=93" />
+    <link rel="stylesheet" href="/assets/auth/theme.css?v=93" />
   </head>
   <body class="en-auth" data-portal-role="doctor">
     <div id="auth-portal">
@@ -135,6 +135,29 @@
                 </svg>
               </button>
             </form>
+            <form id="forgot-form" aria-label="Forgot password" autocomplete="off" hidden>
+              <div class="field">
+                <label for="ctrl_forgot_id">User ID</label>
+                <input id="ctrl_forgot_id" name="login_id" maxlength="30" autocapitalize="none" spellcheck="false" required />
+              </div>
+              <div class="field">
+                <label for="ctrl_forgot_code">Recovery code</label>
+                <input id="ctrl_forgot_code" name="recovery_code" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX" required />
+              </div>
+              <div class="field">
+                <label for="ctrl_forgot_password">New password</label>
+                <input id="ctrl_forgot_password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+              </div>
+              <button type="submit" class="primary" id="btn_forgot_save">
+                <span>Save new password</span>
+              </button>
+              <p class="portal-switch">
+                <button type="button" class="ghost" id="btn_forgot_back">Back to sign in</button>
+              </p>
+            </form>
+            <p class="portal-switch">
+              <button type="button" class="ghost" id="btn_forgot">Forgot password?</button>
+            </p>
             <p class="help-note">Need help signing in? Contact your clinic administrator.</p>
             <p class="portal-switch">New clinic? <a href="/register">Create doctor account</a></p>
             <p class="portal-switch">
@@ -146,11 +169,12 @@
       </div>
     </div>
     <noscript>Enable JavaScript to sign in.</noscript>
-    <script src="/assets/auth/hospital_name.js?v=70" defer></script>
-    <script src="/assets/auth/clinic_logo.js?v=70" defer></script>
-    <script src="/assets/auth/ui.js?v=70" defer></script>
-    <script src="/assets/auth/api.js?v=70" defer></script>
-    <script src="/assets/auth/session.js?v=70" defer></script>
-    <script src="/assets/auth/login.js?v=70" defer></script>
+    <script src="/assets/auth/hospital_name.js?v=93" defer></script>
+    <script src="/assets/auth/clinic_logo.js?v=93" defer></script>
+    <script src="/assets/auth/ui.js?v=93" defer></script>
+    <script src="/assets/auth/api.js?v=93" defer></script>
+    <script src="/assets/auth/session.js?v=93" defer></script>
+    <script src="/assets/auth/login.js?v=93" defer></script>
+    <script src="/assets/auth/forgot.js?v=93" defer></script>
   </body>
 </html>
